@@ -26,7 +26,6 @@ import {
   FaqAccordion,
   LandingContactForm,
   PricingSectionClient,
-  QuickTrackForm,
   type PublicPlan,
 } from "@/components/landing/LandingInteractive";
 import HeroRouteCanvas from "@/components/landing/HeroRouteCanvas";
@@ -120,31 +119,43 @@ const DISPATCH_PILLARS = [
   {
     title: "Secure",
     subtitle: "Your Data, Our Priority",
+    description:
+      "Role-based permissions, isolated tenant workspaces, and encrypted session controls safeguard every branch's shipments and accounts.",
     icon: ShieldCheck,
   },
   {
     title: "Real-Time",
     subtitle: "Tracking & Updates",
+    description:
+      "Instant consignment milestone updates, branded public tracking pages, and live delivery timelines for shippers and recipients.",
     icon: Clock,
   },
   {
     title: "Multi-Branch",
     subtitle: "Manage all branches from one system",
+    description:
+      "Operate multiple dispatch offices with separate invoice prefixes, team seats, and centralized reporting under one roof.",
     icon: Users,
   },
   {
     title: "Cloud Based",
     subtitle: "Access Anywhere, Anytime",
+    description:
+      "Book consignments, generate PDF waybills, and review ledgers from any desktop or mobile browser with zero local setup.",
     icon: Cloud,
   },
   {
     title: "Automated",
     subtitle: "Reduce manual work & save time",
+    description:
+      "Auto-calculate carrier rate sheets, volumetric weights, remote-area surcharges, and double-entry ledger postings in one click.",
     icon: Settings,
   },
   {
     title: "Dedicated Support",
     subtitle: "We're here for you, every step of the way",
+    description:
+      "Hands-on onboarding for rate sheet migration, branch setup, and responsive support whenever your dispatch team needs help.",
     icon: Headphones,
   },
 ];
@@ -307,24 +318,25 @@ export default async function HomePage() {
         ]}
       />
 
-      {/* ──────────────── LIGHT BLUE-TOUCHED HERO (y = 0) ──────────────── */}
-      <section className="relative min-h-[100dvh] bg-gradient-to-br from-[#FFFFFF] via-[#F0F6FF] to-[#DFECFF] text-[#0B1F3A] flex flex-col justify-between pt-28 sm:pt-36 pb-20 sm:pb-10 border-b border-blue-200/70">
+      {/* ──────────────── LIGHT DAYTIME HERO (y = 0) ──────────────── */}
+      <section className="relative min-h-[100dvh] bg-gradient-to-br from-[#FFFFFF] via-[#F0F6FF] to-[#DFECFF] text-[#0B1F3A] flex flex-col justify-between pt-28 sm:pt-36 pb-10 border-b border-blue-200/70">
         <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
           <Image
-            src="/landing/hero-aircargo.jpg"
+            src="/landing/hero-aircargo-day.jpg"
             alt=""
             fill
             priority
             sizes="100vw"
-            className="object-cover object-bottom opacity-15"
+            className="object-cover object-bottom opacity-65"
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-white/90 via-[#F0F6FF]/75 to-[#E3EEFF]/92" />
+          <div className="absolute inset-0 bg-gradient-to-b from-white/75 via-[#F4F8FF]/45 to-[#E5F0FF]/88" />
+          <div className="absolute inset-0 bg-gradient-to-r from-white/75 via-white/30 to-transparent" />
           <div className="absolute -top-32 right-[-10%] h-[28rem] w-[28rem] rounded-full bg-[#0057FF]/10 blur-3xl" />
           <HeroRouteCanvas />
         </div>
 
         <div className="relative z-10 mx-auto w-full max-w-screen-2xl px-5 sm:px-8 lg:px-12 my-auto py-8 sm:py-12">
-          <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-white/90 px-3.5 py-1.5 text-xs font-semibold text-[#0057FF] shadow-xs mb-6">
+          <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-white/95 px-3.5 py-1.5 text-xs font-semibold text-[#0057FF] shadow-xs mb-6">
             <span className="h-2 w-2 rounded-full bg-[#0057FF]" aria-hidden="true" />
             <span>Cloud Courier, Cargo &amp; Accounting Platform</span>
           </div>
@@ -333,7 +345,7 @@ export default async function HomePage() {
             Command every parcel, branch, and ledger.
           </h1>
 
-          <p className="mt-6 text-base sm:text-lg text-[#475569] max-w-[56ch] leading-[1.6]">
+          <p className="mt-6 text-base sm:text-lg text-[#334155] max-w-[56ch] leading-[1.6]">
             Booking, carrier rate zones, public tracking, and double-entry
             accounting unified in one cloud workspace for courier teams.
           </p>
@@ -348,19 +360,72 @@ export default async function HomePage() {
             </Link>
             <Link
               href="/#workflow"
-              className="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-white/90 hover:bg-white hover:border-blue-300 px-5 py-3.5 text-base font-semibold text-[#0B1F3A] transition-colors duration-200"
+              className="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-white/95 hover:bg-white hover:border-blue-300 px-5 py-3.5 text-base font-semibold text-[#0B1F3A] transition-colors duration-200"
             >
               Explore workflow
             </Link>
           </div>
         </div>
 
-        <div className="relative z-10 mx-auto w-full max-w-screen-2xl px-5 sm:px-8 lg:px-12">
-          <div className="border-t border-blue-200/80 pt-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <p className="text-sm font-medium text-[#334155]">
-              Already tracking a consignment? Look up live milestones below.
-            </p>
-            <QuickTrackForm />
+        <div className="relative z-20 mx-auto w-full max-w-screen-2xl px-5 sm:px-8 lg:px-12 mt-4">
+          <div className="rounded-2xl border border-blue-200/90 bg-white/95 backdrop-blur-md shadow-[0_16px_40px_-14px_rgba(11,31,58,0.14)]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+              {DISPATCH_PILLARS.map((pillar, idx) => {
+                const Icon = pillar.icon;
+                const popoverAlign =
+                  idx === 0
+                    ? "left-1/2 -translate-x-1/2 xl:left-0 xl:translate-x-0"
+                    : idx === DISPATCH_PILLARS.length - 1
+                      ? "left-1/2 -translate-x-1/2 xl:left-auto xl:right-0 xl:translate-x-0"
+                      : "left-1/2 -translate-x-1/2";
+                const arrowAlign =
+                  idx === 0
+                    ? "left-1/2 -translate-x-1/2 xl:left-10 xl:translate-x-0"
+                    : idx === DISPATCH_PILLARS.length - 1
+                      ? "left-1/2 -translate-x-1/2 xl:left-auto xl:right-10 xl:translate-x-0"
+                      : "left-1/2 -translate-x-1/2";
+
+                return (
+                  <div
+                    key={pillar.title}
+                    tabIndex={0}
+                    className="group relative flex flex-col items-center text-center px-5 py-6 border-b xl:border-b-0 xl:border-r last:border-b-0 xl:last:border-r-0 border-blue-100 first:rounded-t-2xl last:rounded-b-2xl xl:first:rounded-l-2xl xl:first:rounded-tr-none xl:last:rounded-r-2xl xl:last:rounded-bl-none transition-colors duration-200 hover:bg-[#F5F9FF] focus:bg-[#F5F9FF] focus:outline-none cursor-default"
+                  >
+                    {/* Hover / Focus Description Popover */}
+                    <div
+                      role="tooltip"
+                      className={`pointer-events-none absolute bottom-full mb-3 ${popoverAlign} w-64 sm:w-72 rounded-xl border border-blue-200 bg-white/98 backdrop-blur-md p-4 text-left shadow-[0_20px_44px_-12px_rgba(11,31,58,0.22)] ring-1 ring-[#0057FF]/10 opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0 transition-all duration-200 z-30`}
+                    >
+                      <div className="flex items-center gap-2 mb-1.5">
+                        <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#0057FF] text-white">
+                          <Icon className="h-3.5 w-3.5 stroke-[2]" />
+                        </span>
+                        <span className="text-xs font-bold uppercase tracking-[0.06em] text-[#0B1F3A]">
+                          {pillar.title}
+                        </span>
+                      </div>
+                      <p className="text-xs leading-relaxed text-[#334155]">
+                        {pillar.description}
+                      </p>
+                      <span
+                        className={`absolute -bottom-1.5 ${arrowAlign} h-3 w-3 rotate-45 border-b border-r border-blue-200 bg-white`}
+                        aria-hidden="true"
+                      />
+                    </div>
+
+                    <div className="mb-3 inline-flex h-11 w-11 items-center justify-center rounded-xl border border-blue-200/80 bg-gradient-to-br from-[#EFF6FF] to-[#DBEAFE] text-[#0057FF] shadow-xs transition-all duration-200 group-hover:scale-105 group-hover:border-[#0057FF] group-hover:from-[#0057FF] group-hover:to-[#0046D5] group-hover:text-white group-focus-visible:border-[#0057FF] group-focus-visible:from-[#0057FF] group-focus-visible:to-[#0046D5] group-focus-visible:text-white">
+                      <Icon className="h-5 w-5 stroke-[1.9]" />
+                    </div>
+                    <h2 className="text-xs font-bold uppercase tracking-[0.08em] text-[#0B1F3A]">
+                      {pillar.title}
+                    </h2>
+                    <p className="mt-1 text-sm text-[#475569] leading-snug max-w-[20ch]">
+                      {pillar.subtitle}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
       </section>
@@ -464,30 +529,6 @@ export default async function HomePage() {
                   </div>
                 ))}
               </div>
-            </div>
-          </div>
-
-          <div className="mt-14 rounded-2xl border border-blue-200/80 bg-blue-100 shadow-[0_14px_38px_-14px_rgba(11,31,58,0.12)] overflow-hidden">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-px">
-              {DISPATCH_PILLARS.map((pillar) => {
-                const Icon = pillar.icon;
-                return (
-                  <div
-                    key={pillar.title}
-                    className="group flex flex-col items-center text-center bg-white px-5 py-7 transition-colors duration-200 hover:bg-[#F5F9FF]"
-                  >
-                    <div className="mb-3.5 inline-flex h-11 w-11 items-center justify-center rounded-xl border border-blue-200/80 bg-gradient-to-br from-[#EFF6FF] to-[#DBEAFE] text-[#0057FF] shadow-xs transition-all duration-200 group-hover:scale-105 group-hover:border-[#0057FF] group-hover:from-[#0057FF] group-hover:to-[#0046D5] group-hover:text-white">
-                      <Icon className="h-5 w-5 stroke-[1.9]" />
-                    </div>
-                    <h3 className="text-xs font-bold uppercase tracking-[0.08em] text-[#0B1F3A]">
-                      {pillar.title}
-                    </h3>
-                    <p className="mt-1.5 text-sm text-[#475569] leading-snug max-w-[20ch]">
-                      {pillar.subtitle}
-                    </p>
-                  </div>
-                );
-              })}
             </div>
           </div>
         </div>
