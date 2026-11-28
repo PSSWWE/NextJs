@@ -98,17 +98,6 @@ const FALLBACK_PLANS: PublicPlan[] = [
   },
 ];
 
-const CARRIER_LOGOS = [
-  { name: "DHL", src: "/logo/DHL.png" },
-  { name: "FedEx", src: "/logo/FedEx.png" },
-  { name: "UPS", src: "/logo/UPS.png" },
-  { name: "DPD", src: "/logo/DPD.png" },
-  { name: "Parcelforce Worldwide", src: "/logo/Parcelforce.png" },
-  { name: "Skynet Worldwide Express", src: "/logo/Skynet.png" },
-  { name: "Aramex", src: "/logo/Aramex.png" },
-  { name: "Pakistan Post", src: "/logo/PakistanPost.png" },
-];
-
 const OPERATIONAL_CAPABILITIES = [
   {
     title: "Multi-branch tenant workspaces",
@@ -376,29 +365,44 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ──────────────── CARRIER ECOSYSTEM HAIRLINE STRIP ──────────────── */}
-      <section className="bg-white text-[#0B1F3A] border-b border-blue-100 py-10">
+      {/* ──────────────── CARRIER BOXES & PLATFORM SHOWCASE ──────────────── */}
+      <section className="bg-white text-[#0B1F3A] border-b border-blue-100 py-14 sm:py-18">
         <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-            <p className="text-sm font-medium text-[#475569] lg:max-w-[230px] shrink-0">
-              Rate cards, country zones, and tracking workflows built for major
-              global and domestic carriers.
-            </p>
-            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-5 sm:gap-6 items-center flex-1">
-              {CARRIER_LOGOS.map((carrier) => (
-                <div
-                  key={carrier.name}
-                  className="flex items-center justify-center py-2 px-2"
-                >
-                  <Image
-                    src={carrier.src}
-                    alt={`${carrier.name} courier integration`}
-                    width={120}
-                    height={36}
-                    className="h-8 w-auto max-w-[110px] object-contain"
-                  />
-                </div>
-              ))}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            <div className="lg:col-span-6 space-y-5">
+              <div className="inline-flex items-center gap-3">
+                <span
+                  className="h-[2px] w-7 bg-[#0057FF]"
+                  aria-hidden="true"
+                />
+                <span className="text-xs font-bold uppercase tracking-[0.14em] text-[#0057FF]">
+                  Smart Logistics, Stronger Business
+                </span>
+              </div>
+
+              <h2 className="font-display font-extrabold text-[#0B1F3A] text-[clamp(2.25rem,4.4vw,3.75rem)] leading-[1.04] tracking-[-0.03em]">
+                All-In-One
+                <br />
+                <span className="text-[#0057FF]">Courier &amp; Cargo</span>
+                <br />
+                Management SaaS.
+              </h2>
+
+              <p className="text-base sm:text-lg text-[#475569] leading-[1.65] max-w-[52ch]">
+                A complete cloud-based solution to simplify your courier, cargo,
+                and logistics operations, empowering you to deliver an
+                exceptional experience to your customers.
+              </p>
+            </div>
+
+            <div className="lg:col-span-6 flex justify-center lg:justify-end">
+              <Image
+                src="/boxes.png"
+                alt="FedEx, DPD, DHL, UPS, SkyNet, Parcelforce Worldwide, Aramex, and Pakistan Post courier boxes"
+                width={680}
+                height={340}
+                className="w-full max-w-2xl h-auto object-contain"
+              />
             </div>
           </div>
         </div>
