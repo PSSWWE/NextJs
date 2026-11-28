@@ -1,5 +1,5 @@
 import "./globals.css";
-import { Inter } from "next/font/google";
+import { Inter, Bricolage_Grotesque } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
 import { ThemeInitializer } from "@/components/theme-initializer";
 import { Toaster } from "@/components/ui/sonner";
@@ -15,7 +15,18 @@ import {
   getWebSiteSchema,
 } from "@/lib/seo";
 
-const inter = Inter({ subsets: ["latin"], display: "swap" });
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-sans",
+  display: "swap",
+});
+
+const bricolage = Bricolage_Grotesque({
+  subsets: ["latin"],
+  weight: ["500", "600", "700", "800"],
+  variable: "--font-display",
+  display: "swap",
+});
 
 const googleVerification =
   process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim() || undefined;
@@ -82,7 +93,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#090d1f" },
+    { media: "(prefers-color-scheme: dark)", color: "#07131E" },
   ],
 };
 
@@ -92,16 +103,18 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body
-        className={`min-h-screen font-sans antialiased ${inter.className}`}
-      >
+    <html
+      lang="en"
+      className={`${inter.variable} ${bricolage.variable}`}
+      suppressHydrationWarning
+    >
+      <body className="min-h-screen font-sans antialiased">
         <JsonLd data={[getOrganizationSchema(), getWebSiteSchema()]} />
         <NextTopLoader
-          color="#3b82f6"
+          color="#C93412"
           height={3}
           showSpinner={false}
-          shadow="0 0 10px #3b82f6, 0 0 5px #3b82f6"
+          shadow="0 0 10px #C93412, 0 0 5px #C93412"
         />
         <TopLoaderFetch />
         <ThemeProvider

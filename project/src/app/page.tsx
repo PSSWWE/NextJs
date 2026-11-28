@@ -1,19 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import type { Metadata } from "next";
-import {
-  Building2,
-  PackageSearch,
-  Calculator,
-  BookOpenCheck,
-  ShieldCheck,
-  FileSpreadsheet,
-  ArrowRight,
-  CheckCircle2,
-  MapPin,
-  Phone,
-  Mail,
-} from "lucide-react";
+import { ArrowRight, MapPin, Phone, Mail } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { JsonLd } from "@/components/seo/JsonLd";
 import {
@@ -30,6 +18,8 @@ import {
   QuickTrackForm,
   type PublicPlan,
 } from "@/components/landing/LandingInteractive";
+import HeroRouteCanvas from "@/components/landing/HeroRouteCanvas";
+import OperationsWorkbench from "@/components/landing/OperationsWorkbench";
 
 export const revalidate = 3600;
 
@@ -106,63 +96,60 @@ const CARRIER_LOGOS = [
   { name: "Skynet Worldwide Express", src: "/logo/Skynet.png" },
 ];
 
-const FEATURES = [
+const OPERATIONAL_CAPABILITIES = [
   {
-    icon: Building2,
-    title: "Multi-Branch Tenant Workspaces",
+    title: "Multi-branch tenant workspaces",
     description:
-      "Operate isolated courier workspaces with custom branding, invoice prefixes, multi-currency billing, and centralized branch oversight.",
+      "Operate isolated courier workspaces with custom branding, branch invoice prefixes, multi-currency billing, and centralized oversight.",
   },
   {
-    icon: PackageSearch,
-    title: "Real-Time Public Shipment Tracking",
+    title: "Real-time public shipment tracking",
     description:
-      "Give shippers and recipients instant milestone visibility via branded tracking pages with booking ID lookup and live status timelines.",
+      "Give shippers and recipients instant milestone visibility through branded tracking pages with booking ID lookup and live delivery timelines.",
   },
   {
-    icon: Calculator,
-    title: "Automated Rate, Zone & Remote Engine",
+    title: "Automated rate, zone, and remote engine",
     description:
-      "Calculate accurate air, freight, and express quotes using carrier rate lists, country zones, volumetric divisors, and remote-area checks.",
+      "Calculate accurate air, freight, and express quotes from carrier rate lists, country zones, volumetric divisors, and remote-area checks.",
+  },
+];
+
+const FINANCIAL_CAPABILITIES = [
+  {
+    title: "Double-entry accounting and invoicing",
+    description:
+      "Generate invoices, credit and debit notes, and payment allocations that post directly to your Chart of Accounts, AR/AP, and P&L.",
   },
   {
-    icon: BookOpenCheck,
-    title: "Double-Entry Accounting & Invoicing",
-    description:
-      "Generate invoices, credit/debit notes, and payment allocations that automatically post to your Chart of Accounts, AR/AP, and P&L.",
-  },
-  {
-    icon: ShieldCheck,
-    title: "Role-Based Access & Security",
+    title: "Role-based access and security",
     description:
       "Control Owner, Admin, Staff, and Accountant permissions with server-side session revocation and strict organization data isolation.",
   },
   {
-    icon: FileSpreadsheet,
-    title: "Bulk Imports & Print-Ready PDFs",
+    title: "Bulk imports and print-ready PDFs",
     description:
-      "Batch upload shipments, payments, and rate sheets via spreadsheets while producing crisp PDF waybills, receipts, and tax invoices.",
+      "Batch upload shipments, payments, and rate sheets from spreadsheets while producing crisp PDF waybills, receipts, and tax invoices.",
   },
 ];
 
 const STEPS = [
   {
-    step: "01",
-    title: "Create Your Courier Workspace",
+    step: "Step 1",
+    title: "Create your courier workspace",
     description:
-      "Sign up in under two minutes, configure your company logo and invoice prefix, and invite branch staff with granular roles.",
+      "Sign up in minutes, upload your company mark and invoice prefix, and invite branch staff with granular role permissions.",
   },
   {
-    step: "02",
-    title: "Configure Rates & Book Shipments",
+    step: "Step 2",
+    title: "Configure rates and book shipments",
     description:
-      "Upload carrier rate lists and remote area rules, quote clients accurately, and issue branded waybills and invoices in one click.",
+      "Import carrier rate sheets and remote area rules, quote clients accurately, and issue branded waybills and invoices in one click.",
   },
   {
-    step: "03",
-    title: "Track, Collect & Reconcile Live",
+    step: "Step 3",
+    title: "Track, collect, and reconcile live",
     description:
-      "Share live public tracking links with customers while payments, vendor bills, and general ledger balances stay synced automatically.",
+      "Share public tracking links with customers while payments, vendor carrier bills, and general ledger balances stay synced.",
   },
 ];
 
@@ -277,7 +264,7 @@ export default async function HomePage() {
   ];
 
   return (
-    <div className="min-h-screen bg-white dark:bg-zinc-950 text-slate-900 dark:text-slate-100">
+    <div className="min-h-screen bg-[#F4F5F7] text-[#07131E] overflow-x-clip">
       <JsonLd
         data={[
           getSoftwareApplicationSchema(softwareOffers),
@@ -285,214 +272,211 @@ export default async function HomePage() {
         ]}
       />
 
-      {/* ───────────────────────────── HERO ───────────────────────────── */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#090d1f] via-[#0f172a] to-[#1e3a8a] text-white">
-        <div
-          className="absolute inset-0 opacity-[0.07] bg-[radial-gradient(circle_at_1px_1px,white_1px,transparent_0)] bg-size-[24px_24px]"
-          aria-hidden
-        />
-        <div className="relative mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-8 py-16 sm:py-24 lg:py-28">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-            <div className="lg:col-span-7 space-y-6">
-              <div className="inline-flex items-center gap-2 rounded-full border border-blue-400/30 bg-blue-500/15 px-3.5 py-1.5 text-xs font-semibold uppercase tracking-widest text-blue-200">
-                <span>Smart Logistics, Stronger Business</span>
-              </div>
+      {/* ──────────────── FULL-BLEED LIVING HERO (y = 0) ──────────────── */}
+      <section className="relative min-h-[100dvh] bg-[#07131E] text-white flex flex-col justify-between pt-20 sm:pt-32 pb-22 sm:pb-10">
+        <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
+          <Image
+            src="/landing/hero-aircargo.jpg"
+            alt=""
+            fill
+            priority
+            sizes="100vw"
+            className="object-cover object-bottom"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#07131E]/85 via-[#07131E]/45 to-[#07131E]/92" />
+          <HeroRouteCanvas />
+        </div>
 
-              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.1]">
-                All-In-One{" "}
-                <span className="bg-gradient-to-r from-blue-300 to-cyan-300 bg-clip-text text-transparent">
-                  Courier &amp; Cargo
-                </span>{" "}
-                Management SaaS.
-              </h1>
+        <div className="relative z-10 mx-auto w-full max-w-screen-2xl px-5 sm:px-8 lg:px-12 my-auto py-8 sm:py-12">
+          <h1 className="font-display font-extrabold text-white text-[clamp(3.25rem,6.8vw,6.25rem)] leading-[0.94] tracking-[-0.04em] max-w-5xl">
+            Command every parcel, branch, and ledger.
+          </h1>
 
-              <p className="text-base sm:text-lg text-slate-300 max-w-2xl leading-relaxed">
-                Proxima Smart Solutions (PSS) unifies shipment booking, real-time
-                customer tracking, multi-branch operations, rate calculation,
-                and double-entry accounting into one cloud workspace.
-              </p>
+          <p className="mt-6 text-base text-[#D4DFEA] max-w-[56ch] leading-[1.6]">
+            Booking, carrier rate zones, public tracking, and double-entry
+            accounting unified in one cloud workspace for courier teams.
+          </p>
 
-              <div className="flex flex-wrap items-center gap-3.5 pt-1">
-                <Link
-                  href="/auth/signup"
-                  className="inline-flex items-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-500 px-6 py-3.5 text-sm font-semibold text-white shadow-lg shadow-blue-600/30 transition-colors"
+          <div className="mt-8">
+            <Link
+              href="/auth/signup"
+              className="inline-flex items-center gap-2.5 rounded-md bg-[#C93412] hover:bg-[#AD2B0E] px-6 py-3.5 text-base font-semibold text-white transition-colors duration-200"
+            >
+              Start 14-day free trial
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+        </div>
+
+        <div className="relative z-10 mx-auto w-full max-w-screen-2xl px-5 sm:px-8 lg:px-12">
+          <div className="border-t border-white/15 pt-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <p className="text-sm font-medium text-[#D4DFEA]">
+              Already tracking a consignment? Look up live milestones below.
+            </p>
+            <QuickTrackForm />
+          </div>
+        </div>
+      </section>
+
+      {/* ──────────────── CARRIER ECOSYSTEM HAIRLINE STRIP ──────────────── */}
+      <section className="bg-white text-[#07131E] border-b border-[#07131E]/12 py-10">
+        <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <p className="text-sm font-medium text-[#4A5868] max-w-xs">
+              Rate cards, country zones, and tracking workflows built for major
+              global carriers.
+            </p>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-6 sm:gap-8 items-center flex-1">
+              {CARRIER_LOGOS.map((carrier) => (
+                <div
+                  key={carrier.name}
+                  className="flex items-center justify-center py-2"
                 >
-                  Start 14-Day Free Trial
-                  <ArrowRight className="w-4 h-4" />
-                </Link>
-                <Link
-                  href="/auth/login"
-                  className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 hover:bg-white/15 px-6 py-3.5 text-sm font-semibold text-white transition-colors"
-                >
-                  Sign In / Live Demo
-                </Link>
-              </div>
-
-              <div className="pt-4 space-y-2.5">
-                <p className="text-xs font-semibold uppercase tracking-wider text-blue-200">
-                  Already have a shipment booking ID?
-                </p>
-                <QuickTrackForm />
-              </div>
-
-              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2 text-xs text-slate-300">
-                <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                  14-day free trial
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                  Multi-tenant isolation
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                  Built-in AR/AP &amp; general ledger
-                </span>
-              </div>
-            </div>
-
-            <div className="lg:col-span-5">
-              <div className="relative rounded-3xl border border-white/15 bg-white/5 p-6 sm:p-8 backdrop-blur-md shadow-2xl">
-                <div className="flex items-center justify-between pb-4 border-b border-white/10">
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-blue-300">
-                      Unified Operations Hub
-                    </p>
-                    <p className="text-lg font-bold text-white mt-0.5">
-                      Built for Courier &amp; Cargo Teams
-                    </p>
-                  </div>
-                  <span className="rounded-full bg-emerald-500/20 border border-emerald-400/30 px-3 py-1 text-xs font-semibold text-emerald-300">
-                    Cloud Ready
-                  </span>
-                </div>
-
-                <div className="relative my-6 flex justify-center">
                   <Image
-                    src="/boxes.png"
-                    alt="International courier and cargo parcels managed in Proxima Smart Solutions"
-                    width={560}
-                    height={340}
-                    priority
-                    className="w-full max-w-sm h-auto object-contain"
+                    src={carrier.src}
+                    alt={`${carrier.name} courier integration`}
+                    width={120}
+                    height={36}
+                    className="h-7 w-auto object-contain grayscale opacity-70 hover:grayscale-0 hover:opacity-100 transition-[filter,opacity] duration-200"
                   />
                 </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
 
-                <div className="grid grid-cols-3 gap-3 text-center pt-2 border-t border-white/10">
-                  <div className="rounded-xl bg-white/5 p-3">
-                    <p className="text-xl font-extrabold text-white">100+</p>
-                    <p className="text-[11px] text-slate-300 mt-0.5">
-                      Countries &amp; Zones
+      {/* ──────────────── INTERACTIVE OPERATIONS WORKBENCH ──────────────── */}
+      <section
+        id="workflow"
+        className="bg-[#F4F5F7] text-[#07131E] py-20 sm:py-24 scroll-mt-24"
+      >
+        <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
+            <h2 className="font-display font-bold text-[#07131E] text-[clamp(2rem,3.6vw,3.125rem)] leading-[1.06] tracking-[-0.03em] max-w-2xl">
+              Quote, route, and reconcile in one workspace.
+            </h2>
+            <p className="text-base text-[#4A5868] max-w-[46ch] leading-[1.6]">
+              Inspect how courier teams calculate carrier rates, share tracking
+              links, and automate ledger postings across branches.
+            </p>
+          </div>
+
+          <OperationsWorkbench />
+        </div>
+      </section>
+
+      {/* ──────────────── CAPABILITIES BAND A (DARK SPLIT) ──────────────── */}
+      <section
+        id="features"
+        className="bg-[#07131E] text-white py-20 sm:py-24 scroll-mt-24"
+      >
+        <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+            <div className="lg:col-span-6">
+              <div className="relative aspect-[3/2] w-full overflow-hidden border border-white/12 bg-[#10202E]">
+                <Image
+                  src="/landing/hub-operations.jpg"
+                  alt="Modern international parcel sorting terminal and brushed aluminum cargo containers"
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 50vw"
+                  className="object-cover"
+                />
+              </div>
+            </div>
+
+            <div className="lg:col-span-6 space-y-8">
+              <h2 className="font-display font-bold text-white text-[clamp(2rem,3.6vw,3.125rem)] leading-[1.06] tracking-[-0.03em]">
+                Built for daily dispatch speed and multi-branch scale.
+              </h2>
+
+              <div className="border-t border-white/12 divide-y divide-white/12">
+                {OPERATIONAL_CAPABILITIES.map((item) => (
+                  <div key={item.title} className="py-5">
+                    <h3 className="text-base font-semibold text-white">
+                      {item.title}
+                    </h3>
+                    <p className="mt-1.5 text-base text-[#9FB0C2] leading-[1.6] max-w-[60ch]">
+                      {item.description}
                     </p>
                   </div>
-                  <div className="rounded-xl bg-white/5 p-3">
-                    <p className="text-xl font-extrabold text-white">Real-Time</p>
-                    <p className="text-[11px] text-slate-300 mt-0.5">
-                      Public Tracking
-                    </p>
-                  </div>
-                  <div className="rounded-xl bg-white/5 p-3">
-                    <p className="text-xl font-extrabold text-white">2x Entry</p>
-                    <p className="text-[11px] text-slate-300 mt-0.5">
-                      Full Accounting
-                    </p>
-                  </div>
-                </div>
+                ))}
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* ───────────────────── CARRIER ECOSYSTEM ───────────────────── */}
-      <section className="border-b border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900/50 py-10">
-        <div className="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-8">
-          <p className="text-center text-xs font-semibold uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400 mb-6">
-            Supports Rate Cards, Zones &amp; Tracking Workflows Across Major Global Carriers
-          </p>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-6 items-center justify-items-center">
-            {CARRIER_LOGOS.map((carrier) => (
-              <div
-                key={carrier.name}
-                className="flex items-center justify-center h-14 px-4 rounded-xl bg-white dark:bg-zinc-900 border border-slate-200/70 dark:border-zinc-800 w-full"
-              >
+      {/* ──────────────── CAPABILITIES BAND B (LIGHT SPLIT) ──────────────── */}
+      <section className="bg-white text-[#07131E] py-20 sm:py-24 border-b border-[#07131E]/12">
+        <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+            <div className="lg:col-span-6 space-y-8 order-2 lg:order-1">
+              <h2 className="font-display font-bold text-[#07131E] text-[clamp(2rem,3.6vw,3.125rem)] leading-[1.06] tracking-[-0.03em]">
+                Financial clarity from waybill to balance sheet.
+              </h2>
+
+              <div className="border-t border-[#07131E]/12 divide-y divide-[#07131E]/12">
+                {FINANCIAL_CAPABILITIES.map((item) => (
+                  <div key={item.title} className="py-5">
+                    <h3 className="text-base font-semibold text-[#07131E]">
+                      {item.title}
+                    </h3>
+                    <p className="mt-1.5 text-base text-[#4A5868] leading-[1.6] max-w-[60ch]">
+                      {item.description}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="lg:col-span-6 order-1 lg:order-2">
+              <div className="relative aspect-[3/2] w-full overflow-hidden border border-[#07131E]/12 bg-[#F4F5F7]">
                 <Image
-                  src={carrier.src}
-                  alt={`${carrier.name} courier integration`}
-                  width={120}
-                  height={40}
-                  className="h-8 w-auto object-contain"
+                  src="/landing/freight-ledger.jpg"
+                  alt="Architectural shipping waybill manifests and barcode scanner on light stone"
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 50vw"
+                  className="object-cover"
                 />
               </div>
-            ))}
+            </div>
           </div>
         </div>
       </section>
 
-      {/* ───────────────────────── FEATURES ───────────────────────── */}
-      <section id="features" className="py-20 sm:py-24 scroll-mt-20">
-        <div className="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-8">
-          <div className="max-w-2xl mx-auto text-center mb-14">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-600 dark:text-blue-400 mb-2">
-              Platform Capabilities
-            </p>
-            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-              Everything required to run a modern courier &amp; cargo business
+      {/* ──────────────── THREE-STEP LAUNCH TIMELINE ──────────────── */}
+      <section className="bg-[#F4F5F7] text-[#07131E] py-20 sm:py-24 border-b border-[#07131E]/12">
+        <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-14">
+            <h2 className="font-display font-bold text-[#07131E] text-[clamp(2rem,3.6vw,3.125rem)] leading-[1.06] tracking-[-0.03em] max-w-2xl">
+              From signup to live dispatch in three steps.
             </h2>
-            <p className="mt-3 text-base text-slate-600 dark:text-slate-400">
-              Eliminate disconnected spreadsheets and manual ledgers with one unified platform for dispatch, tracking, and finance.
-            </p>
+            <Link
+              href="/auth/login"
+              className="inline-flex items-center gap-2 text-base font-semibold text-[#07131E] hover:text-[#C93412] transition-colors duration-200 shrink-0"
+            >
+              Sign in or try live demo
+              <ArrowRight className="w-4 h-4" />
+            </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {FEATURES.map((feature) => {
-              const Icon = feature.icon;
-              return (
-                <article
-                  key={feature.title}
-                  className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-7 shadow-sm hover:shadow-lg transition-shadow"
-                >
-                  <div className="w-12 h-12 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center mb-5">
-                    <Icon className="w-6 h-6" />
-                  </div>
-                  <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">
-                    {feature.title}
-                  </h3>
-                  <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                    {feature.description}
-                  </p>
-                </article>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* ─────────────────────── HOW IT WORKS ─────────────────────── */}
-      <section className="py-20 bg-slate-50 dark:bg-zinc-900/40 border-y border-slate-200 dark:border-zinc-800">
-        <div className="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-8">
-          <div className="max-w-2xl mx-auto text-center mb-14">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-600 dark:text-blue-400 mb-2">
-              Fast Onboarding
-            </p>
-            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-              Launch your branded courier workspace in 3 steps
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-10 border-t border-[#07131E]/15 pt-8">
             {STEPS.map((item) => (
-              <div
-                key={item.step}
-                className="rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 p-7"
-              >
-                <span className="inline-block text-xs font-extrabold tracking-widest text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-3 py-1 rounded-full mb-4">
-                  STEP {item.step}
-                </span>
-                <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">
+              <div key={item.step} className="relative space-y-3">
+                <div className="flex items-center gap-3">
+                  <span
+                    className="inline-block h-2.5 w-2.5 rounded-full bg-[#C93412]"
+                    aria-hidden="true"
+                  />
+                  <span className="text-sm font-semibold text-[#4A5868] tabular-nums">
+                    {item.step}
+                  </span>
+                </div>
+                <h3 className="text-base font-semibold text-[#07131E]">
                   {item.title}
                 </h3>
-                <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                <p className="text-base text-[#4A5868] leading-[1.6]">
                   {item.description}
                 </p>
               </div>
@@ -502,17 +486,18 @@ export default async function HomePage() {
       </section>
 
       {/* ───────────────────────── PRICING ───────────────────────── */}
-      <section id="pricing" className="py-20 sm:py-24 scroll-mt-20">
-        <div className="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-8">
-          <div className="max-w-2xl mx-auto text-center mb-10">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-600 dark:text-blue-400 mb-2">
-              Transparent SaaS Pricing
-            </p>
-            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-              Plans built to scale with your shipment volume
+      <section
+        id="pricing"
+        className="bg-white text-[#07131E] py-20 sm:py-24 border-b border-[#07131E]/12 scroll-mt-24"
+      >
+        <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12">
+          <div className="max-w-2xl mb-10">
+            <h2 className="font-display font-bold text-[#07131E] text-[clamp(2rem,3.6vw,3.125rem)] leading-[1.06] tracking-[-0.03em]">
+              Plans built to scale with your shipment volume.
             </h2>
-            <p className="mt-3 text-base text-slate-600 dark:text-slate-400">
-              Start with a 14-day free trial and upgrade seamlessly as your branches and customers grow.
+            <p className="mt-3 text-base text-[#4A5868] leading-[1.6] max-w-[56ch]">
+              Start with a 14-day free trial and upgrade as your branches,
+              staff seats, and monthly consignments grow.
             </p>
           </div>
 
@@ -523,45 +508,51 @@ export default async function HomePage() {
       {/* ─────────────────────────── FAQ ─────────────────────────── */}
       <section
         id="faq"
-        className="py-20 bg-slate-50 dark:bg-zinc-900/40 border-y border-slate-200 dark:border-zinc-800 scroll-mt-20"
+        className="bg-[#F4F5F7] text-[#07131E] py-20 sm:py-24 border-b border-[#07131E]/12 scroll-mt-24"
       >
-        <div className="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-8">
-          <div className="max-w-2xl mx-auto text-center mb-12">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-600 dark:text-blue-400 mb-2">
-              Frequently Asked Questions
-            </p>
-            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-              Answers about Proxima Smart Solutions (PSS)
-            </h2>
-          </div>
+        <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
+            <div className="lg:col-span-5 lg:sticky lg:top-28 space-y-4">
+              <h2 className="font-display font-bold text-[#07131E] text-[clamp(2rem,3.6vw,3.125rem)] leading-[1.06] tracking-[-0.03em]">
+                Answers about Proxima Smart Solutions
+              </h2>
+              <p className="text-base text-[#4A5868] leading-[1.6] max-w-[46ch]">
+                Everything courier owners, operations managers, and accountants
+                ask before migrating from spreadsheets.
+              </p>
+            </div>
 
-          <FaqAccordion faqs={LANDING_FAQS} />
+            <div className="lg:col-span-7">
+              <FaqAccordion faqs={LANDING_FAQS} />
+            </div>
+          </div>
         </div>
       </section>
 
       {/* ───────────────────────── CONTACT ───────────────────────── */}
-      <section id="contact" className="py-20 sm:py-24 scroll-mt-20">
-        <div className="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+      <section
+        id="contact"
+        className="bg-white text-[#07131E] py-20 sm:py-24 scroll-mt-24"
+      >
+        <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
             <div className="lg:col-span-5 space-y-6">
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-600 dark:text-blue-400">
-                Get In Touch
-              </p>
-              <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-                Book a walkthrough or ask our onboarding team
+              <h2 className="font-display font-bold text-[#07131E] text-[clamp(2rem,3.6vw,3.125rem)] leading-[1.06] tracking-[-0.03em]">
+                Book a walkthrough with our onboarding team
               </h2>
-              <p className="text-base text-slate-600 dark:text-slate-400 leading-relaxed">
-                Need help migrating rate sheets, setting up multi-branch workspaces, or activating your team? Reach out directly.
+              <p className="text-base text-[#4A5868] leading-[1.6] max-w-[48ch]">
+                Need help migrating rate sheets, setting up multi-branch
+                workspaces, or activating your team? Reach out directly.
               </p>
 
-              <div className="space-y-4 pt-2 text-sm">
+              <div className="space-y-5 pt-4 border-t border-[#07131E]/12 text-base">
                 <div className="flex items-start gap-3">
-                  <MapPin className="w-5 h-5 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
+                  <MapPin className="w-5 h-5 text-[#C93412] shrink-0 mt-0.5" />
                   <div>
-                    <p className="font-semibold text-slate-900 dark:text-white">
-                      Office Address
+                    <p className="font-semibold text-[#07131E]">
+                      Office address
                     </p>
-                    <p className="text-slate-600 dark:text-slate-400">
+                    <p className="text-sm text-[#4A5868] mt-0.5">
                       {SITE_CONFIG.address.streetAddress},{" "}
                       {SITE_CONFIG.address.addressLocality},{" "}
                       {SITE_CONFIG.address.postalCode}, Pakistan
@@ -570,14 +561,14 @@ export default async function HomePage() {
                 </div>
 
                 <div className="flex items-start gap-3">
-                  <Phone className="w-5 h-5 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
+                  <Phone className="w-5 h-5 text-[#C93412] shrink-0 mt-0.5" />
                   <div>
-                    <p className="font-semibold text-slate-900 dark:text-white">
-                      Phone / WhatsApp
+                    <p className="font-semibold text-[#07131E]">
+                      Phone and WhatsApp
                     </p>
                     <a
                       href={`tel:${SITE_CONFIG.phone.replace(/\s+/g, "")}`}
-                      className="text-slate-600 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400"
+                      className="text-sm text-[#4A5868] hover:text-[#C93412] transition-colors duration-200 tabular-nums mt-0.5 inline-block"
                     >
                       {SITE_CONFIG.phone}
                     </a>
@@ -585,14 +576,12 @@ export default async function HomePage() {
                 </div>
 
                 <div className="flex items-start gap-3">
-                  <Mail className="w-5 h-5 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
+                  <Mail className="w-5 h-5 text-[#C93412] shrink-0 mt-0.5" />
                   <div>
-                    <p className="font-semibold text-slate-900 dark:text-white">
-                      Email
-                    </p>
+                    <p className="font-semibold text-[#07131E]">Email</p>
                     <a
                       href={`mailto:${SITE_CONFIG.email}`}
-                      className="text-slate-600 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400"
+                      className="text-sm text-[#4A5868] hover:text-[#C93412] transition-colors duration-200 mt-0.5 inline-block"
                     >
                       {SITE_CONFIG.email}
                     </a>
@@ -601,7 +590,7 @@ export default async function HomePage() {
               </div>
             </div>
 
-            <div className="lg:col-span-7 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 sm:p-8 shadow-sm">
+            <div className="lg:col-span-7 border border-[#07131E]/15 bg-[#F4F5F7] p-6 sm:p-10">
               <LandingContactForm />
             </div>
           </div>

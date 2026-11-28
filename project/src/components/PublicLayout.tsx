@@ -27,88 +27,120 @@ export default function PublicLayout({
       {showPublicChrome && <PublicNavbar />}
       <main className="flex-1">{children}</main>
       {showPublicChrome && (
-        <footer className="border-t border-slate-200 bg-slate-950 text-slate-300">
-          <div className="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-8 py-12">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-              <div className="space-y-4">
+        <footer className="border-t border-white/12 bg-[#07131E] text-[#9FB0C2]">
+          <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12 py-14">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10">
+              <div className="lg:col-span-4 space-y-4">
                 <Link href="/" className="inline-flex items-center gap-2">
                   <Image
                     src="/SaaS-Logo.png"
                     alt="Proxima Smart Solutions (PSS)"
-                    width={150}
-                    height={40}
-                    className="h-9 w-auto object-contain brightness-0 invert"
+                    width={160}
+                    height={44}
+                    className="h-10 w-auto object-contain brightness-0 invert"
                   />
                 </Link>
-                <p className="text-sm text-slate-400 leading-relaxed max-w-xs">
-                  Proxima Smart Solutions (PSS) — all-in-one cloud courier, cargo,
-                  and logistics management SaaS for modern delivery teams.
+                <p className="text-base text-[#9FB0C2] leading-relaxed max-w-xs">
+                  Proxima Smart Solutions (PSS) is a cloud courier, cargo, and
+                  logistics management platform for modern delivery teams.
                 </p>
               </div>
 
-              <div>
-                <h2 className="text-xs font-bold uppercase tracking-wider text-white mb-4">
+              <div className="lg:col-span-2">
+                <h2 className="text-sm font-semibold text-white mb-4">
                   Product
                 </h2>
-                <ul className="space-y-2.5 text-sm text-slate-400">
+                <ul className="space-y-2.5 text-sm text-[#9FB0C2]">
                   <li>
-                    <Link href="/#features" className="hover:text-white transition-colors">
-                      Features
+                    <Link
+                      href="/#workflow"
+                      className="hover:text-white transition-colors duration-200"
+                    >
+                      Operations workbench
                     </Link>
                   </li>
                   <li>
-                    <Link href="/#pricing" className="hover:text-white transition-colors">
-                      Pricing Plans
+                    <Link
+                      href="/#features"
+                      className="hover:text-white transition-colors duration-200"
+                    >
+                      Capabilities
                     </Link>
                   </li>
                   <li>
-                    <Link href="/#faq" className="hover:text-white transition-colors">
-                      Frequently Asked Questions
+                    <Link
+                      href="/#pricing"
+                      className="hover:text-white transition-colors duration-200"
+                    >
+                      Pricing plans
                     </Link>
                   </li>
                   <li>
-                    <Link href="/tracking" className="hover:text-white transition-colors">
-                      Real-Time Tracking
+                    <Link
+                      href="/#faq"
+                      className="hover:text-white transition-colors duration-200"
+                    >
+                      Questions
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      href="/tracking"
+                      className="hover:text-white transition-colors duration-200"
+                    >
+                      Real-time tracking
                     </Link>
                   </li>
                 </ul>
               </div>
 
-              <div>
-                <h2 className="text-xs font-bold uppercase tracking-wider text-white mb-4">
-                  Account &amp; Legal
+              <div className="lg:col-span-3">
+                <h2 className="text-sm font-semibold text-white mb-4">
+                  Account &amp; legal
                 </h2>
-                <ul className="space-y-2.5 text-sm text-slate-400">
+                <ul className="space-y-2.5 text-sm text-[#9FB0C2]">
                   <li>
-                    <Link href="/auth/signup" className="hover:text-white transition-colors">
-                      Start 14-Day Free Trial
+                    <Link
+                      href="/auth/signup"
+                      className="hover:text-white transition-colors duration-200"
+                    >
+                      Start 14-day free trial
                     </Link>
                   </li>
                   <li>
-                    <Link href="/auth/login" className="hover:text-white transition-colors">
-                      Sign In to Portal
+                    <Link
+                      href="/auth/login"
+                      className="hover:text-white transition-colors duration-200"
+                    >
+                      Sign in to portal
                     </Link>
                   </li>
                   <li>
-                    <Link href="/privacy" className="hover:text-white transition-colors">
-                      Privacy Policy
+                    <Link
+                      href="/privacy"
+                      className="hover:text-white transition-colors duration-200"
+                    >
+                      Privacy policy
                     </Link>
                   </li>
                   <li>
-                    <Link href="/terms" className="hover:text-white transition-colors">
-                      Terms of Service
+                    <Link
+                      href="/terms"
+                      className="hover:text-white transition-colors duration-200"
+                    >
+                      Terms of service
                     </Link>
                   </li>
                 </ul>
               </div>
 
-              <div>
-                <h2 className="text-xs font-bold uppercase tracking-wider text-white mb-4">
+              <div className="lg:col-span-3">
+                <h2 className="text-sm font-semibold text-white mb-4">
                   Contact
                 </h2>
-                <ul className="space-y-3 text-sm text-slate-400">
+                <ul className="space-y-3 text-sm text-[#9FB0C2]">
                   <li className="flex items-start gap-2.5">
-                    <MapPin className="w-4 h-4 shrink-0 mt-0.5 text-blue-400" />
+                    <MapPin className="w-4 h-4 shrink-0 mt-0.5 text-[#C93412]" />
                     <span>
                       LGF-44, Land Mark Plaza, Jail Road
                       <br />
@@ -118,18 +150,18 @@ export default function PublicLayout({
                   <li>
                     <a
                       href="tel:+923008482321"
-                      className="flex items-center gap-2.5 hover:text-white transition-colors"
+                      className="flex items-center gap-2.5 hover:text-white transition-colors duration-200 tabular-nums"
                     >
-                      <Phone className="w-4 h-4 shrink-0 text-blue-400" />
+                      <Phone className="w-4 h-4 shrink-0 text-[#C93412]" />
                       <span>+92 300 8482 321</span>
                     </a>
                   </li>
                   <li>
                     <a
                       href="mailto:info@psswwe.com"
-                      className="flex items-center gap-2.5 hover:text-white transition-colors"
+                      className="flex items-center gap-2.5 hover:text-white transition-colors duration-200"
                     >
-                      <Mail className="w-4 h-4 shrink-0 text-blue-400" />
+                      <Mail className="w-4 h-4 shrink-0 text-[#C93412]" />
                       <span>info@psswwe.com</span>
                     </a>
                   </li>
@@ -137,16 +169,23 @@ export default function PublicLayout({
               </div>
             </div>
 
-            <div className="mt-10 pt-6 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+            <div className="mt-12 pt-6 pb-16 sm:pb-0 sm:pr-16 border-t border-white/12 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-[#9FB0C2]">
               <p>
-                © {new Date().getFullYear()} Proxima Smart Solutions (PSS). All rights reserved.
+                © {new Date().getFullYear()} Proxima Smart Solutions (PSS). All
+                rights reserved.
               </p>
-              <div className="flex items-center gap-5">
-                <Link href="/privacy" className="hover:text-slate-300 transition-colors">
-                  Privacy Policy
+              <div className="flex items-center gap-6">
+                <Link
+                  href="/privacy"
+                  className="hover:text-white transition-colors duration-200"
+                >
+                  Privacy policy
                 </Link>
-                <Link href="/terms" className="hover:text-slate-300 transition-colors">
-                  Terms of Service
+                <Link
+                  href="/terms"
+                  className="hover:text-white transition-colors duration-200"
+                >
+                  Terms of service
                 </Link>
               </div>
             </div>
@@ -160,9 +199,9 @@ export default function PublicLayout({
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Chat on WhatsApp"
-          className="fixed bottom-6 right-6 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg transition-all hover:scale-110 hover:shadow-xl focus:outline-none focus:ring-2 focus:ring-[#25D366] focus:ring-offset-2"
+          className="fixed bottom-6 right-6 z-50 flex h-12 w-12 items-center justify-center rounded-full bg-[#07131E] border border-white/20 text-[#25D366] shadow-xl transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-105 focus:outline-none focus:ring-2 focus:ring-[#25D366] focus:ring-offset-2"
         >
-          <FaWhatsapp className="h-8 w-8" />
+          <FaWhatsapp className="h-6 w-6" />
         </a>
       )}
     </div>

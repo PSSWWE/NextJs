@@ -3,7 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Search, Check, ChevronDown, Sparkles, Send } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { Search, Check, Plus, Send, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -49,26 +50,26 @@ export function QuickTrackForm() {
   return (
     <form
       onSubmit={handleSubmit}
-      className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full max-w-lg"
+      className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full max-w-xl"
       role="search"
       aria-label="Track a shipment by booking ID"
     >
       <div className="relative flex-1">
-        <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <Search className="w-4 h-4 text-[#9FB0C2] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
         <Input
           type="text"
           value={bookingId}
           onChange={(e) => setBookingId(e.target.value)}
-          placeholder="Enter booking ID to track (e.g. 420001)"
+          placeholder="Booking ID (e.g. 420001)"
           aria-label="Booking ID"
-          className="h-12 pl-10 pr-4 rounded-xl bg-white/10 border-white/20 text-white placeholder:text-slate-300 focus-visible:ring-blue-400"
+          className="h-12 pl-11 pr-4 rounded-md bg-[#10202E]/90 border-white/20 text-base text-white placeholder:text-[#9FB0C2] tabular-nums focus-visible:ring-[#C93412]"
         />
       </div>
       <Button
         type="submit"
-        className="h-12 px-6 rounded-xl bg-white text-slate-900 hover:bg-slate-100 font-semibold shrink-0 cursor-pointer"
+        className="h-12 px-6 rounded-md bg-white text-[#07131E] hover:bg-[#F4F5F7] text-base font-semibold shrink-0 cursor-pointer transition-colors duration-200"
       >
-        Track Shipment
+        Track shipment
       </Button>
     </form>
   );
@@ -87,90 +88,86 @@ export function PricingSectionClient({ plans }: { plans: PublicPlan[] }) {
 
   return (
     <div>
-      <div className="flex items-center justify-center gap-3 mb-10">
-        <span
-          className={`text-sm font-semibold ${
-            !annual
-              ? "text-slate-900 dark:text-white"
-              : "text-slate-500 dark:text-slate-400"
-          }`}
+      {/* Connected Segmented Billing Control */}
+      <div className="flex justify-start sm:justify-center mb-12">
+        <div
+          role="radiogroup"
+          aria-label="Billing interval"
+          className="inline-grid grid-cols-2 border border-[#07131E]/20 bg-[#F4F5F7] p-1 rounded-md"
         >
-          Monthly
-        </span>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={annual}
-          aria-label="Toggle annual billing discount"
-          onClick={() => setAnnual((prev) => !prev)}
-          className={`relative inline-flex h-7 w-13 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors focus:outline-none focus:ring-2 focus:ring-blue-600 focus:ring-offset-2 ${
-            annual ? "bg-blue-600" : "bg-slate-300 dark:bg-zinc-700"
-          }`}
-        >
-          <span
-            className={`pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow transition ${
-              annual ? "translate-x-6" : "translate-x-0"
+          <button
+            type="button"
+            role="radio"
+            aria-checked={!annual}
+            onClick={() => setAnnual(false)}
+            className={`px-5 py-2.5 text-sm font-semibold rounded-sm transition-colors duration-200 cursor-pointer ${
+              !annual
+                ? "bg-[#07131E] text-white"
+                : "text-[#4A5868] hover:text-[#07131E]"
             }`}
-          />
-        </button>
-        <span
-          className={`text-sm font-semibold flex items-center gap-1.5 ${
-            annual
-              ? "text-slate-900 dark:text-white"
-              : "text-slate-500 dark:text-slate-400"
-          }`}
-        >
-          Annual
-          <span className="rounded-full bg-emerald-100 dark:bg-emerald-950/60 px-2.5 py-0.5 text-xs font-bold text-emerald-700 dark:text-emerald-300">
-            Save up to 20%
-          </span>
-        </span>
+          >
+            Monthly billing
+          </button>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={annual}
+            onClick={() => setAnnual(true)}
+            className={`px-5 py-2.5 text-sm font-semibold rounded-sm transition-colors duration-200 cursor-pointer ${
+              annual
+                ? "bg-[#07131E] text-white"
+                : "text-[#4A5868] hover:text-[#07131E]"
+            }`}
+          >
+            Annual, save 20%
+          </button>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
+      {/* Architectural 4-Column Pricing Matrix */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-px bg-[#07131E]/15 border border-[#07131E]/15">
         {/* Free Trial Tier */}
-        <div className="flex flex-col justify-between rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 shadow-sm">
+        <div className="flex flex-col justify-between bg-white p-7 sm:p-8">
           <div>
-            <h3 className="text-lg font-bold text-slate-900 dark:text-white">
-              14-Day Free Trial
+            <h3 className="text-base font-semibold text-[#07131E]">
+              14-day free trial
             </h3>
-            <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400 min-h-[40px]">
-              Explore the complete courier &amp; cargo platform with zero upfront commitment.
+            <p className="mt-2 text-base text-[#4A5868] min-h-[52px]">
+              Explore the complete courier and cargo platform with zero upfront
+              commitment.
             </p>
-            <div className="mt-5 flex items-baseline gap-1">
-              <span className="text-3xl font-extrabold text-slate-900 dark:text-white">
+            <div className="mt-6 flex items-baseline gap-2">
+              <span className="font-display text-[clamp(2rem,3vw,2.75rem)] leading-[1.06] tracking-[-0.03em] font-bold text-[#07131E] tabular-nums">
                 {formatMoney(0, plans[0]?.currency || "PKR")}
               </span>
-              <span className="text-sm text-slate-500 dark:text-slate-400">
-                / 14 days
-              </span>
+              <span className="text-sm text-[#4A5868]">for 14 days</span>
             </div>
-            <hr className="my-5 border-slate-100 dark:border-zinc-800" />
-            <ul className="space-y-2.5 text-sm text-slate-600 dark:text-slate-300">
-              <li className="flex items-start gap-2">
-                <Check className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+            <div className="my-6 border-t border-[#07131E]/12" />
+            <ul className="space-y-3 text-base text-[#07131E]">
+              <li className="flex items-start gap-2.5">
+                <Check className="w-4 h-4 text-[#C93412] shrink-0 mt-1" />
                 <span>Full shipment booking &amp; tracking</span>
               </li>
-              <li className="flex items-start gap-2">
-                <Check className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+              <li className="flex items-start gap-2.5">
+                <Check className="w-4 h-4 text-[#C93412] shrink-0 mt-1" />
                 <span>Customer &amp; vendor portals</span>
               </li>
-              <li className="flex items-start gap-2">
-                <Check className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+              <li className="flex items-start gap-2.5">
+                <Check className="w-4 h-4 text-[#C93412] shrink-0 mt-1" />
                 <span>Invoice PDF &amp; waybill generation</span>
               </li>
-              <li className="flex items-start gap-2">
-                <Check className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+              <li className="flex items-start gap-2.5">
+                <Check className="w-4 h-4 text-[#C93412] shrink-0 mt-1" />
                 <span>No credit card required</span>
               </li>
             </ul>
           </div>
-          <div className="mt-6">
+          <div className="mt-8">
             <Link
               href="/auth/signup"
-              className="block w-full rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:bg-slate-800 dark:hover:bg-slate-100 py-3 text-center text-sm font-semibold transition-colors"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#07131E] hover:bg-[#10202E] py-3 text-base font-semibold text-white transition-colors duration-200"
             >
-              Start Free Trial
+              Start free trial
             </Link>
           </div>
         </div>
@@ -185,60 +182,83 @@ export function PricingSectionClient({ plans }: { plans: PublicPlan[] }) {
           return (
             <div
               key={plan.code}
-              className={`relative flex flex-col justify-between rounded-2xl p-6 transition-all ${
+              className={`flex flex-col justify-between p-7 sm:p-8 ${
                 isPopular
-                  ? "border-2 border-blue-600 dark:border-blue-500 bg-white dark:bg-zinc-900 shadow-xl shadow-blue-600/10"
-                  : "border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-sm"
+                  ? "bg-[#07131E] text-white"
+                  : "bg-white text-[#07131E]"
               }`}
             >
-              {isPopular && (
-                <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 inline-flex items-center gap-1 rounded-full bg-blue-600 px-3 py-1 text-xs font-bold uppercase tracking-wide text-white shadow">
-                  <Sparkles className="w-3 h-3" /> Popular
-                </div>
-              )}
-
               <div>
-                <h3 className="text-lg font-bold text-slate-900 dark:text-white capitalize">
+                <h3
+                  className={`text-base font-semibold capitalize ${
+                    isPopular ? "text-white" : "text-[#07131E]"
+                  }`}
+                >
                   {plan.name}
                 </h3>
-                <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400 min-h-[40px]">
+                <p
+                  className={`mt-2 text-base min-h-[52px] ${
+                    isPopular ? "text-[#9FB0C2]" : "text-[#4A5868]"
+                  }`}
+                >
                   {plan.description}
                 </p>
-                <div className="mt-5 flex items-baseline gap-1">
-                  <span className="text-3xl font-extrabold text-slate-900 dark:text-white">
+                <div className="mt-6 flex items-baseline gap-2">
+                  <span
+                    className={`font-display text-[clamp(2rem,3vw,2.75rem)] leading-[1.06] tracking-[-0.03em] font-bold tabular-nums ${
+                      isPopular ? "text-white" : "text-[#07131E]"
+                    }`}
+                  >
                     {formatMoney(displayPrice, plan.currency)}
                   </span>
-                  <span className="text-sm text-slate-500 dark:text-slate-400">
+                  <span
+                    className={`text-sm ${
+                      isPopular ? "text-[#9FB0C2]" : "text-[#4A5868]"
+                    }`}
+                  >
                     / month
                   </span>
                 </div>
                 {annual && (
-                  <p className="mt-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
-                    Billed annually (save {plan.yearlyDiscountPercent}%)
+                  <p
+                    className={`mt-1.5 text-sm font-medium tabular-nums ${
+                      isPopular ? "text-[#D4DFEA]" : "text-[#4A5868]"
+                    }`}
+                  >
+                    Billed annually, save {plan.yearlyDiscountPercent}%
                   </p>
                 )}
 
-                <hr className="my-5 border-slate-100 dark:border-zinc-800" />
-                <ul className="space-y-2.5 text-sm text-slate-600 dark:text-slate-300">
+                <div
+                  className={`my-6 border-t ${
+                    isPopular ? "border-white/15" : "border-[#07131E]/12"
+                  }`}
+                />
+                <ul
+                  className={`space-y-3 text-base ${
+                    isPopular ? "text-[#D4DFEA]" : "text-[#07131E]"
+                  }`}
+                >
                   {plan.featuresList.map((feature, idx) => (
-                    <li key={idx} className="flex items-start gap-2">
-                      <Check className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                    <li key={idx} className="flex items-start gap-2.5">
+                      <Check className="w-4 h-4 text-[#C93412] shrink-0 mt-1" />
                       <span>{feature}</span>
                     </li>
                   ))}
                 </ul>
               </div>
 
-              <div className="mt-6">
+              <div className="mt-8">
                 <Link
                   href="/auth/signup"
-                  className={`block w-full rounded-xl py-3 text-center text-sm font-semibold transition-colors ${
+                  className={`inline-flex w-full items-center justify-center gap-2 rounded-md py-3 text-base font-semibold transition-colors duration-200 ${
                     isPopular
-                      ? "bg-blue-600 hover:bg-blue-700 text-white shadow-md shadow-blue-600/20"
-                      : "bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:bg-slate-800 dark:hover:bg-slate-100"
+                      ? "bg-[#C93412] hover:bg-[#AD2B0E] text-white"
+                      : "bg-[#07131E] hover:bg-[#10202E] text-white"
                   }`}
                 >
                   Choose {plan.name}
+                  {isPopular && <ArrowRight className="w-4 h-4" />}
                 </Link>
               </div>
             </div>
@@ -251,34 +271,48 @@ export function PricingSectionClient({ plans }: { plans: PublicPlan[] }) {
 
 export function FaqAccordion({ faqs }: { faqs: FaqItem[] }) {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
+  const shouldReduceMotion = useReducedMotion();
 
   return (
-    <div className="space-y-3 max-w-3xl mx-auto">
+    <div className="border-t border-[#07131E]/15 divide-y divide-[#07131E]/15 border-b">
       {faqs.map((item, idx) => {
         const isOpen = openIndex === idx;
+        const cleanAnswer = item.answer.replace(/—/g, ", ");
         return (
-          <div
-            key={item.question}
-            className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 overflow-hidden"
-          >
+          <div key={item.question}>
             <button
               type="button"
               onClick={() => setOpenIndex(isOpen ? null : idx)}
               aria-expanded={isOpen}
-              className="w-full flex items-center justify-between gap-4 px-6 py-4 text-left font-semibold text-slate-900 dark:text-white hover:bg-slate-50 dark:hover:bg-zinc-800/60 transition-colors cursor-pointer"
+              className="w-full flex items-center justify-between gap-6 py-5 text-left text-[#07131E] hover:text-[#C93412] transition-colors duration-200 cursor-pointer"
             >
-              <span className="text-sm sm:text-base">{item.question}</span>
-              <ChevronDown
-                className={`w-5 h-5 text-slate-400 shrink-0 transition-transform duration-200 ${
-                  isOpen ? "rotate-180 text-blue-600" : ""
+              <span className="text-base font-semibold">{item.question}</span>
+              <Plus
+                className={`w-5 h-5 shrink-0 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                  isOpen ? "rotate-45 text-[#C93412]" : "text-[#4A5868]"
                 }`}
               />
             </button>
-            {isOpen && (
-              <div className="px-6 pb-5 pt-1 text-sm text-slate-600 dark:text-slate-300 leading-relaxed border-t border-slate-100 dark:border-zinc-800">
-                {item.answer}
-              </div>
-            )}
+            <AnimatePresence initial={false}>
+              {isOpen && (
+                <motion.div
+                  key="content"
+                  initial={
+                    shouldReduceMotion ? { opacity: 1 } : { height: 0, opacity: 0 }
+                  }
+                  animate={{ height: "auto", opacity: 1 }}
+                  exit={
+                    shouldReduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }
+                  }
+                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                  className="overflow-hidden"
+                >
+                  <div className="pb-6 pr-8 text-base text-[#4A5868] leading-[1.6] max-w-[65ch]">
+                    {cleanAnswer}
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
         );
       })}
@@ -314,7 +348,11 @@ export function LandingContactForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.name.trim() || !formData.email.trim() || !formData.message.trim()) {
+    if (
+      !formData.name.trim() ||
+      !formData.email.trim() ||
+      !formData.message.trim()
+    ) {
       toast.error("Please fill in Name, Email and Message.");
       return;
     }
@@ -362,20 +400,31 @@ export function LandingContactForm() {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} className="space-y-5">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-1.5">
-          <Label htmlFor="landing-company">Company</Label>
+          <Label
+            htmlFor="landing-company"
+            className="text-sm font-medium text-[#07131E]"
+          >
+            Company
+          </Label>
           <Input
             id="landing-company"
             name="company"
             value={formData.company}
             onChange={handleChange}
             placeholder="Your courier company"
+            className="h-11 rounded-md border-[#07131E]/20 bg-white text-base text-[#07131E] placeholder:text-[#4A5868]/70"
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="landing-name">Name *</Label>
+          <Label
+            htmlFor="landing-name"
+            className="text-sm font-medium text-[#07131E]"
+          >
+            Name *
+          </Label>
           <Input
             id="landing-name"
             name="name"
@@ -383,13 +432,19 @@ export function LandingContactForm() {
             onChange={handleChange}
             placeholder="Your full name"
             required
+            className="h-11 rounded-md border-[#07131E]/20 bg-white text-base text-[#07131E] placeholder:text-[#4A5868]/70"
           />
         </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-1.5">
-          <Label htmlFor="landing-phone">Phone</Label>
+          <Label
+            htmlFor="landing-phone"
+            className="text-sm font-medium text-[#07131E]"
+          >
+            Phone
+          </Label>
           <Input
             id="landing-phone"
             name="phone"
@@ -397,10 +452,16 @@ export function LandingContactForm() {
             value={formData.phone}
             onChange={handleChange}
             placeholder="+92 300 000 0000"
+            className="h-11 rounded-md border-[#07131E]/20 bg-white text-base text-[#07131E] placeholder:text-[#4A5868]/70 tabular-nums"
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="landing-email">Work Email *</Label>
+          <Label
+            htmlFor="landing-email"
+            className="text-sm font-medium text-[#07131E]"
+          >
+            Work email *
+          </Label>
           <Input
             id="landing-email"
             name="email"
@@ -409,22 +470,23 @@ export function LandingContactForm() {
             onChange={handleChange}
             placeholder="you@company.com"
             required
+            className="h-11 rounded-md border-[#07131E]/20 bg-white text-base text-[#07131E] placeholder:text-[#4A5868]/70"
           />
         </div>
       </div>
 
       <div className="space-y-1.5">
-        <Label>Topic</Label>
+        <Label className="text-sm font-medium text-[#07131E]">Topic</Label>
         <Select
           value={formData.service}
           onValueChange={(value) =>
             setFormData((prev) => ({ ...prev, service: value }))
           }
         >
-          <SelectTrigger className="w-full">
+          <SelectTrigger className="w-full h-11 rounded-md border-[#07131E]/20 bg-white text-base text-[#07131E]">
             <SelectValue placeholder="Select an inquiry topic" />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent className="bg-white text-[#07131E] border-[#07131E]/15">
             {DEMO_SERVICES.map((topic) => (
               <SelectItem key={topic} value={topic}>
                 {topic}
@@ -435,15 +497,21 @@ export function LandingContactForm() {
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="landing-message">Message *</Label>
+        <Label
+          htmlFor="landing-message"
+          className="text-sm font-medium text-[#07131E]"
+        >
+          Message *
+        </Label>
         <Textarea
           id="landing-message"
           name="message"
           value={formData.message}
           onChange={handleChange}
-          placeholder="Tell us about your shipment volume, branches, or onboarding goals..."
+          placeholder="Tell us about your shipment volume, branches, or onboarding goals."
           rows={4}
           required
+          className="rounded-md border-[#07131E]/20 bg-white text-base text-[#07131E] placeholder:text-[#4A5868]/70"
         />
       </div>
 
@@ -452,18 +520,18 @@ export function LandingContactForm() {
           id="landing-privacy"
           checked={privacyAccepted}
           onCheckedChange={(v) => setPrivacyAccepted(!!v)}
-          className="mt-0.5"
+          className="mt-1 border-[#07131E]/30 data-[state=checked]:bg-[#C93412] data-[state=checked]:border-[#C93412]"
         />
         <label
           htmlFor="landing-privacy"
-          className="text-xs text-slate-500 dark:text-slate-400 cursor-pointer leading-relaxed"
+          className="text-sm text-[#4A5868] cursor-pointer leading-relaxed"
         >
           I agree to the processing of my inquiry in accordance with the{" "}
           <Link
             href="/privacy"
-            className="text-blue-600 dark:text-blue-400 hover:underline font-medium"
+            className="text-[#07131E] underline underline-offset-4 hover:text-[#C93412] font-medium transition-colors duration-200"
           >
-            Privacy Policy
+            Privacy policy
           </Link>
           .
         </label>
@@ -472,14 +540,14 @@ export function LandingContactForm() {
       <Button
         type="submit"
         disabled={loading}
-        className="w-full h-11 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold cursor-pointer"
+        className="w-full h-12 rounded-md bg-[#C93412] hover:bg-[#AD2B0E] text-white text-base font-semibold cursor-pointer transition-colors duration-200"
       >
         {loading ? (
           "Sending..."
         ) : (
           <>
             <Send className="w-4 h-4 mr-2" />
-            Request Demo / Send Message
+            Request demo or send message
           </>
         )}
       </Button>
