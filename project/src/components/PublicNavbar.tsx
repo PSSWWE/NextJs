@@ -29,17 +29,17 @@ export default function PublicNavbar() {
   }, []);
 
   const headerClass = isHome
-    ? `fixed top-0 left-0 right-0 z-50 w-full transition-[background-color,border-color,backdrop-filter] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+    ? `fixed top-0 left-0 right-0 z-50 w-full transition-[background-color,border-color,box-shadow,backdrop-filter] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
         scrolled || mobileOpen
-          ? "bg-[#07131E]/92 backdrop-blur-md border-b border-white/12"
-          : "bg-transparent border-b border-transparent"
+          ? "bg-white/95 backdrop-blur-md border-b border-blue-200/80 shadow-sm shadow-blue-950/5"
+          : "bg-white/88 backdrop-blur-md border-b border-blue-100/80"
       }`
-    : "sticky top-0 z-50 w-full border-b border-slate-200/70 dark:border-zinc-800/80 bg-white/85 dark:bg-zinc-950/85 backdrop-blur-md";
+    : "sticky top-0 z-50 w-full border-b border-blue-100 dark:border-zinc-800/80 bg-white/90 dark:bg-zinc-950/85 backdrop-blur-md";
 
   return (
     <header className={headerClass}>
       <div className="w-full max-w-screen-2xl mx-auto px-5 sm:px-8 lg:px-12">
-        <div className="flex h-18 items-center justify-between gap-6">
+        <div className="flex h-20 items-center justify-between gap-6">
           <Link
             href="/"
             className="flex items-center gap-3 shrink-0 group"
@@ -48,19 +48,17 @@ export default function PublicNavbar() {
             <Image
               src="/SaaS-Logo.png"
               alt="Proxima Smart Solutions (PSS)"
-              width={180}
-              height={48}
+              width={210}
+              height={56}
               priority
-              className={`h-10 sm:h-11 w-auto object-contain transition-opacity duration-200 ${
-                isHome ? "brightness-0 invert" : ""
-              }`}
+              className="h-12 sm:h-13 w-auto object-contain"
             />
           </Link>
 
           <nav
             aria-label="Primary navigation"
             className={`hidden md:flex items-center gap-8 text-sm font-medium ${
-              isHome ? "text-[#D4DFEA]" : "text-slate-600 dark:text-slate-300"
+              isHome ? "text-[#334155]" : "text-slate-600 dark:text-slate-300"
             }`}
           >
             {NAV_LINKS.map((item) => (
@@ -69,7 +67,7 @@ export default function PublicNavbar() {
                 href={item.href}
                 className={
                   isHome
-                    ? "hover:text-white transition-colors duration-200"
+                    ? "hover:text-[#0057FF] transition-colors duration-200"
                     : "hover:text-[#07131E] dark:hover:text-white transition-colors duration-200"
                 }
               >
@@ -81,9 +79,9 @@ export default function PublicNavbar() {
           <div className="hidden md:flex items-center gap-5 shrink-0">
             <Link
               href="/auth/login"
-              className={`text-sm font-medium transition-colors duration-200 ${
+              className={`text-sm font-semibold transition-colors duration-200 ${
                 isHome
-                  ? "text-[#D4DFEA] hover:text-white"
+                  ? "text-[#0B1F3A] hover:text-[#0057FF]"
                   : "text-slate-700 dark:text-slate-200 hover:text-[#07131E] dark:hover:text-white"
               }`}
             >
@@ -91,7 +89,7 @@ export default function PublicNavbar() {
             </Link>
             <Link
               href="/auth/signup"
-              className="inline-flex items-center gap-2 rounded-md bg-[#C93412] hover:bg-[#AD2B0E] px-4 py-2.5 text-sm font-semibold text-white transition-colors duration-200"
+              className="inline-flex items-center gap-2 rounded-lg bg-[#0057FF] hover:bg-[#0046D5] px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-[#0057FF]/20 transition-colors duration-200"
             >
               Start free trial
               <ArrowRight className="w-4 h-4" />
@@ -105,7 +103,7 @@ export default function PublicNavbar() {
             aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
             className={`md:hidden inline-flex items-center justify-center rounded-md p-2 transition-colors duration-200 ${
               isHome
-                ? "text-white hover:bg-white/10"
+                ? "text-[#0B1F3A] hover:bg-blue-50"
                 : "text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-zinc-900"
             }`}
           >
@@ -117,7 +115,7 @@ export default function PublicNavbar() {
           <div
             className={`md:hidden border-t py-6 space-y-5 ${
               isHome
-                ? "min-h-[calc(100dvh-4.5rem)] border-white/12 bg-[#07131E] pb-10"
+                ? "min-h-[calc(100dvh-5rem)] border-blue-100 bg-white pb-10"
                 : "border-slate-200 dark:border-zinc-800"
             }`}
           >
@@ -129,7 +127,7 @@ export default function PublicNavbar() {
                   onClick={() => setMobileOpen(false)}
                   className={`rounded-md px-3 py-2.5 text-base font-medium transition-colors duration-200 ${
                     isHome
-                      ? "text-[#D4DFEA] hover:bg-white/10 hover:text-white"
+                      ? "text-[#334155] hover:bg-blue-50 hover:text-[#0057FF]"
                       : "text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-zinc-900"
                   }`}
                 >
@@ -141,9 +139,9 @@ export default function PublicNavbar() {
               <Link
                 href="/auth/login"
                 onClick={() => setMobileOpen(false)}
-                className={`w-full rounded-md border px-4 py-2.5 text-center text-base font-semibold transition-colors duration-200 ${
+                className={`w-full rounded-lg border px-4 py-2.5 text-center text-base font-semibold transition-colors duration-200 ${
                   isHome
-                    ? "border-white/20 text-white hover:bg-white/10"
+                    ? "border-blue-200 text-[#0B1F3A] hover:bg-blue-50"
                     : "border-slate-200 dark:border-zinc-800 text-slate-700 dark:text-slate-200"
                 }`}
               >
@@ -152,7 +150,7 @@ export default function PublicNavbar() {
               <Link
                 href="/auth/signup"
                 onClick={() => setMobileOpen(false)}
-                className="w-full rounded-md bg-[#C93412] hover:bg-[#AD2B0E] px-4 py-2.5 text-center text-base font-semibold text-white transition-colors duration-200"
+                className="w-full rounded-lg bg-[#0057FF] hover:bg-[#0046D5] px-4 py-2.5 text-center text-base font-semibold text-white transition-colors duration-200"
               >
                 Start free trial
               </Link>

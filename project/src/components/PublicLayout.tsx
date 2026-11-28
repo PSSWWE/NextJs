@@ -27,7 +27,7 @@ export default function PublicLayout({
       {showPublicChrome && <PublicNavbar />}
       <main className="flex-1">{children}</main>
       {showPublicChrome && (
-        <footer className="border-t border-white/12 bg-[#07131E] text-[#9FB0C2]">
+        <footer className="border-t border-blue-200/70 bg-gradient-to-b from-[#F4F8FF] to-[#EBF3FF] text-[#475569]">
           <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12 py-14">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10">
               <div className="lg:col-span-4 space-y-4">
@@ -35,26 +35,26 @@ export default function PublicLayout({
                   <Image
                     src="/SaaS-Logo.png"
                     alt="Proxima Smart Solutions (PSS)"
-                    width={160}
-                    height={44}
-                    className="h-10 w-auto object-contain brightness-0 invert"
+                    width={190}
+                    height={52}
+                    className="h-11 sm:h-12 w-auto object-contain"
                   />
                 </Link>
-                <p className="text-base text-[#9FB0C2] leading-relaxed max-w-xs">
+                <p className="text-base text-[#475569] leading-relaxed max-w-xs">
                   Proxima Smart Solutions (PSS) is a cloud courier, cargo, and
                   logistics management platform for modern delivery teams.
                 </p>
               </div>
 
               <div className="lg:col-span-2">
-                <h2 className="text-sm font-semibold text-white mb-4">
+                <h2 className="text-sm font-semibold text-[#0B1F3A] mb-4">
                   Product
                 </h2>
-                <ul className="space-y-2.5 text-sm text-[#9FB0C2]">
+                <ul className="space-y-2.5 text-sm text-[#475569]">
                   <li>
                     <Link
                       href="/#workflow"
-                      className="hover:text-white transition-colors duration-200"
+                      className="hover:text-[#0057FF] transition-colors duration-200"
                     >
                       Operations workbench
                     </Link>
@@ -62,7 +62,7 @@ export default function PublicLayout({
                   <li>
                     <Link
                       href="/#features"
-                      className="hover:text-white transition-colors duration-200"
+                      className="hover:text-[#0057FF] transition-colors duration-200"
                     >
                       Capabilities
                     </Link>
@@ -70,7 +70,7 @@ export default function PublicLayout({
                   <li>
                     <Link
                       href="/#pricing"
-                      className="hover:text-white transition-colors duration-200"
+                      className="hover:text-[#0057FF] transition-colors duration-200"
                     >
                       Pricing plans
                     </Link>
@@ -78,7 +78,7 @@ export default function PublicLayout({
                   <li>
                     <Link
                       href="/#faq"
-                      className="hover:text-white transition-colors duration-200"
+                      className="hover:text-[#0057FF] transition-colors duration-200"
                     >
                       Questions
                     </Link>
@@ -86,7 +86,7 @@ export default function PublicLayout({
                   <li>
                     <Link
                       href="/tracking"
-                      className="hover:text-white transition-colors duration-200"
+                      className="hover:text-[#0057FF] transition-colors duration-200"
                     >
                       Real-time tracking
                     </Link>
@@ -95,14 +95,14 @@ export default function PublicLayout({
               </div>
 
               <div className="lg:col-span-3">
-                <h2 className="text-sm font-semibold text-white mb-4">
+                <h2 className="text-sm font-semibold text-[#0B1F3A] mb-4">
                   Account &amp; legal
                 </h2>
-                <ul className="space-y-2.5 text-sm text-[#9FB0C2]">
+                <ul className="space-y-2.5 text-sm text-[#475569]">
                   <li>
                     <Link
                       href="/auth/signup"
-                      className="hover:text-white transition-colors duration-200"
+                      className="hover:text-[#0057FF] transition-colors duration-200"
                     >
                       Start 14-day free trial
                     </Link>
@@ -110,7 +110,7 @@ export default function PublicLayout({
                   <li>
                     <Link
                       href="/auth/login"
-                      className="hover:text-white transition-colors duration-200"
+                      className="hover:text-[#0057FF] transition-colors duration-200"
                     >
                       Sign in to portal
                     </Link>
@@ -118,7 +118,7 @@ export default function PublicLayout({
                   <li>
                     <Link
                       href="/privacy"
-                      className="hover:text-white transition-colors duration-200"
+                      className="hover:text-[#0057FF] transition-colors duration-200"
                     >
                       Privacy policy
                     </Link>
@@ -126,7 +126,7 @@ export default function PublicLayout({
                   <li>
                     <Link
                       href="/terms"
-                      className="hover:text-white transition-colors duration-200"
+                      className="hover:text-[#0057FF] transition-colors duration-200"
                     >
                       Terms of service
                     </Link>
@@ -135,12 +135,12 @@ export default function PublicLayout({
               </div>
 
               <div className="lg:col-span-3">
-                <h2 className="text-sm font-semibold text-white mb-4">
+                <h2 className="text-sm font-semibold text-[#0B1F3A] mb-4">
                   Contact
                 </h2>
-                <ul className="space-y-3 text-sm text-[#9FB0C2]">
+                <ul className="space-y-3 text-sm text-[#475569]">
                   <li className="flex items-start gap-2.5">
-                    <MapPin className="w-4 h-4 shrink-0 mt-0.5 text-[#C93412]" />
+                    <MapPin className="w-4 h-4 shrink-0 mt-0.5 text-[#0057FF]" />
                     <span>
                       LGF-44, Land Mark Plaza, Jail Road
                       <br />
@@ -150,18 +150,18 @@ export default function PublicLayout({
                   <li>
                     <a
                       href="tel:+923008482321"
-                      className="flex items-center gap-2.5 hover:text-white transition-colors duration-200 tabular-nums"
+                      className="flex items-center gap-2.5 hover:text-[#0057FF] transition-colors duration-200 tabular-nums"
                     >
-                      <Phone className="w-4 h-4 shrink-0 text-[#C93412]" />
+                      <Phone className="w-4 h-4 shrink-0 text-[#0057FF]" />
                       <span>+92 300 8482 321</span>
                     </a>
                   </li>
                   <li>
                     <a
                       href="mailto:info@psswwe.com"
-                      className="flex items-center gap-2.5 hover:text-white transition-colors duration-200"
+                      className="flex items-center gap-2.5 hover:text-[#0057FF] transition-colors duration-200"
                     >
-                      <Mail className="w-4 h-4 shrink-0 text-[#C93412]" />
+                      <Mail className="w-4 h-4 shrink-0 text-[#0057FF]" />
                       <span>info@psswwe.com</span>
                     </a>
                   </li>
@@ -169,7 +169,7 @@ export default function PublicLayout({
               </div>
             </div>
 
-            <div className="mt-12 pt-6 pb-16 sm:pb-0 sm:pr-16 border-t border-white/12 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-[#9FB0C2]">
+            <div className="mt-12 pt-6 pb-16 sm:pb-0 sm:pr-16 border-t border-blue-200/70 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-[#475569]">
               <p>
                 © {new Date().getFullYear()} Proxima Smart Solutions (PSS). All
                 rights reserved.
@@ -177,13 +177,13 @@ export default function PublicLayout({
               <div className="flex items-center gap-6">
                 <Link
                   href="/privacy"
-                  className="hover:text-white transition-colors duration-200"
+                  className="hover:text-[#0057FF] transition-colors duration-200"
                 >
                   Privacy policy
                 </Link>
                 <Link
                   href="/terms"
-                  className="hover:text-white transition-colors duration-200"
+                  className="hover:text-[#0057FF] transition-colors duration-200"
                 >
                   Terms of service
                 </Link>

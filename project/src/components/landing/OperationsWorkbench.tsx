@@ -227,12 +227,12 @@ export default function OperationsWorkbench() {
   const ledgerTotalCredit = activeLedger.rows.reduce((sum, r) => sum + r.credit, 0);
 
   return (
-    <div className="border border-[#07131E]/15 bg-white text-[#07131E]">
+    <div className="rounded-2xl overflow-hidden border border-blue-200/80 bg-white text-[#0B1F3A] shadow-sm shadow-blue-950/5">
       {/* Connected Segmented Mode Bar */}
       <div
         role="tablist"
         aria-label="Operations workbench views"
-        className="grid grid-cols-2 lg:grid-cols-4 border-b border-[#07131E]/12 bg-[#F4F5F7] select-none"
+        className="grid grid-cols-2 lg:grid-cols-4 border-b border-blue-200/70 bg-[#F0F6FF] select-none"
       >
         {MODES.map((item) => {
           const selected = mode === item.id;
@@ -243,17 +243,17 @@ export default function OperationsWorkbench() {
               role="tab"
               aria-selected={selected}
               onClick={() => setMode(item.id)}
-              className={`relative px-5 py-4 text-left text-base font-semibold transition-colors duration-200 cursor-pointer border-b lg:border-b-0 lg:border-r last:border-r-0 border-[#07131E]/12 ${
+              className={`relative px-5 py-4 text-left text-base font-semibold transition-colors duration-200 cursor-pointer border-b lg:border-b-0 lg:border-r last:border-r-0 border-blue-200/70 ${
                 selected
-                  ? "text-[#07131E] bg-white"
-                  : "text-[#4A5868] hover:text-[#07131E] hover:bg-white/60"
+                  ? "text-[#0B1F3A] bg-white"
+                  : "text-[#475569] hover:text-[#0B1F3A] hover:bg-white/70"
               }`}
             >
               {selected && (
                 <motion.span
                   layoutId={shouldReduceMotion ? undefined : "workbench-tab-bar"}
                   transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                  className="absolute bottom-0 left-0 right-0 h-[3px] bg-[#C93412]"
+                  className="absolute bottom-0 left-0 right-0 h-[3px] bg-[#0057FF]"
                 />
               )}
               <span>{item.label}</span>
@@ -266,14 +266,14 @@ export default function OperationsWorkbench() {
       {mode === "dispatch" && (
         <div
           role="tabpanel"
-          className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-[#07131E]/12"
+          className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-blue-200/70"
         >
           <div className="lg:col-span-7 p-6 sm:p-10 space-y-8">
             <div className="space-y-3">
-              <label className="block text-sm font-semibold text-[#07131E]">
+              <label className="block text-sm font-semibold text-[#0B1F3A]">
                 Shipping corridor
               </label>
-              <div className="grid grid-cols-1 sm:grid-cols-3 border border-[#07131E]/15 divide-y sm:divide-y-0 sm:divide-x divide-[#07131E]/15">
+              <div className="grid grid-cols-1 sm:grid-cols-3 rounded-lg overflow-hidden border border-blue-200/80 divide-y sm:divide-y-0 sm:divide-x divide-blue-200/80">
                 {CORRIDORS.map((corridor) => {
                   const active = corridor.id === corridorId;
                   return (
@@ -283,8 +283,8 @@ export default function OperationsWorkbench() {
                       onClick={() => setCorridorId(corridor.id)}
                       className={`px-4 py-3 text-left text-sm font-medium transition-colors duration-200 cursor-pointer ${
                         active
-                          ? "bg-[#07131E] text-white"
-                          : "bg-white text-[#07131E] hover:bg-[#F4F5F7]"
+                          ? "bg-[#0057FF] text-white"
+                          : "bg-white text-[#0B1F3A] hover:bg-[#F0F6FF]"
                       }`}
                     >
                       {corridor.label}
@@ -295,10 +295,10 @@ export default function OperationsWorkbench() {
             </div>
 
             <div className="space-y-3">
-              <label className="block text-sm font-semibold text-[#07131E]">
+              <label className="block text-sm font-semibold text-[#0B1F3A]">
                 Carrier rate sheet
               </label>
-              <div className="grid grid-cols-2 sm:grid-cols-4 border border-[#07131E]/15 divide-x divide-[#07131E]/15">
+              <div className="grid grid-cols-2 sm:grid-cols-4 rounded-lg overflow-hidden border border-blue-200/80 divide-x divide-blue-200/80">
                 {CARRIERS.map((carrier) => {
                   const active = carrier.id === carrierId;
                   return (
@@ -308,8 +308,8 @@ export default function OperationsWorkbench() {
                       onClick={() => setCarrierId(carrier.id)}
                       className={`px-3 py-2.5 text-center text-sm font-medium transition-colors duration-200 cursor-pointer ${
                         active
-                          ? "bg-[#07131E] text-white"
-                          : "bg-white text-[#07131E] hover:bg-[#F4F5F7]"
+                          ? "bg-[#0057FF] text-white"
+                          : "bg-white text-[#0B1F3A] hover:bg-[#F0F6FF]"
                       }`}
                     >
                       {carrier.name}
@@ -323,11 +323,11 @@ export default function OperationsWorkbench() {
               <div className="flex items-center justify-between">
                 <label
                   htmlFor="workbench-weight"
-                  className="text-sm font-semibold text-[#07131E]"
+                  className="text-sm font-semibold text-[#0B1F3A]"
                 >
                   Actual parcel weight
                 </label>
-                <span className="text-base font-bold text-[#07131E] tabular-nums">
+                <span className="text-base font-bold text-[#0B1F3A] tabular-nums">
                   {weight.toFixed(1)} kg
                 </span>
               </div>
@@ -339,21 +339,21 @@ export default function OperationsWorkbench() {
                 step={0.5}
                 value={weight}
                 onChange={(e) => setWeight(parseFloat(e.target.value))}
-                className="w-full accent-[#C93412] cursor-pointer"
+                className="w-full accent-[#0057FF] cursor-pointer"
               />
-              <div className="flex items-center justify-between text-sm text-[#4A5868] tabular-nums">
+              <div className="flex items-center justify-between text-sm text-[#475569] tabular-nums">
                 <span>0.5 kg</span>
                 <span>Volumetric: {volumetricWeight.toFixed(1)} kg</span>
                 <span>30.0 kg</span>
               </div>
             </div>
 
-            <div className="flex items-center justify-between pt-2 border-t border-[#07131E]/10">
+            <div className="flex items-center justify-between pt-2 border-t border-blue-100">
               <div>
-                <p className="text-base font-semibold text-[#07131E]">
+                <p className="text-base font-semibold text-[#0B1F3A]">
                   Remote area postal check
                 </p>
-                <p className="text-sm text-[#4A5868]">
+                <p className="text-sm text-[#475569]">
                   Automatically adds carrier remote-delivery surcharge when matched.
                 </p>
               </div>
@@ -364,7 +364,7 @@ export default function OperationsWorkbench() {
                 aria-label="Toggle remote area surcharge"
                 onClick={() => setIsRemoteArea((prev) => !prev)}
                 className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ${
-                  isRemoteArea ? "bg-[#C93412]" : "bg-[#07131E]/20"
+                  isRemoteArea ? "bg-[#0057FF]" : "bg-blue-200"
                 }`}
               >
                 <span
@@ -377,18 +377,18 @@ export default function OperationsWorkbench() {
           </div>
 
           {/* Live Waybill & Quote Sheet */}
-          <div className="lg:col-span-5 bg-[#07131E] text-white p-6 sm:p-10 flex flex-col justify-between gap-8">
+          <div className="lg:col-span-5 bg-gradient-to-br from-[#F0F6FF] via-[#F7FAFF] to-[#E6F0FF] text-[#0B1F3A] p-6 sm:p-10 flex flex-col justify-between gap-8">
             <div className="space-y-6">
-              <div className="flex items-start justify-between border-b border-white/15 pb-5">
+              <div className="flex items-start justify-between border-b border-blue-200/80 pb-5">
                 <div>
-                  <p className="text-sm text-[#9FB0C2]">Waybill draft</p>
-                  <p className="text-base font-semibold text-white tabular-nums mt-0.5">
+                  <p className="text-sm text-[#475569]">Waybill draft</p>
+                  <p className="text-base font-semibold text-[#0B1F3A] tabular-nums mt-0.5">
                     PSS-420814
                   </p>
                 </div>
                 <svg
                   viewBox="0 0 120 32"
-                  className="h-8 w-28 text-white/85"
+                  className="h-8 w-28 text-[#0B1F3A]/85"
                   aria-hidden="true"
                 >
                   {BARCODE_WIDTHS.reduce<{ x: number; nodes: React.ReactNode[] }>(
@@ -412,48 +412,48 @@ export default function OperationsWorkbench() {
 
               <dl className="space-y-3 text-sm">
                 <div className="flex justify-between">
-                  <dt className="text-[#9FB0C2]">Route &amp; zone</dt>
-                  <dd className="font-medium text-white">
+                  <dt className="text-[#475569]">Route &amp; zone</dt>
+                  <dd className="font-medium text-[#0B1F3A]">
                     {activeCorridor.label} ({activeCorridor.zone})
                   </dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-[#9FB0C2]">Carrier &amp; transit</dt>
-                  <dd className="font-medium text-white">
+                  <dt className="text-[#475569]">Carrier &amp; transit</dt>
+                  <dd className="font-medium text-[#0B1F3A]">
                     {activeCarrier.name}, {activeCorridor.transitDays}
                   </dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-[#9FB0C2]">Chargeable weight</dt>
-                  <dd className="font-medium text-white tabular-nums">
+                  <dt className="text-[#475569]">Chargeable weight</dt>
+                  <dd className="font-medium text-[#0B1F3A] tabular-nums">
                     {chargeableWeight.toFixed(1)} kg
                   </dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-[#9FB0C2]">Base freight</dt>
-                  <dd className="font-medium text-white tabular-nums">
+                  <dt className="text-[#475569]">Base freight</dt>
+                  <dd className="font-medium text-[#0B1F3A] tabular-nums">
                     PKR {freightSubtotal.toLocaleString()}
                   </dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-[#9FB0C2]">Remote surcharge</dt>
-                  <dd className="font-medium text-white tabular-nums">
+                  <dt className="text-[#475569]">Remote surcharge</dt>
+                  <dd className="font-medium text-[#0B1F3A] tabular-nums">
                     {remoteFee > 0 ? `PKR ${remoteFee.toLocaleString()}` : "Standard zone"}
                   </dd>
                 </div>
               </dl>
             </div>
 
-            <div className="border-t border-white/15 pt-6 flex items-end justify-between gap-4">
+            <div className="border-t border-blue-200/80 pt-6 flex items-end justify-between gap-4">
               <div>
-                <p className="text-sm text-[#9FB0C2]">Estimated client quote</p>
-                <p className="font-display text-[clamp(2rem,3vw,2.75rem)] leading-[1.06] tracking-[-0.03em] font-bold text-white tabular-nums mt-1">
+                <p className="text-sm text-[#475569]">Estimated client quote</p>
+                <p className="font-display text-[clamp(2rem,3vw,2.75rem)] leading-[1.06] tracking-[-0.03em] font-bold text-[#0057FF] tabular-nums mt-1">
                   PKR {totalQuote.toLocaleString()}
                 </p>
               </div>
               <Link
                 href="/rate-calculator"
-                className="inline-flex items-center gap-2 text-sm font-semibold text-white hover:text-[#D4DFEA] transition-colors duration-200 shrink-0"
+                className="inline-flex items-center gap-2 text-sm font-semibold text-[#0B1F3A] hover:text-[#0057FF] transition-colors duration-200 shrink-0"
               >
                 Full calculator
                 <ArrowRight className="w-4 h-4" />
@@ -467,14 +467,14 @@ export default function OperationsWorkbench() {
       {mode === "tracking" && (
         <div
           role="tabpanel"
-          className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-[#07131E]/12"
+          className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-blue-200/70"
         >
           <div className="lg:col-span-6 p-6 sm:p-10 space-y-6">
             <div className="space-y-3">
-              <label className="block text-sm font-semibold text-[#07131E]">
+              <label className="block text-sm font-semibold text-[#0B1F3A]">
                 Select sample consignment
               </label>
-              <div className="grid grid-cols-1 sm:grid-cols-3 border border-[#07131E]/15 divide-y sm:divide-y-0 sm:divide-x divide-[#07131E]/15">
+              <div className="grid grid-cols-1 sm:grid-cols-3 rounded-lg overflow-hidden border border-blue-200/80 divide-y sm:divide-y-0 sm:divide-x divide-blue-200/80">
                 {SAMPLE_SHIPMENTS.map((shipment) => {
                   const active = shipment.id === shipmentId;
                   return (
@@ -484,8 +484,8 @@ export default function OperationsWorkbench() {
                       onClick={() => setShipmentId(shipment.id)}
                       className={`px-4 py-3 text-left text-sm font-medium tabular-nums transition-colors duration-200 cursor-pointer ${
                         active
-                          ? "bg-[#07131E] text-white"
-                          : "bg-white text-[#07131E] hover:bg-[#F4F5F7]"
+                          ? "bg-[#0057FF] text-white"
+                          : "bg-white text-[#0B1F3A] hover:bg-[#F0F6FF]"
                       }`}
                     >
                       #{shipment.id}
@@ -495,29 +495,29 @@ export default function OperationsWorkbench() {
               </div>
             </div>
 
-            <div className="bg-[#07131E] p-6 text-white space-y-4">
-              <div className="flex items-center justify-between text-sm text-[#9FB0C2]">
+            <div className="rounded-xl border border-blue-200/80 bg-gradient-to-br from-[#F0F6FF] to-[#E5F0FF] p-6 text-[#0B1F3A] space-y-4">
+              <div className="flex items-center justify-between text-sm text-[#475569]">
                 <span>{activeShipment.corridor}</span>
-                <span className="tabular-nums">{activeShipment.weight}</span>
+                <span className="tabular-nums font-medium">{activeShipment.weight}</span>
               </div>
               <svg viewBox="0 0 420 120" className="w-full h-28" aria-hidden="true">
                 <path
                   d="M 28 88 Q 210 14 392 88"
                   fill="none"
-                  stroke="rgba(255,255,255,0.18)"
+                  stroke="rgba(11,31,58,0.16)"
                   strokeWidth="1.5"
                   strokeDasharray="4 4"
                 />
                 <path
                   d="M 28 88 Q 210 14 392 88"
                   fill="none"
-                  stroke="#C93412"
+                  stroke="#0057FF"
                   strokeWidth="2.5"
                   pathLength={100}
                   strokeDasharray={`${activeShipment.progress * 100} 100`}
                 />
-                <circle cx="28" cy="88" r="4" fill="#FFFFFF" />
-                <circle cx="392" cy="88" r="4" fill="rgba(255,255,255,0.45)" />
+                <circle cx="28" cy="88" r="4" fill="#0B1F3A" />
+                <circle cx="392" cy="88" r="4" fill="rgba(11,31,58,0.35)" />
                 <circle
                   cx={28 + (392 - 28) * activeShipment.progress}
                   cy={
@@ -526,14 +526,14 @@ export default function OperationsWorkbench() {
                     activeShipment.progress * activeShipment.progress * 88
                   }
                   r="5.5"
-                  fill="#C93412"
+                  fill="#0057FF"
                 />
               </svg>
-              <div className="flex items-center justify-between border-t border-white/12 pt-4">
-                <span className="text-base font-semibold text-white">
+              <div className="flex items-center justify-between border-t border-blue-200/80 pt-4">
+                <span className="text-base font-semibold text-[#0B1F3A]">
                   {activeShipment.status}
                 </span>
-                <span className="text-sm text-[#9FB0C2]">
+                <span className="text-sm text-[#475569]">
                   {activeShipment.carrier}
                 </span>
               </div>
@@ -541,7 +541,7 @@ export default function OperationsWorkbench() {
           </div>
 
           <div className="lg:col-span-6 p-6 sm:p-10 flex flex-col justify-between gap-6">
-            <div className="divide-y divide-[#07131E]/10">
+            <div className="divide-y divide-blue-100">
               {activeShipment.events.map((evt, index) => {
                 const reached = index < 3 || activeShipment.progress > 0.7;
                 return (
@@ -552,17 +552,17 @@ export default function OperationsWorkbench() {
                     <div className="flex items-start gap-3">
                       <MapPin
                         className={`w-4 h-4 mt-1 shrink-0 ${
-                          reached ? "text-[#C93412]" : "text-[#4A5868]/45"
+                          reached ? "text-[#0057FF]" : "text-slate-300"
                         }`}
                       />
                       <div>
-                        <p className="text-base font-semibold text-[#07131E]">
+                        <p className="text-base font-semibold text-[#0B1F3A]">
                           {evt.stage}
                         </p>
-                        <p className="text-sm text-[#4A5868]">{evt.location}</p>
+                        <p className="text-sm text-[#475569]">{evt.location}</p>
                       </div>
                     </div>
-                    <span className="text-sm text-[#4A5868] tabular-nums shrink-0">
+                    <span className="text-sm text-[#475569] tabular-nums shrink-0">
                       {evt.time}
                     </span>
                   </div>
@@ -570,13 +570,13 @@ export default function OperationsWorkbench() {
               })}
             </div>
 
-            <div className="pt-4 border-t border-[#07131E]/12 flex items-center justify-between">
-              <p className="text-sm text-[#4A5868]">
+            <div className="pt-4 border-t border-blue-100 flex items-center justify-between">
+              <p className="text-sm text-[#475569]">
                 Branded with your tenant logo on public tracking pages.
               </p>
               <Link
                 href={`/tracking?bookingId=${activeShipment.id}`}
-                className="inline-flex items-center gap-2 text-sm font-semibold text-[#C93412] hover:text-[#AD2B0E] transition-colors duration-200 shrink-0"
+                className="inline-flex items-center gap-2 text-sm font-semibold text-[#0057FF] hover:text-[#0046D5] transition-colors duration-200 shrink-0"
               >
                 Inspect live view
                 <ArrowRight className="w-4 h-4" />
@@ -591,14 +591,14 @@ export default function OperationsWorkbench() {
         <div role="tabpanel" className="p-6 sm:p-10 space-y-8">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
-              <h3 className="text-base font-semibold text-[#07131E]">
+              <h3 className="text-base font-semibold text-[#0B1F3A]">
                 Automated journal posting preview
               </h3>
-              <p className="text-sm text-[#4A5868] mt-0.5">
+              <p className="text-sm text-[#475569] mt-0.5">
                 {activeLedger.note}
               </p>
             </div>
-            <div className="grid grid-cols-3 border border-[#07131E]/15 divide-x divide-[#07131E]/15 shrink-0">
+            <div className="grid grid-cols-3 rounded-lg overflow-hidden border border-blue-200/80 divide-x divide-blue-200/80 shrink-0">
               {LEDGER_EVENTS.map((evt) => {
                 const active = evt.id === ledgerEventId;
                 return (
@@ -608,8 +608,8 @@ export default function OperationsWorkbench() {
                     onClick={() => setLedgerEventId(evt.id)}
                     className={`px-3.5 py-2 text-sm font-medium transition-colors duration-200 cursor-pointer ${
                       active
-                        ? "bg-[#07131E] text-white"
-                        : "bg-white text-[#07131E] hover:bg-[#F4F5F7]"
+                        ? "bg-[#0057FF] text-white"
+                        : "bg-white text-[#0B1F3A] hover:bg-[#F0F6FF]"
                     }`}
                   >
                     {evt.label}
@@ -619,36 +619,36 @@ export default function OperationsWorkbench() {
             </div>
           </div>
 
-          <div className="overflow-x-auto border border-[#07131E]/12">
+          <div className="overflow-x-auto rounded-xl border border-blue-200/80">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-[#F4F5F7] border-b border-[#07131E]/12 text-sm font-semibold text-[#07131E]">
+                <tr className="bg-[#F0F6FF] border-b border-blue-200/70 text-sm font-semibold text-[#0B1F3A]">
                   <th className="py-3.5 px-5">Account</th>
                   <th className="py-3.5 px-5">Voucher ref</th>
                   <th className="py-3.5 px-5 text-right">Debit (PKR)</th>
                   <th className="py-3.5 px-5 text-right">Credit (PKR)</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#07131E]/10 text-base">
+              <tbody className="divide-y divide-blue-100 text-base">
                 {activeLedger.rows.map((row) => (
                   <tr key={row.account}>
-                    <td className="py-3.5 px-5 font-medium text-[#07131E]">
+                    <td className="py-3.5 px-5 font-medium text-[#0B1F3A]">
                       {row.account}
                     </td>
-                    <td className="py-3.5 px-5 text-sm text-[#4A5868] tabular-nums">
+                    <td className="py-3.5 px-5 text-sm text-[#475569] tabular-nums">
                       {activeLedger.reference}
                     </td>
-                    <td className="py-3.5 px-5 text-right tabular-nums text-[#07131E]">
+                    <td className="py-3.5 px-5 text-right tabular-nums text-[#0B1F3A]">
                       {row.debit > 0 ? row.debit.toLocaleString() : "-"}
                     </td>
-                    <td className="py-3.5 px-5 text-right tabular-nums text-[#07131E]">
+                    <td className="py-3.5 px-5 text-right tabular-nums text-[#0B1F3A]">
                       {row.credit > 0 ? row.credit.toLocaleString() : "-"}
                     </td>
                   </tr>
                 ))}
               </tbody>
               <tfoot>
-                <tr className="bg-[#07131E] text-white text-sm font-semibold">
+                <tr className="bg-[#0B1F3A] text-white text-sm font-semibold">
                   <td colSpan={2} className="py-3.5 px-5">
                     Balanced general ledger entry
                   </td>
@@ -669,14 +669,14 @@ export default function OperationsWorkbench() {
       {mode === "branches" && (
         <div
           role="tabpanel"
-          className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-[#07131E]/12"
+          className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-blue-200/70"
         >
           <div className="lg:col-span-5 p-6 sm:p-10 space-y-6">
             <div className="space-y-3">
-              <label className="block text-sm font-semibold text-[#07131E]">
+              <label className="block text-sm font-semibold text-[#0B1F3A]">
                 Tenant branch office
               </label>
-              <div className="grid grid-cols-1 divide-y border border-[#07131E]/15 divide-[#07131E]/15">
+              <div className="grid grid-cols-1 rounded-lg overflow-hidden divide-y border border-blue-200/80 divide-blue-200/80">
                 {BRANCHES.map((branch) => {
                   const active = branch.id === branchId;
                   return (
@@ -686,14 +686,14 @@ export default function OperationsWorkbench() {
                       onClick={() => setBranchId(branch.id)}
                       className={`px-4 py-3.5 flex items-center justify-between text-left transition-colors duration-200 cursor-pointer ${
                         active
-                          ? "bg-[#07131E] text-white"
-                          : "bg-white text-[#07131E] hover:bg-[#F4F5F7]"
+                          ? "bg-[#0057FF] text-white"
+                          : "bg-white text-[#0B1F3A] hover:bg-[#F0F6FF]"
                       }`}
                     >
                       <span className="text-base font-semibold">{branch.name}</span>
                       <span
                         className={`text-sm tabular-nums ${
-                          active ? "text-[#9FB0C2]" : "text-[#4A5868]"
+                          active ? "text-blue-100" : "text-[#475569]"
                         }`}
                       >
                         {branch.prefix}
@@ -704,28 +704,28 @@ export default function OperationsWorkbench() {
               </div>
             </div>
 
-            <dl className="border-t border-[#07131E]/12 pt-5 space-y-2.5 text-sm">
+            <dl className="border-t border-blue-100 pt-5 space-y-2.5 text-sm">
               <div className="flex justify-between">
-                <dt className="text-[#4A5868]">Invoice prefix</dt>
-                <dd className="font-semibold text-[#07131E] tabular-nums">
+                <dt className="text-[#475569]">Invoice prefix</dt>
+                <dd className="font-semibold text-[#0B1F3A] tabular-nums">
                   {activeBranch.prefix}
                 </dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-[#4A5868]">Billing currency</dt>
-                <dd className="font-semibold text-[#07131E]">
+                <dt className="text-[#475569]">Billing currency</dt>
+                <dd className="font-semibold text-[#0B1F3A]">
                   {activeBranch.currency}
                 </dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-[#4A5868]">Active staff</dt>
-                <dd className="font-semibold text-[#07131E] tabular-nums">
+                <dt className="text-[#475569]">Active staff</dt>
+                <dd className="font-semibold text-[#0B1F3A] tabular-nums">
                   {activeBranch.users} seats
                 </dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-[#4A5868]">Monthly volume</dt>
-                <dd className="font-semibold text-[#07131E] tabular-nums">
+                <dt className="text-[#475569]">Monthly volume</dt>
+                <dd className="font-semibold text-[#0B1F3A] tabular-nums">
                   {activeBranch.monthlyVolume}
                 </dd>
               </div>
@@ -734,15 +734,15 @@ export default function OperationsWorkbench() {
 
           <div className="lg:col-span-7 p-6 sm:p-10 space-y-5">
             <div className="flex items-center gap-2.5">
-              <Shield className="w-5 h-5 text-[#C93412]" />
-              <h3 className="text-base font-semibold text-[#07131E]">
+              <Shield className="w-5 h-5 text-[#0057FF]" />
+              <h3 className="text-base font-semibold text-[#0B1F3A]">
                 Role-based permission matrix ({activeBranch.name})
               </h3>
             </div>
-            <div className="overflow-x-auto border border-[#07131E]/12">
+            <div className="overflow-x-auto rounded-xl border border-blue-200/80">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-[#F4F5F7] border-b border-[#07131E]/12 text-sm font-semibold text-[#07131E]">
+                  <tr className="bg-[#F0F6FF] border-b border-blue-200/70 text-sm font-semibold text-[#0B1F3A]">
                     <th className="py-3 px-4">Role</th>
                     <th className="py-3 px-4">Dispatch</th>
                     <th className="py-3 px-4">Rate sheets</th>
@@ -750,19 +750,19 @@ export default function OperationsWorkbench() {
                     <th className="py-3 px-4">Session revoke</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#07131E]/10 text-sm">
+                <tbody className="divide-y divide-blue-100 text-sm">
                   {activeBranch.permissions.map((perm) => (
                     <tr key={perm.role}>
-                      <td className="py-3 px-4 font-semibold text-[#07131E]">
+                      <td className="py-3 px-4 font-semibold text-[#0B1F3A]">
                         {perm.role}
                       </td>
                       {[perm.dispatch, perm.rates, perm.ledger, perm.revoke].map(
                         (allowed, i) => (
                           <td key={i} className="py-3 px-4">
                             {allowed ? (
-                              <Check className="w-4 h-4 text-[#C93412]" />
+                              <Check className="w-4 h-4 text-[#0057FF]" />
                             ) : (
-                              <span className="text-[#4A5868]">-</span>
+                              <span className="text-[#475569]">-</span>
                             )}
                           </td>
                         )

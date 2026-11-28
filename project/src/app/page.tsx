@@ -94,6 +94,8 @@ const CARRIER_LOGOS = [
   { name: "DPD", src: "/logo/DPD.png" },
   { name: "Parcelforce Worldwide", src: "/logo/Parcelforce.png" },
   { name: "Skynet Worldwide Express", src: "/logo/Skynet.png" },
+  { name: "Aramex", src: "/logo/Aramex.png" },
+  { name: "Pakistan Post", src: "/logo/PakistanPost.png" },
 ];
 
 const OPERATIONAL_CAPABILITIES = [
@@ -264,7 +266,7 @@ export default async function HomePage() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#F4F5F7] text-[#07131E] overflow-x-clip">
+    <div className="min-h-screen bg-[#F5F9FF] text-[#0B1F3A] overflow-x-clip">
       <JsonLd
         data={[
           getSoftwareApplicationSchema(softwareOffers),
@@ -272,8 +274,8 @@ export default async function HomePage() {
         ]}
       />
 
-      {/* ──────────────── FULL-BLEED LIVING HERO (y = 0) ──────────────── */}
-      <section className="relative min-h-[100dvh] bg-[#07131E] text-white flex flex-col justify-between pt-20 sm:pt-32 pb-22 sm:pb-10">
+      {/* ──────────────── LIGHT BLUE-TOUCHED HERO (y = 0) ──────────────── */}
+      <section className="relative min-h-[100dvh] bg-gradient-to-br from-[#FFFFFF] via-[#F0F6FF] to-[#DFECFF] text-[#0B1F3A] flex flex-col justify-between pt-28 sm:pt-36 pb-20 sm:pb-10 border-b border-blue-200/70">
         <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
           <Image
             src="/landing/hero-aircargo.jpg"
@@ -281,36 +283,48 @@ export default async function HomePage() {
             fill
             priority
             sizes="100vw"
-            className="object-cover object-bottom"
+            className="object-cover object-bottom opacity-15"
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#07131E]/85 via-[#07131E]/45 to-[#07131E]/92" />
+          <div className="absolute inset-0 bg-gradient-to-b from-white/90 via-[#F0F6FF]/75 to-[#E3EEFF]/92" />
+          <div className="absolute -top-32 right-[-10%] h-[28rem] w-[28rem] rounded-full bg-[#0057FF]/10 blur-3xl" />
           <HeroRouteCanvas />
         </div>
 
         <div className="relative z-10 mx-auto w-full max-w-screen-2xl px-5 sm:px-8 lg:px-12 my-auto py-8 sm:py-12">
-          <h1 className="font-display font-extrabold text-white text-[clamp(3.25rem,6.8vw,6.25rem)] leading-[0.94] tracking-[-0.04em] max-w-5xl">
+          <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-white/90 px-3.5 py-1.5 text-xs font-semibold text-[#0057FF] shadow-xs mb-6">
+            <span className="h-2 w-2 rounded-full bg-[#0057FF]" aria-hidden="true" />
+            <span>Cloud Courier, Cargo &amp; Accounting Platform</span>
+          </div>
+
+          <h1 className="font-display font-extrabold text-[#0B1F3A] text-[clamp(3.15rem,6.6vw,6rem)] leading-[0.95] tracking-[-0.04em] max-w-5xl">
             Command every parcel, branch, and ledger.
           </h1>
 
-          <p className="mt-6 text-base text-[#D4DFEA] max-w-[56ch] leading-[1.6]">
+          <p className="mt-6 text-base sm:text-lg text-[#475569] max-w-[56ch] leading-[1.6]">
             Booking, carrier rate zones, public tracking, and double-entry
             accounting unified in one cloud workspace for courier teams.
           </p>
 
-          <div className="mt-8">
+          <div className="mt-8 flex flex-wrap items-center gap-4">
             <Link
               href="/auth/signup"
-              className="inline-flex items-center gap-2.5 rounded-md bg-[#C93412] hover:bg-[#AD2B0E] px-6 py-3.5 text-base font-semibold text-white transition-colors duration-200"
+              className="inline-flex items-center gap-2.5 rounded-lg bg-[#0057FF] hover:bg-[#0046D5] px-6 py-3.5 text-base font-semibold text-white shadow-lg shadow-[#0057FF]/25 transition-colors duration-200"
             >
               Start 14-day free trial
               <ArrowRight className="w-4 h-4" />
+            </Link>
+            <Link
+              href="/#workflow"
+              className="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-white/90 hover:bg-white hover:border-blue-300 px-5 py-3.5 text-base font-semibold text-[#0B1F3A] transition-colors duration-200"
+            >
+              Explore workflow
             </Link>
           </div>
         </div>
 
         <div className="relative z-10 mx-auto w-full max-w-screen-2xl px-5 sm:px-8 lg:px-12">
-          <div className="border-t border-white/15 pt-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <p className="text-sm font-medium text-[#D4DFEA]">
+          <div className="border-t border-blue-200/80 pt-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <p className="text-sm font-medium text-[#334155]">
               Already tracking a consignment? Look up live milestones below.
             </p>
             <QuickTrackForm />
@@ -319,25 +333,25 @@ export default async function HomePage() {
       </section>
 
       {/* ──────────────── CARRIER ECOSYSTEM HAIRLINE STRIP ──────────────── */}
-      <section className="bg-white text-[#07131E] border-b border-[#07131E]/12 py-10">
+      <section className="bg-white text-[#0B1F3A] border-b border-blue-100 py-10">
         <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-            <p className="text-sm font-medium text-[#4A5868] max-w-xs">
+            <p className="text-sm font-medium text-[#475569] lg:max-w-[230px] shrink-0">
               Rate cards, country zones, and tracking workflows built for major
-              global carriers.
+              global and domestic carriers.
             </p>
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-6 sm:gap-8 items-center flex-1">
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-5 sm:gap-6 items-center flex-1">
               {CARRIER_LOGOS.map((carrier) => (
                 <div
                   key={carrier.name}
-                  className="flex items-center justify-center py-2"
+                  className="flex items-center justify-center py-2 px-2"
                 >
                   <Image
                     src={carrier.src}
                     alt={`${carrier.name} courier integration`}
                     width={120}
                     height={36}
-                    className="h-7 w-auto object-contain grayscale opacity-70 hover:grayscale-0 hover:opacity-100 transition-[filter,opacity] duration-200"
+                    className="h-8 w-auto max-w-[110px] object-contain"
                   />
                 </div>
               ))}
@@ -349,14 +363,14 @@ export default async function HomePage() {
       {/* ──────────────── INTERACTIVE OPERATIONS WORKBENCH ──────────────── */}
       <section
         id="workflow"
-        className="bg-[#F4F5F7] text-[#07131E] py-20 sm:py-24 scroll-mt-24"
+        className="bg-[#F5F9FF] text-[#0B1F3A] py-20 sm:py-24 scroll-mt-24"
       >
         <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
-            <h2 className="font-display font-bold text-[#07131E] text-[clamp(2rem,3.6vw,3.125rem)] leading-[1.06] tracking-[-0.03em] max-w-2xl">
+            <h2 className="font-display font-bold text-[#0B1F3A] text-[clamp(2rem,3.6vw,3.125rem)] leading-[1.06] tracking-[-0.03em] max-w-2xl">
               Quote, route, and reconcile in one workspace.
             </h2>
-            <p className="text-base text-[#4A5868] max-w-[46ch] leading-[1.6]">
+            <p className="text-base text-[#475569] max-w-[46ch] leading-[1.6]">
               Inspect how courier teams calculate carrier rates, share tracking
               links, and automate ledger postings across branches.
             </p>
@@ -366,15 +380,15 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ──────────────── CAPABILITIES BAND A (DARK SPLIT) ──────────────── */}
+      {/* ──────────────── CAPABILITIES BAND A (SOFT BLUE SPLIT) ──────────────── */}
       <section
         id="features"
-        className="bg-[#07131E] text-white py-20 sm:py-24 scroll-mt-24"
+        className="bg-gradient-to-b from-[#EAF2FF] to-[#E1ECFF] text-[#0B1F3A] py-20 sm:py-24 border-y border-blue-200/70 scroll-mt-24"
       >
         <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
             <div className="lg:col-span-6">
-              <div className="relative aspect-[3/2] w-full overflow-hidden border border-white/12 bg-[#10202E]">
+              <div className="relative aspect-[3/2] w-full overflow-hidden rounded-2xl border border-blue-200/80 bg-white shadow-md shadow-blue-950/5">
                 <Image
                   src="/landing/hub-operations.jpg"
                   alt="Modern international parcel sorting terminal and brushed aluminum cargo containers"
@@ -386,17 +400,17 @@ export default async function HomePage() {
             </div>
 
             <div className="lg:col-span-6 space-y-8">
-              <h2 className="font-display font-bold text-white text-[clamp(2rem,3.6vw,3.125rem)] leading-[1.06] tracking-[-0.03em]">
+              <h2 className="font-display font-bold text-[#0B1F3A] text-[clamp(2rem,3.6vw,3.125rem)] leading-[1.06] tracking-[-0.03em]">
                 Built for daily dispatch speed and multi-branch scale.
               </h2>
 
-              <div className="border-t border-white/12 divide-y divide-white/12">
+              <div className="border-t border-blue-200/80 divide-y divide-blue-200/80">
                 {OPERATIONAL_CAPABILITIES.map((item) => (
                   <div key={item.title} className="py-5">
-                    <h3 className="text-base font-semibold text-white">
+                    <h3 className="text-base font-semibold text-[#0B1F3A]">
                       {item.title}
                     </h3>
-                    <p className="mt-1.5 text-base text-[#9FB0C2] leading-[1.6] max-w-[60ch]">
+                    <p className="mt-1.5 text-base text-[#475569] leading-[1.6] max-w-[60ch]">
                       {item.description}
                     </p>
                   </div>
@@ -408,21 +422,21 @@ export default async function HomePage() {
       </section>
 
       {/* ──────────────── CAPABILITIES BAND B (LIGHT SPLIT) ──────────────── */}
-      <section className="bg-white text-[#07131E] py-20 sm:py-24 border-b border-[#07131E]/12">
+      <section className="bg-white text-[#0B1F3A] py-20 sm:py-24 border-b border-blue-100">
         <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
             <div className="lg:col-span-6 space-y-8 order-2 lg:order-1">
-              <h2 className="font-display font-bold text-[#07131E] text-[clamp(2rem,3.6vw,3.125rem)] leading-[1.06] tracking-[-0.03em]">
+              <h2 className="font-display font-bold text-[#0B1F3A] text-[clamp(2rem,3.6vw,3.125rem)] leading-[1.06] tracking-[-0.03em]">
                 Financial clarity from waybill to balance sheet.
               </h2>
 
-              <div className="border-t border-[#07131E]/12 divide-y divide-[#07131E]/12">
+              <div className="border-t border-blue-100 divide-y divide-blue-100">
                 {FINANCIAL_CAPABILITIES.map((item) => (
                   <div key={item.title} className="py-5">
-                    <h3 className="text-base font-semibold text-[#07131E]">
+                    <h3 className="text-base font-semibold text-[#0B1F3A]">
                       {item.title}
                     </h3>
-                    <p className="mt-1.5 text-base text-[#4A5868] leading-[1.6] max-w-[60ch]">
+                    <p className="mt-1.5 text-base text-[#475569] leading-[1.6] max-w-[60ch]">
                       {item.description}
                     </p>
                   </div>
@@ -431,7 +445,7 @@ export default async function HomePage() {
             </div>
 
             <div className="lg:col-span-6 order-1 lg:order-2">
-              <div className="relative aspect-[3/2] w-full overflow-hidden border border-[#07131E]/12 bg-[#F4F5F7]">
+              <div className="relative aspect-[3/2] w-full overflow-hidden rounded-2xl border border-blue-200/80 bg-[#F5F9FF] shadow-md shadow-blue-950/5">
                 <Image
                   src="/landing/freight-ledger.jpg"
                   alt="Architectural shipping waybill manifests and barcode scanner on light stone"
@@ -446,37 +460,37 @@ export default async function HomePage() {
       </section>
 
       {/* ──────────────── THREE-STEP LAUNCH TIMELINE ──────────────── */}
-      <section className="bg-[#F4F5F7] text-[#07131E] py-20 sm:py-24 border-b border-[#07131E]/12">
+      <section className="bg-[#F5F9FF] text-[#0B1F3A] py-20 sm:py-24 border-b border-blue-100">
         <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-14">
-            <h2 className="font-display font-bold text-[#07131E] text-[clamp(2rem,3.6vw,3.125rem)] leading-[1.06] tracking-[-0.03em] max-w-2xl">
+            <h2 className="font-display font-bold text-[#0B1F3A] text-[clamp(2rem,3.6vw,3.125rem)] leading-[1.06] tracking-[-0.03em] max-w-2xl">
               From signup to live dispatch in three steps.
             </h2>
             <Link
               href="/auth/login"
-              className="inline-flex items-center gap-2 text-base font-semibold text-[#07131E] hover:text-[#C93412] transition-colors duration-200 shrink-0"
+              className="inline-flex items-center gap-2 text-base font-semibold text-[#0B1F3A] hover:text-[#0057FF] transition-colors duration-200 shrink-0"
             >
               Sign in or try live demo
               <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-10 border-t border-[#07131E]/15 pt-8">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-10 border-t border-blue-200/80 pt-8">
             {STEPS.map((item) => (
               <div key={item.step} className="relative space-y-3">
                 <div className="flex items-center gap-3">
                   <span
-                    className="inline-block h-2.5 w-2.5 rounded-full bg-[#C93412]"
+                    className="inline-block h-2.5 w-2.5 rounded-full bg-[#0057FF]"
                     aria-hidden="true"
                   />
-                  <span className="text-sm font-semibold text-[#4A5868] tabular-nums">
+                  <span className="text-sm font-semibold text-[#475569] tabular-nums">
                     {item.step}
                   </span>
                 </div>
-                <h3 className="text-base font-semibold text-[#07131E]">
+                <h3 className="text-base font-semibold text-[#0B1F3A]">
                   {item.title}
                 </h3>
-                <p className="text-base text-[#4A5868] leading-[1.6]">
+                <p className="text-base text-[#475569] leading-[1.6]">
                   {item.description}
                 </p>
               </div>
@@ -488,14 +502,14 @@ export default async function HomePage() {
       {/* ───────────────────────── PRICING ───────────────────────── */}
       <section
         id="pricing"
-        className="bg-white text-[#07131E] py-20 sm:py-24 border-b border-[#07131E]/12 scroll-mt-24"
+        className="bg-white text-[#0B1F3A] py-20 sm:py-24 border-b border-blue-100 scroll-mt-24"
       >
         <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12">
           <div className="max-w-2xl mb-10">
-            <h2 className="font-display font-bold text-[#07131E] text-[clamp(2rem,3.6vw,3.125rem)] leading-[1.06] tracking-[-0.03em]">
+            <h2 className="font-display font-bold text-[#0B1F3A] text-[clamp(2rem,3.6vw,3.125rem)] leading-[1.06] tracking-[-0.03em]">
               Plans built to scale with your shipment volume.
             </h2>
-            <p className="mt-3 text-base text-[#4A5868] leading-[1.6] max-w-[56ch]">
+            <p className="mt-3 text-base text-[#475569] leading-[1.6] max-w-[56ch]">
               Start with a 14-day free trial and upgrade as your branches,
               staff seats, and monthly consignments grow.
             </p>
@@ -508,15 +522,15 @@ export default async function HomePage() {
       {/* ─────────────────────────── FAQ ─────────────────────────── */}
       <section
         id="faq"
-        className="bg-[#F4F5F7] text-[#07131E] py-20 sm:py-24 border-b border-[#07131E]/12 scroll-mt-24"
+        className="bg-[#F5F9FF] text-[#0B1F3A] py-20 sm:py-24 border-b border-blue-100 scroll-mt-24"
       >
         <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
             <div className="lg:col-span-5 lg:sticky lg:top-28 space-y-4">
-              <h2 className="font-display font-bold text-[#07131E] text-[clamp(2rem,3.6vw,3.125rem)] leading-[1.06] tracking-[-0.03em]">
+              <h2 className="font-display font-bold text-[#0B1F3A] text-[clamp(2rem,3.6vw,3.125rem)] leading-[1.06] tracking-[-0.03em]">
                 Answers about Proxima Smart Solutions
               </h2>
-              <p className="text-base text-[#4A5868] leading-[1.6] max-w-[46ch]">
+              <p className="text-base text-[#475569] leading-[1.6] max-w-[46ch]">
                 Everything courier owners, operations managers, and accountants
                 ask before migrating from spreadsheets.
               </p>
@@ -532,27 +546,27 @@ export default async function HomePage() {
       {/* ───────────────────────── CONTACT ───────────────────────── */}
       <section
         id="contact"
-        className="bg-white text-[#07131E] py-20 sm:py-24 scroll-mt-24"
+        className="bg-white text-[#0B1F3A] py-20 sm:py-24 scroll-mt-24"
       >
         <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
             <div className="lg:col-span-5 space-y-6">
-              <h2 className="font-display font-bold text-[#07131E] text-[clamp(2rem,3.6vw,3.125rem)] leading-[1.06] tracking-[-0.03em]">
+              <h2 className="font-display font-bold text-[#0B1F3A] text-[clamp(2rem,3.6vw,3.125rem)] leading-[1.06] tracking-[-0.03em]">
                 Book a walkthrough with our onboarding team
               </h2>
-              <p className="text-base text-[#4A5868] leading-[1.6] max-w-[48ch]">
+              <p className="text-base text-[#475569] leading-[1.6] max-w-[48ch]">
                 Need help migrating rate sheets, setting up multi-branch
                 workspaces, or activating your team? Reach out directly.
               </p>
 
-              <div className="space-y-5 pt-4 border-t border-[#07131E]/12 text-base">
+              <div className="space-y-5 pt-4 border-t border-blue-100 text-base">
                 <div className="flex items-start gap-3">
-                  <MapPin className="w-5 h-5 text-[#C93412] shrink-0 mt-0.5" />
+                  <MapPin className="w-5 h-5 text-[#0057FF] shrink-0 mt-0.5" />
                   <div>
-                    <p className="font-semibold text-[#07131E]">
+                    <p className="font-semibold text-[#0B1F3A]">
                       Office address
                     </p>
-                    <p className="text-sm text-[#4A5868] mt-0.5">
+                    <p className="text-sm text-[#475569] mt-0.5">
                       {SITE_CONFIG.address.streetAddress},{" "}
                       {SITE_CONFIG.address.addressLocality},{" "}
                       {SITE_CONFIG.address.postalCode}, Pakistan
@@ -561,14 +575,14 @@ export default async function HomePage() {
                 </div>
 
                 <div className="flex items-start gap-3">
-                  <Phone className="w-5 h-5 text-[#C93412] shrink-0 mt-0.5" />
+                  <Phone className="w-5 h-5 text-[#0057FF] shrink-0 mt-0.5" />
                   <div>
-                    <p className="font-semibold text-[#07131E]">
+                    <p className="font-semibold text-[#0B1F3A]">
                       Phone and WhatsApp
                     </p>
                     <a
                       href={`tel:${SITE_CONFIG.phone.replace(/\s+/g, "")}`}
-                      className="text-sm text-[#4A5868] hover:text-[#C93412] transition-colors duration-200 tabular-nums mt-0.5 inline-block"
+                      className="text-sm text-[#475569] hover:text-[#0057FF] transition-colors duration-200 tabular-nums mt-0.5 inline-block"
                     >
                       {SITE_CONFIG.phone}
                     </a>
@@ -576,12 +590,12 @@ export default async function HomePage() {
                 </div>
 
                 <div className="flex items-start gap-3">
-                  <Mail className="w-5 h-5 text-[#C93412] shrink-0 mt-0.5" />
+                  <Mail className="w-5 h-5 text-[#0057FF] shrink-0 mt-0.5" />
                   <div>
-                    <p className="font-semibold text-[#07131E]">Email</p>
+                    <p className="font-semibold text-[#0B1F3A]">Email</p>
                     <a
                       href={`mailto:${SITE_CONFIG.email}`}
-                      className="text-sm text-[#4A5868] hover:text-[#C93412] transition-colors duration-200 mt-0.5 inline-block"
+                      className="text-sm text-[#475569] hover:text-[#0057FF] transition-colors duration-200 mt-0.5 inline-block"
                     >
                       {SITE_CONFIG.email}
                     </a>
@@ -590,7 +604,7 @@ export default async function HomePage() {
               </div>
             </div>
 
-            <div className="lg:col-span-7 border border-[#07131E]/15 bg-[#F4F5F7] p-6 sm:p-10">
+            <div className="lg:col-span-7 rounded-2xl border border-blue-200/80 bg-[#F5F9FF] p-6 sm:p-10 shadow-sm shadow-blue-950/5">
               <LandingContactForm />
             </div>
           </div>

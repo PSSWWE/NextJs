@@ -106,7 +106,7 @@ export default function HeroRouteCanvas() {
 
       // Subtle architectural meridian arcs in upper sky
       ctx.save();
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.045)";
+      ctx.strokeStyle = "rgba(11, 31, 58, 0.055)";
       ctx.lineWidth = 1;
       for (let i = 1; i <= 4; i++) {
         ctx.beginPath();
@@ -142,9 +142,9 @@ export default function HeroRouteCanvas() {
         ctx.moveTo(x0, y0);
         ctx.quadraticCurveTo(cx, cy, x1, y1);
         ctx.strokeStyle = corridor.accent
-          ? "rgba(201, 52, 18, 0.34)"
-          : "rgba(212, 223, 234, 0.14)";
-        ctx.lineWidth = corridor.accent ? 1.3 : 1;
+          ? "rgba(0, 87, 255, 0.34)"
+          : "rgba(11, 31, 58, 0.14)";
+        ctx.lineWidth = corridor.accent ? 1.4 : 1;
         ctx.stroke();
 
         // Moving transit pulse
@@ -152,10 +152,10 @@ export default function HeroRouteCanvas() {
         const pt = quadPoint(progress, x0, y0, cx, cy, x1, y1);
 
         ctx.beginPath();
-        ctx.arc(pt.x, pt.y, corridor.accent ? 3 : 2.2, 0, Math.PI * 2);
+        ctx.arc(pt.x, pt.y, corridor.accent ? 3.2 : 2.3, 0, Math.PI * 2);
         ctx.fillStyle = corridor.accent
-          ? "rgba(201, 52, 18, 0.95)"
-          : "rgba(244, 245, 247, 0.8)";
+          ? "rgba(0, 87, 255, 0.92)"
+          : "rgba(11, 31, 58, 0.7)";
         ctx.fill();
       }
 
@@ -167,10 +167,10 @@ export default function HeroRouteCanvas() {
 
         ctx.beginPath();
         ctx.arc(hx, hy, 2.5, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(244, 245, 247, 0.55)";
+        ctx.fillStyle = "rgba(0, 87, 255, 0.65)";
         ctx.fill();
 
-        ctx.fillStyle = "rgba(159, 176, 194, 0.48)";
+        ctx.fillStyle = "rgba(11, 31, 58, 0.52)";
         ctx.fillText(hub.code, hx + 7, hy + 4);
       }
 
