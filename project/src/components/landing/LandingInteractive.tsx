@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Search, Check, Plus, Send, ArrowRight } from "lucide-react";
+import { Search, Check, Plus, Send, ArrowRight, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -75,6 +75,13 @@ export function QuickTrackForm() {
   );
 }
 
+const FREE_TRIAL_FEATURES = [
+  "Full shipment booking & tracking",
+  "Customer & vendor portals",
+  "Invoice PDF & waybill generation",
+  "No credit card required",
+];
+
 export function PricingSectionClient({ plans }: { plans: PublicPlan[] }) {
   const [annual, setAnnual] = useState(false);
 
@@ -86,23 +93,33 @@ export function PricingSectionClient({ plans }: { plans: PublicPlan[] }) {
     return `${currency} ${rounded.toLocaleString()}`;
   };
 
+  const totalCards = 1 + plans.length;
+  const desktopGridColsClass =
+    totalCards >= 5
+      ? "lg:grid-cols-5"
+      : totalCards === 4
+        ? "lg:grid-cols-4"
+        : totalCards === 3
+          ? "lg:grid-cols-3"
+          : "lg:grid-cols-2";
+
   return (
     <div>
       {/* Connected Segmented Billing Control */}
-      <div className="flex justify-start sm:justify-center mb-12">
+      <div className="flex justify-start sm:justify-center mb-10">
         <div
           role="radiogroup"
           aria-label="Billing interval"
-          className="inline-grid grid-cols-2 border border-[#07131E]/20 bg-[#F4F5F7] p-1 rounded-md"
+          className="inline-flex items-center gap-1 rounded-full border border-[#07131E]/15 bg-[#F4F5F7] p-1 shadow-xs"
         >
           <button
             type="button"
             role="radio"
             aria-checked={!annual}
             onClick={() => setAnnual(false)}
-            className={`px-5 py-2.5 text-sm font-semibold rounded-sm transition-colors duration-200 cursor-pointer ${
+            className={`px-5 py-2 text-sm font-semibold rounded-full transition-all duration-200 cursor-pointer ${
               !annual
-                ? "bg-[#07131E] text-white"
+                ? "bg-[#07131E] text-white shadow-sm"
                 : "text-[#4A5868] hover:text-[#07131E]"
             }`}
           >
@@ -113,61 +130,75 @@ export function PricingSectionClient({ plans }: { plans: PublicPlan[] }) {
             role="radio"
             aria-checked={annual}
             onClick={() => setAnnual(true)}
-            className={`px-5 py-2.5 text-sm font-semibold rounded-sm transition-colors duration-200 cursor-pointer ${
+            className={`inline-flex items-center gap-2 px-5 py-2 text-sm font-semibold rounded-full transition-all duration-200 cursor-pointer ${
               annual
-                ? "bg-[#07131E] text-white"
+                ? "bg-[#07131E] text-white shadow-sm"
                 : "text-[#4A5868] hover:text-[#07131E]"
             }`}
           >
-            Annual, save 20%
+            <span>Annual</span>
+            <span
+              className={`rounded-full px-2 py-0.5 text-[11px] font-bold tracking-tight transition-colors ${
+                annual
+                  ? "bg-[#C93412] text-white"
+                  : "bg-[#C93412]/10 text-[#C93412]"
+              }`}
+            >
+              Save 20%
+            </span>
           </button>
         </div>
       </div>
 
-      {/* Architectural 4-Column Pricing Matrix */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-px bg-[#07131E]/15 border border-[#07131E]/15">
+      {/* 5-Column Pricing Grid */}
+      <div
+        className={`grid grid-cols-1 md:grid-cols-2 ${desktopGridColsClass} gap-4 xl:gap-5 items-stretch`}
+      >
         {/* Free Trial Tier */}
-        <div className="flex flex-col justify-between bg-white p-7 sm:p-8">
+        <div className="relative flex flex-col justify-between rounded-2xl border border-dashed border-[#07131E]/25 bg-[#F8FAFC] p-5 xl:p-6 transition-all duration-300 hover:-translate-y-1 hover:border-[#07131E]/40 hover:bg-white hover:shadow-[0_16px_36px_-14px_rgba(7,19,30,0.12)]">
           <div>
-            <h3 className="text-base font-semibold text-[#07131E]">
-              14-day free trial
-            </h3>
-            <p className="mt-2 text-base text-[#4A5868] min-h-[52px]">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-base font-bold tracking-tight text-[#07131E]">
+                14-day free trial
+              </h3>
+              <span className="shrink-0 rounded-full bg-[#07131E]/8 px-2.5 py-0.5 text-[11px] font-semibold text-[#07131E]">
+                Trial
+              </span>
+            </div>
+            <p className="mt-2 text-sm leading-relaxed text-[#4A5868] min-h-[3.5rem]">
               Explore the complete courier and cargo platform with zero upfront
               commitment.
             </p>
-            <div className="mt-6 flex items-baseline gap-2">
-              <span className="font-display text-[clamp(2rem,3vw,2.75rem)] leading-[1.06] tracking-[-0.03em] font-bold text-[#07131E] tabular-nums">
+            <div className="mt-5 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+              <span className="font-display text-[1.55rem] xl:text-[1.85rem] 2xl:text-[2.1rem] leading-[1.05] tracking-[-0.03em] font-bold text-[#07131E] tabular-nums whitespace-nowrap">
                 {formatMoney(0, plans[0]?.currency || "PKR")}
               </span>
-              <span className="text-sm text-[#4A5868]">for 14 days</span>
+              <span className="text-xs font-medium text-[#4A5868]">
+                / 14 days
+              </span>
             </div>
-            <div className="my-6 border-t border-[#07131E]/12" />
-            <ul className="space-y-3 text-base text-[#07131E]">
-              <li className="flex items-start gap-2.5">
-                <Check className="w-4 h-4 text-[#C93412] shrink-0 mt-1" />
-                <span>Full shipment booking &amp; tracking</span>
-              </li>
-              <li className="flex items-start gap-2.5">
-                <Check className="w-4 h-4 text-[#C93412] shrink-0 mt-1" />
-                <span>Customer &amp; vendor portals</span>
-              </li>
-              <li className="flex items-start gap-2.5">
-                <Check className="w-4 h-4 text-[#C93412] shrink-0 mt-1" />
-                <span>Invoice PDF &amp; waybill generation</span>
-              </li>
-              <li className="flex items-start gap-2.5">
-                <Check className="w-4 h-4 text-[#C93412] shrink-0 mt-1" />
-                <span>No credit card required</span>
-              </li>
+            <p className="mt-1.5 min-h-[1.25rem] text-xs font-medium text-[#4A5868]/85">
+              No card required
+            </p>
+            <div className="my-5 border-t border-[#07131E]/10" />
+            <ul className="space-y-2.5 text-sm text-[#07131E]/90">
+              {FREE_TRIAL_FEATURES.map((feature) => (
+                <li key={feature} className="flex items-start gap-2.5">
+                  <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#C93412]/10 text-[#C93412]">
+                    <Check className="h-2.5 w-2.5 stroke-[2.75]" />
+                  </span>
+                  <span className="leading-snug">{feature}</span>
+                </li>
+              ))}
             </ul>
           </div>
-          <div className="mt-8">
+          <div className="mt-7">
             <Link
               href="/auth/signup"
-              className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#07131E] hover:bg-[#10202E] py-3 text-base font-semibold text-white transition-colors duration-200"
+              className="group inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#07131E]/20 bg-white hover:bg-[#07131E] hover:border-[#07131E] py-2.5 px-4 text-sm font-semibold text-[#07131E] hover:text-white transition-all duration-200 shadow-xs"
             >
-              Start free trial
+              <span>Start free trial</span>
+              <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
             </Link>
           </div>
         </div>
@@ -182,83 +213,133 @@ export function PricingSectionClient({ plans }: { plans: PublicPlan[] }) {
           return (
             <div
               key={plan.code}
-              className={`flex flex-col justify-between p-7 sm:p-8 ${
+              className={`relative flex flex-col justify-between rounded-2xl p-5 xl:p-6 transition-all duration-300 ${
                 isPopular
-                  ? "bg-[#07131E] text-white"
-                  : "bg-white text-[#07131E]"
+                  ? "overflow-hidden border border-[#C93412]/50 bg-gradient-to-b from-[#0C1D2E] via-[#07131E] to-[#050D15] text-white shadow-[0_22px_48px_-14px_rgba(7,19,30,0.48)] ring-1 ring-[#C93412]/25 hover:-translate-y-1.5"
+                  : "border border-[#07131E]/12 bg-white text-[#07131E] shadow-[0_2px_14px_-4px_rgba(7,19,30,0.06)] hover:-translate-y-1 hover:border-[#07131E]/25 hover:shadow-[0_18px_38px_-14px_rgba(7,19,30,0.14)]"
               }`}
             >
-              <div>
-                <h3
-                  className={`text-base font-semibold capitalize ${
-                    isPopular ? "text-white" : "text-[#07131E]"
-                  }`}
-                >
-                  {plan.name}
-                </h3>
+              {isPopular && (
+                <>
+                  <div
+                    className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#C93412] via-[#FF5A36] to-[#C93412]"
+                    aria-hidden="true"
+                  />
+                  <div
+                    className="pointer-events-none absolute -top-24 left-1/2 h-44 w-44 -translate-x-1/2 rounded-full bg-[#C93412]/15 blur-2xl"
+                    aria-hidden="true"
+                  />
+                </>
+              )}
+
+              <div className="relative">
+                <div className="flex items-center justify-between gap-2">
+                  <h3
+                    className={`text-base font-bold tracking-tight capitalize ${
+                      isPopular ? "text-white" : "text-[#07131E]"
+                    }`}
+                  >
+                    {plan.name}
+                  </h3>
+                  {isPopular && (
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#C93412] px-2.5 py-0.5 text-[11px] font-semibold text-white shadow-sm">
+                      <Sparkles className="h-2.5 w-2.5" />
+                      Popular
+                    </span>
+                  )}
+                </div>
                 <p
-                  className={`mt-2 text-base min-h-[52px] ${
+                  className={`mt-2 text-sm leading-relaxed min-h-[3.5rem] ${
                     isPopular ? "text-[#9FB0C2]" : "text-[#4A5868]"
                   }`}
                 >
                   {plan.description}
                 </p>
-                <div className="mt-6 flex items-baseline gap-2">
+                <div className="mt-5 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
                   <span
-                    className={`font-display text-[clamp(2rem,3vw,2.75rem)] leading-[1.06] tracking-[-0.03em] font-bold tabular-nums ${
+                    className={`font-display text-[1.55rem] xl:text-[1.85rem] 2xl:text-[2.1rem] leading-[1.05] tracking-[-0.03em] font-bold tabular-nums whitespace-nowrap ${
                       isPopular ? "text-white" : "text-[#07131E]"
                     }`}
                   >
                     {formatMoney(displayPrice, plan.currency)}
                   </span>
                   <span
-                    className={`text-sm ${
+                    className={`text-xs font-medium ${
                       isPopular ? "text-[#9FB0C2]" : "text-[#4A5868]"
                     }`}
                   >
                     / month
                   </span>
                 </div>
-                {annual && (
-                  <p
-                    className={`mt-1.5 text-sm font-medium tabular-nums ${
-                      isPopular ? "text-[#D4DFEA]" : "text-[#4A5868]"
-                    }`}
-                  >
-                    Billed annually, save {plan.yearlyDiscountPercent}%
-                  </p>
-                )}
+                <div className="mt-1.5 min-h-[1.25rem]">
+                  {annual ? (
+                    <p
+                      className={`text-xs font-medium tabular-nums flex items-center gap-1.5 ${
+                        isPopular ? "text-[#D4DFEA]" : "text-[#4A5868]"
+                      }`}
+                    >
+                      <span className="line-through opacity-60">
+                        {formatMoney(plan.priceMonthly, plan.currency)}
+                      </span>
+                      <span
+                        className={
+                          isPopular
+                            ? "text-[#FF8A70] font-semibold"
+                            : "text-[#C93412] font-semibold"
+                        }
+                      >
+                        Save {plan.yearlyDiscountPercent}% annually
+                      </span>
+                    </p>
+                  ) : (
+                    <p
+                      className={`text-xs font-medium ${
+                        isPopular ? "text-[#9FB0C2]/80" : "text-[#4A5868]/85"
+                      }`}
+                    >
+                      Billed monthly
+                    </p>
+                  )}
+                </div>
 
                 <div
-                  className={`my-6 border-t ${
-                    isPopular ? "border-white/15" : "border-[#07131E]/12"
+                  className={`my-5 border-t ${
+                    isPopular ? "border-white/12" : "border-[#07131E]/10"
                   }`}
                 />
                 <ul
-                  className={`space-y-3 text-base ${
-                    isPopular ? "text-[#D4DFEA]" : "text-[#07131E]"
+                  className={`space-y-2.5 text-sm ${
+                    isPopular ? "text-[#D4DFEA]" : "text-[#07131E]/90"
                   }`}
                 >
                   {plan.featuresList.map((feature, idx) => (
                     <li key={idx} className="flex items-start gap-2.5">
-                      <Check className="w-4 h-4 text-[#C93412] shrink-0 mt-1" />
-                      <span>{feature}</span>
+                      <span
+                        className={`mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${
+                          isPopular
+                            ? "bg-[#C93412]/25 text-[#FF7A59]"
+                            : "bg-[#C93412]/10 text-[#C93412]"
+                        }`}
+                      >
+                        <Check className="h-2.5 w-2.5 stroke-[2.75]" />
+                      </span>
+                      <span className="leading-snug">{feature}</span>
                     </li>
                   ))}
                 </ul>
               </div>
 
-              <div className="mt-8">
+              <div className="relative mt-7">
                 <Link
                   href="/auth/signup"
-                  className={`inline-flex w-full items-center justify-center gap-2 rounded-md py-3 text-base font-semibold transition-colors duration-200 ${
+                  className={`group inline-flex w-full items-center justify-center gap-2 rounded-xl py-2.5 px-4 text-sm font-semibold transition-all duration-200 ${
                     isPopular
-                      ? "bg-[#C93412] hover:bg-[#AD2B0E] text-white"
+                      ? "bg-[#C93412] hover:bg-[#AD2B0E] text-white shadow-md shadow-[#C93412]/30"
                       : "bg-[#07131E] hover:bg-[#10202E] text-white"
                   }`}
                 >
-                  Choose {plan.name}
-                  {isPopular && <ArrowRight className="w-4 h-4" />}
+                  <span>Choose {plan.name}</span>
+                  <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
                 </Link>
               </div>
             </div>
