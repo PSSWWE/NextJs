@@ -1,7 +1,18 @@
 import Link from "next/link";
 import Image from "next/image";
 import type { Metadata } from "next";
-import { ArrowRight, MapPin, Phone, Mail } from "lucide-react";
+import {
+  ArrowRight,
+  Clock,
+  Cloud,
+  Headphones,
+  Mail,
+  MapPin,
+  Phone,
+  Settings,
+  ShieldCheck,
+  Users,
+} from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { JsonLd } from "@/components/seo/JsonLd";
 import {
@@ -113,6 +124,39 @@ const OPERATIONAL_CAPABILITIES = [
     title: "Automated rate, zone, and remote engine",
     description:
       "Calculate accurate air, freight, and express quotes from carrier rate lists, country zones, volumetric divisors, and remote-area checks.",
+  },
+];
+
+const DISPATCH_PILLARS = [
+  {
+    title: "Secure",
+    subtitle: "Your Data, Our Priority",
+    icon: ShieldCheck,
+  },
+  {
+    title: "Real-Time",
+    subtitle: "Tracking & Updates",
+    icon: Clock,
+  },
+  {
+    title: "Multi-Branch",
+    subtitle: "Manage all branches from one system",
+    icon: Users,
+  },
+  {
+    title: "Cloud Based",
+    subtitle: "Access Anywhere, Anytime",
+    icon: Cloud,
+  },
+  {
+    title: "Automated",
+    subtitle: "Reduce manual work & save time",
+    icon: Settings,
+  },
+  {
+    title: "Dedicated Support",
+    subtitle: "We're here for you, every step of the way",
+    icon: Headphones,
   },
 ];
 
@@ -416,6 +460,30 @@ export default async function HomePage() {
                   </div>
                 ))}
               </div>
+            </div>
+          </div>
+
+          <div className="mt-14 rounded-2xl border border-blue-200/80 bg-blue-100 shadow-[0_14px_38px_-14px_rgba(11,31,58,0.12)] overflow-hidden">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-px">
+              {DISPATCH_PILLARS.map((pillar) => {
+                const Icon = pillar.icon;
+                return (
+                  <div
+                    key={pillar.title}
+                    className="group flex flex-col items-center text-center bg-white px-5 py-7 transition-colors duration-200 hover:bg-[#F5F9FF]"
+                  >
+                    <div className="mb-3.5 inline-flex h-11 w-11 items-center justify-center rounded-xl border border-blue-200/80 bg-gradient-to-br from-[#EFF6FF] to-[#DBEAFE] text-[#0057FF] shadow-xs transition-all duration-200 group-hover:scale-105 group-hover:border-[#0057FF] group-hover:from-[#0057FF] group-hover:to-[#0046D5] group-hover:text-white">
+                      <Icon className="h-5 w-5 stroke-[1.9]" />
+                    </div>
+                    <h3 className="text-xs font-bold uppercase tracking-[0.08em] text-[#0B1F3A]">
+                      {pillar.title}
+                    </h3>
+                    <p className="mt-1.5 text-sm text-[#475569] leading-snug max-w-[20ch]">
+                      {pillar.subtitle}
+                    </p>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>
