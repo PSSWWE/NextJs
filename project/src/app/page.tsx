@@ -184,18 +184,24 @@ const STEPS = [
     title: "Create your courier workspace",
     description:
       "Sign up in minutes, upload your company mark and invoice prefix, and invite branch staff with granular role permissions.",
+    image: "/landing/step-1-workspace.jpg",
+    alt: "Modern bright courier operations desk with cloud logistics workspace on laptop",
   },
   {
     step: "Step 2",
     title: "Configure rates and book shipments",
     description:
       "Import carrier rate sheets and remote area rules, quote clients accurately, and issue branded waybills and invoices in one click.",
+    image: "/landing/step-2-rates.jpg",
+    alt: "Sealed courier parcels on a digital scale with barcode scanner and shipping labels",
   },
   {
     step: "Step 3",
     title: "Track, collect, and reconcile live",
     description:
       "Share public tracking links with customers while payments, vendor carrier bills, and general ledger balances stay synced.",
+    image: "/landing/step-3-tracking.jpg",
+    alt: "White courier delivery van at dispatch bay with logistics coordinator checking live tracking on tablet",
   },
 ];
 
@@ -573,39 +579,47 @@ export default async function HomePage() {
       </section>
 
       {/* ──────────────── THREE-STEP LAUNCH TIMELINE ──────────────── */}
-      <section className="bg-[#F5F9FF] text-[#0B1F3A] py-20 sm:py-24 border-b border-blue-100">
+      <section className="bg-[#F5F9FF] text-[#0B1F3A] py-14 sm:py-16 border-b border-blue-100">
         <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-14">
-            <h2 className="font-display font-bold text-[#0B1F3A] text-[clamp(2rem,3.6vw,3.125rem)] leading-[1.06] tracking-[-0.03em] max-w-2xl">
+          <div className="text-center mx-auto max-w-2xl mb-10 space-y-3">
+            <span className="inline-block text-xs font-bold uppercase tracking-[0.14em] text-[#0057FF]">
+              Simple Onboarding
+            </span>
+            <h2 className="font-display font-bold text-[#0B1F3A] text-[clamp(2rem,3.6vw,3rem)] leading-[1.06] tracking-[-0.03em]">
               From signup to live dispatch in three steps.
             </h2>
-            <Link
-              href="/auth/login"
-              className="inline-flex items-center gap-2 text-base font-semibold text-[#0B1F3A] hover:text-[#0057FF] transition-colors duration-200 shrink-0"
-            >
-              Sign in or try live demo
-              <ArrowRight className="w-4 h-4" />
-            </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-10 border-t border-blue-200/80 pt-8">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {STEPS.map((item) => (
-              <div key={item.step} className="relative space-y-3">
-                <div className="flex items-center gap-3">
-                  <span
-                    className="inline-block h-2.5 w-2.5 rounded-full bg-[#0057FF]"
-                    aria-hidden="true"
+              <div
+                key={item.step}
+                className="group flex flex-col rounded-2xl overflow-hidden border border-blue-200/80 bg-white shadow-[0_8px_28px_-12px_rgba(11,31,58,0.1)] hover:shadow-[0_18px_40px_-14px_rgba(0,87,255,0.16)] hover:-translate-y-1 transition-all duration-300"
+              >
+                <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#EFF6FF] border-b border-blue-100">
+                  <Image
+                    src={item.image}
+                    alt={item.alt}
+                    fill
+                    sizes="(max-width: 768px) 100vw, 33vw"
+                    className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                   />
-                  <span className="text-sm font-semibold text-[#475569] tabular-nums">
+                  <span className="absolute top-3.5 left-3.5 inline-flex items-center gap-1.5 rounded-full border border-blue-200/80 bg-white/95 backdrop-blur-sm px-3 py-1 text-xs font-bold text-[#0057FF] shadow-xs tabular-nums">
+                    <span
+                      className="h-1.5 w-1.5 rounded-full bg-[#0057FF]"
+                      aria-hidden="true"
+                    />
                     {item.step}
                   </span>
                 </div>
-                <h3 className="text-base font-semibold text-[#0B1F3A]">
-                  {item.title}
-                </h3>
-                <p className="text-base text-[#475569] leading-[1.6]">
-                  {item.description}
-                </p>
+                <div className="p-5 sm:p-6 space-y-2 flex-1">
+                  <h3 className="text-base font-bold text-[#0B1F3A]">
+                    {item.title}
+                  </h3>
+                  <p className="text-sm text-[#475569] leading-[1.6]">
+                    {item.description}
+                  </p>
+                </div>
               </div>
             ))}
           </div>
