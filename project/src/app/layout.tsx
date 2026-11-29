@@ -1,5 +1,5 @@
 import "./globals.css";
-import { Inter, Bricolage_Grotesque } from "next/font/google";
+import localFont from "next/font/local";
 import { ThemeProvider } from "@/components/theme-provider";
 import { ThemeInitializer } from "@/components/theme-initializer";
 import { Toaster } from "@/components/ui/sonner";
@@ -15,15 +15,18 @@ import {
   getWebSiteSchema,
 } from "@/lib/seo";
 
-const inter = Inter({
-  subsets: ["latin"],
+const inter = localFont({
+  src: "./fonts/inter-latin-variable.woff2",
+  weight: "100 900",
+  style: "normal",
   variable: "--font-sans",
   display: "swap",
 });
 
-const bricolage = Bricolage_Grotesque({
-  subsets: ["latin"],
-  weight: ["500", "600", "700", "800"],
+const bricolage = localFont({
+  src: "./fonts/bricolage-grotesque-latin-variable.woff2",
+  weight: "200 800",
+  style: "normal",
   variable: "--font-display",
   display: "swap",
 });

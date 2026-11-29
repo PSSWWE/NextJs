@@ -690,8 +690,8 @@ export default async function HomePage() {
         <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
             <div className="lg:col-span-5 flex flex-col gap-6">
-              <div className="space-y-3">
-                <h2 className="font-display font-bold text-[#0B1F3A] text-[clamp(1.375rem,4.5vw,2.5rem)] lg:text-[clamp(1.45rem,2.05vw,2.125rem)] leading-[1.08] tracking-[-0.03em]">
+              <div className="space-y-3 @container">
+                <h2 className="font-display font-bold text-[#0B1F3A] text-[clamp(1.125rem,6.5cqi,2.25rem)] leading-[1.08] tracking-[-0.03em]">
                   Book a walkthrough
                   <br />
                   with our onboarding team
