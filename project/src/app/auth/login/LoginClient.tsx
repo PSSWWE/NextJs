@@ -234,7 +234,7 @@ export default function LoginClient() {
         </Card>
       </motion.div>
 
-      <p className="mt-8 text-center text-xs text-slate-400 dark:text-zinc-500 relative z-10">
+      <p className="mt-8 sm:mt-0 sm:absolute sm:bottom-6 sm:left-8 text-left w-full sm:w-auto text-xs text-slate-400 dark:text-zinc-500 z-10 pr-16 sm:pr-0">
         © {new Date().getFullYear()} Proxima Smart Solutions (PSS). All rights reserved.
       </p>
     </div>

@@ -193,17 +193,15 @@ export default function PublicLayout({
         </footer>
       )}
 
-      {showPublicChrome && (
-        <a
-          href={WHATSAPP_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="Chat on WhatsApp"
-          className="fixed bottom-6 right-6 z-50 flex h-12 w-12 items-center justify-center rounded-full bg-[#07131E] border border-white/20 text-[#25D366] shadow-xl transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-105 focus:outline-none focus:ring-2 focus:ring-[#25D366] focus:ring-offset-2"
-        >
-          <FaWhatsapp className="h-6 w-6" />
-        </a>
-      )}
+      <a
+        href={WHATSAPP_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Chat on WhatsApp"
+        className="print:hidden fixed bottom-6 right-6 z-50 flex h-12 w-12 items-center justify-center rounded-full bg-[#07131E] border border-white/20 text-[#25D366] shadow-xl transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-105 focus:outline-none focus:ring-2 focus:ring-[#25D366] focus:ring-offset-2"
+      >
+        <FaWhatsapp className="h-6 w-6" />
+      </a>
     </div>
   );
 }

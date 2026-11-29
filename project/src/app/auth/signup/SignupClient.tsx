@@ -1156,7 +1156,7 @@ export default function SignupClient() {
   }
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center px-4 py-16 relative bg-[#F4F5F9] dark:bg-zinc-950 transition-colors duration-500">
+    <div className="min-h-screen w-full flex flex-col items-center justify-center px-4 py-16 relative bg-[#F4F5F9] dark:bg-zinc-950 transition-colors duration-500">
       <div className="absolute top-8 left-8 z-20 select-none hidden sm:block">
         <Link href="/" aria-label="Proxima Smart Solutions Home">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1354,6 +1354,10 @@ export default function SignupClient() {
           </CardContent>
         </Card>
       </motion.div>
+
+      <p className="mt-8 sm:mt-0 sm:absolute sm:bottom-6 sm:left-8 text-left w-full sm:w-auto text-xs text-slate-400 dark:text-zinc-500 z-10 pr-16 sm:pr-0">
+        © {new Date().getFullYear()} Proxima Smart Solutions (PSS). All rights reserved.
+      </p>
     </div>
   );
 }
