@@ -25,7 +25,6 @@ import {
   PricingSectionClient,
   type PublicPlan,
 } from "@/components/landing/LandingInteractive";
-import HeroRouteCanvas from "@/components/landing/HeroRouteCanvas";
 import OperationsWorkbench from "@/components/landing/OperationsWorkbench";
 
 export const dynamic = "force-dynamic";
@@ -390,7 +389,6 @@ export default async function HomePage() {
           />
           <div className="absolute inset-0 bg-gradient-to-r from-[#F7FAFF]/88 via-[#F4F8FF]/35 to-transparent" />
           <div className="absolute inset-0 bg-gradient-to-b from-white/55 via-transparent to-[#EFF6FF]/35" />
-          <HeroRouteCanvas />
         </div>
 
         <div className="relative z-10 mx-auto w-full max-w-screen-2xl px-5 sm:px-8 lg:px-12 my-auto py-8 sm:py-12">
