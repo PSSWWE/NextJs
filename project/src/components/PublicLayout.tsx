@@ -85,6 +85,14 @@ export default function PublicLayout({
                   </li>
                   <li>
                     <Link
+                      href="/marketplace"
+                      className="hover:text-[#0057FF] transition-colors duration-200"
+                    >
+                      Global marketplace
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
                       href="/#faq"
                       className="hover:text-[#0057FF] transition-colors duration-200"
                     >

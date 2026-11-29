@@ -452,6 +452,12 @@ export default async function HomePage() {
           <div className="mt-8 flex flex-wrap items-center gap-4">
             <HeroDemoButton />
             <Link
+              href="/marketplace"
+              className="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-white/95 hover:bg-white hover:border-[#0057FF] hover:text-[#0057FF] px-5 py-3.5 text-base font-semibold text-[#0B1F3A] transition-colors duration-200"
+            >
+              Freight marketplace
+            </Link>
+            <Link
               href="/#workflow"
               className="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-white/95 hover:bg-white hover:border-blue-300 px-5 py-3.5 text-base font-semibold text-[#0B1F3A] transition-colors duration-200"
             >

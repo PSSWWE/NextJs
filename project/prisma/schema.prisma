@@ -704,3 +704,90 @@ model OrgSequence {
 
   @@id([organizationId, key])
 }
+
+model MarketplaceVendor {
+  id                 Int                @id @default(autoincrement())
+  organizationId     Int?
+  userId             Int?
+  companyName        String
+  providerType       String             @default("FREIGHT_FORWARDER")
+  country            String
+  countryCode        String             @default("")
+  city               String             @default("")
+  serviceModes       Json
+  regionsServed      Json
+  contactEmail       String
+  contactPhone       String?
+  website            String?
+  description        String             @db.Text
+  verified           Boolean            @default(false)
+  rating             Float              @default(4.8)
+  completedShipments Int                @default(0)
+  isActive           Boolean            @default(true)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  quotes             MarketplaceQuote[]
+
+  @@index([countryCode])
+  @@index([providerType])
+  @@index([organizationId])
+}
+
+model MarketplaceInquiry {
+  id                 Int                @id @default(autoincrement())
+  referenceCode      String             @unique
+  customerType       String             @default("B2B")
+  customerName       String
+  companyName        String?
+  customerEmail      String
+  customerPhone      String?
+  customerUserId     Int?
+  accessToken        String
+  serviceMode        String
+  cargoType          String
+  originCountry      String
+  originCity         String
+  destinationCountry String
+  destinationCity    String
+  weightKg           Float
+  volumeCbm          Float?
+  pieces             Int                @default(1)
+  incoterm           String             @default("DDP")
+  targetDate         String?
+  budgetMax          Float?
+  currency           String             @default("USD")
+  notes              String             @db.Text
+  status             String             @default("OPEN")
+  awardedQuoteId     Int?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  quotes             MarketplaceQuote[]
+
+  @@index([status])
+  @@index([serviceMode])
+  @@index([originCountry, destinationCountry])
+}
+
+model MarketplaceQuote {
+  id                Int                @id @default(autoincrement())
+  inquiryId         Int
+  inquiry           MarketplaceInquiry @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
+  vendorId          Int
+  vendor            MarketplaceVendor  @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  price             Float
+  currency          String             @default("USD")
+  transitDaysMin    Int
+  transitDaysMax    Int
+  validUntil        String?
+  serviceIncluded   String
+  customsIncluded   Boolean            @default(false)
+  insuranceIncluded Boolean            @default(false)
+  notes             String             @db.Text
+  status            String             @default("SUBMITTED")
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  @@unique([inquiryId, vendorId])
+  @@index([inquiryId])
+  @@index([vendorId])
+}

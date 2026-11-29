@@ -1,0 +1,84 @@
+import type { Metadata } from "next";
+import { cookies } from "next/headers";
+import { prisma } from "@/lib/prisma";
+import { getSession } from "@/lib/auth/session";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { buildPageMetadata, getBreadcrumbSchema } from "@/lib/seo";
+import {
+  getMarketplaceSnapshot,
+  parseOwnedRfqCookie,
+  RFQ_COOKIE_NAME,
+  VENDOR_COOKIE_NAME,
+} from "@/lib/marketplace/store";
+import MarketplaceClient from "@/components/marketplace/MarketplaceClient";
+
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = buildPageMetadata({
+  title: "Global Courier, Cargo & Freight Quotation Marketplace",
+  description:
+    "Connect with verified courier companies, freight forwarders, cargo agents, and shipping lines worldwide. Post B2B & B2C shipping inquiries and compare competitive freight quotes.",
+  path: "/marketplace",
+  keywords: [
+    "freight marketplace",
+    "global courier quotation marketplace",
+    "B2B cargo RFQ platform",
+    "compare air and sea freight quotes",
+    "international freight forwarders directory",
+    "cargo agents quotation portal",
+    "Proxima Smart Solutions marketplace",
+  ],
+});
+
+export default async function MarketplacePage() {
+  const [session, cookieStore] = await Promise.all([
+    getSession().catch(() => null),
+    cookies(),
+  ]);
+
+  const ownedTokens = parseOwnedRfqCookie(
+    cookieStore.get(RFQ_COOKIE_NAME)?.value
+  );
+  const vendorCookieRaw = cookieStore.get(VENDOR_COOKIE_NAME)?.value;
+  const vendorCookieId =
+    vendorCookieRaw && !Number.isNaN(Number(vendorCookieRaw))
+      ? Number(vendorCookieRaw)
+      : null;
+
+  let orgName = "";
+  if (session?.organizationId) {
+    try {
+      const org = await prisma.organization.findUnique({
+        where: { id: session.organizationId },
+        select: { name: true },
+      });
+      orgName = org?.name ?? "";
+    } catch {
+      orgName = "";
+    }
+  }
+
+  const snapshot = await getMarketplaceSnapshot({
+    ownedTokens,
+    sessionUserId: session?.userId ?? null,
+    sessionOrgId: session?.organizationId ?? null,
+    vendorCookieId,
+  });
+
+  return (
+    <>
+      <JsonLd
+        data={getBreadcrumbSchema([
+          { name: "Home", path: "/" },
+          { name: "Global Marketplace", path: "/marketplace" },
+        ])}
+      />
+      <MarketplaceClient
+        initialSnapshot={snapshot}
+        defaultCompanyName={orgName}
+        defaultEmail={session?.email ?? ""}
+        defaultName={session?.name ?? ""}
+      />
+    </>
+  );
+}

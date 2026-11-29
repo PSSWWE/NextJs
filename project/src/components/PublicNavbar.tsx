@@ -11,6 +11,7 @@ const NAV_LINKS = [
   { href: "/#workflow", label: "Workflow" },
   { href: "/#pricing", label: "Pricing" },
   { href: "/tracking", label: "Track Shipment" },
+  { href: "/marketplace", label: "Marketplace" },
 ];
 
 export default function PublicNavbar() {

@@ -1,0 +1,785 @@
+import crypto from "node:crypto";
+import { prisma } from "@/lib/prisma";
+import type {
+  MarketplaceSnapshot,
+  PublicInquiry,
+  PublicQuote,
+  PublicVendor,
+} from "./types";
+
+export const RFQ_COOKIE_NAME = "pss_mkt_rfqs";
+export const VENDOR_COOKIE_NAME = "pss_mkt_vendor";
+
+let tablesBootstrapped = false;
+let bootstrapPromise: Promise<void> | null = null;
+
+function parseStringArray(raw: unknown): string[] {
+  if (Array.isArray(raw)) {
+    return raw.map((item) => String(item).trim()).filter(Boolean);
+  }
+  if (typeof raw === "string") {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        return parsed.map((item) => String(item).trim()).filter(Boolean);
+      }
+    } catch {
+      return [];
+    }
+  }
+  return [];
+}
+
+export function parseOwnedRfqCookie(raw?: string | null): Record<number, string> {
+  if (!raw) return {};
+  try {
+    const decoded = JSON.parse(raw);
+    if (!decoded || typeof decoded !== "object") return {};
+    const result: Record<number, string> = {};
+    for (const [key, val] of Object.entries(decoded)) {
+      const numId = Number(key);
+      if (Number.isInteger(numId) && numId > 0 && typeof val === "string" && val.length > 0) {
+        result[numId] = val;
+      }
+    }
+    return result;
+  } catch {
+    return {};
+  }
+}
+
+export function generateReferenceCode(): string {
+  const year = new Date().getFullYear();
+  const suffix = crypto.randomInt(1000, 9999);
+  return `RFQ-${year}-${suffix}`;
+}
+
+export function generateAccessToken(): string {
+  return crypto.randomBytes(16).toString("hex");
+}
+
+const SEED_VENDORS = [
+  {
+    companyName: "Proxima Global Air & Courier",
+    providerType: "COURIER",
+    country: "Pakistan",
+    countryCode: "PK",
+    city: "Lahore",
+    serviceModes: ["COURIER_PARCEL", "AIR_FREIGHT", "ROAD_FREIGHT"],
+    regionsServed: ["South Asia", "Middle East & GCC", "Europe", "North America"],
+    contactEmail: "quotes@psswwe.com",
+    contactPhone: "+92 33 9898 4321",
+    website: "https://psswwe.com",
+    description:
+      "Express international courier, customs-cleared air cargo, and multi-branch dispatch coverage linking South Asia with Gulf, UK, EU, and North America.",
+    verified: true,
+    rating: 4.9,
+    completedShipments: 1420,
+  },
+  {
+    companyName: "GulfHorizon Freight & Customs LLC",
+    providerType: "FREIGHT_FORWARDER",
+    country: "United Arab Emirates",
+    countryCode: "AE",
+    city: "Dubai",
+    serviceModes: ["AIR_FREIGHT", "SEA_FCL", "SEA_LCL", "COURIER_PARCEL"],
+    regionsServed: ["Middle East & GCC", "South Asia", "Africa", "Europe"],
+    contactEmail: "desk@gulfhorizon-example.ae",
+    contactPhone: "+971 4 555 0192",
+    website: null,
+    description:
+      "Jebel Ali port and DXB air-cargo consolidator specializing in door-to-door DDP freight across GCC, East Africa, and South Asia.",
+    verified: true,
+    rating: 4.9,
+    completedShipments: 980,
+  },
+  {
+    companyName: "NorthSea Maritime & Container Lines",
+    providerType: "SHIPPING_LINE",
+    country: "Netherlands",
+    countryCode: "NL",
+    city: "Rotterdam",
+    serviceModes: ["SEA_FCL", "SEA_LCL"],
+    regionsServed: ["Europe", "North America", "Asia-Pacific", "Middle East & GCC"],
+    contactEmail: "charter@northseamaritime-example.nl",
+    contactPhone: "+31 10 555 0144",
+    website: null,
+    description:
+      "20ft/40ft FCL container slots and weekly LCL consolidation out of Rotterdam, Hamburg, and Antwerp to global deep-water ports.",
+    verified: true,
+    rating: 4.8,
+    completedShipments: 2150,
+  },
+  {
+    companyName: "ThamesBridge Cargo Agents Ltd",
+    providerType: "CARGO_AGENT",
+    country: "United Kingdom",
+    countryCode: "GB",
+    city: "London",
+    serviceModes: ["AIR_FREIGHT", "COURIER_PARCEL", "ROAD_FREIGHT"],
+    regionsServed: ["Europe", "North America", "Middle East & GCC", "South Asia"],
+    contactEmail: "imports@thamesbridge-example.co.uk",
+    contactPhone: "+44 20 7946 0821",
+    website: null,
+    description:
+      "LHR Heathrow import/export customs brokerage, bonded warehousing, and commercial e-commerce DDP distribution across the UK and EU.",
+    verified: true,
+    rating: 4.8,
+    completedShipments: 760,
+  },
+  {
+    companyName: "PacificGate 3PL & Air Express",
+    providerType: "LOGISTICS_3PL",
+    country: "Singapore",
+    countryCode: "SG",
+    city: "Singapore",
+    serviceModes: ["AIR_FREIGHT", "SEA_LCL", "SEA_FCL", "COURIER_PARCEL"],
+    regionsServed: ["Asia-Pacific", "North America", "Middle East & GCC", "Europe"],
+    contactEmail: "rfq@pacificgate-example.sg",
+    contactPhone: "+65 6789 0114",
+    website: null,
+    description:
+      "ASEAN multi-carrier air & ocean consolidation hub connecting Shenzhen, Singapore, Kuala Lumpur, and Melbourne with global buyers.",
+    verified: true,
+    rating: 4.7,
+    completedShipments: 640,
+  },
+  {
+    companyName: "AtlanticBridge Freight Systems",
+    providerType: "FREIGHT_FORWARDER",
+    country: "United States",
+    countryCode: "US",
+    city: "Newark",
+    serviceModes: ["AIR_FREIGHT", "SEA_FCL", "ROAD_FREIGHT", "COURIER_PARCEL"],
+    regionsServed: ["North America", "Europe", "Latin America", "Middle East & GCC"],
+    contactEmail: "bids@atlanticbridge-example.us",
+    contactPhone: "+1 201 555 0178",
+    website: null,
+    description:
+      "US East Coast air/ocean forwarding, ISF customs filing, and nationwide FTL/LTL pallet drayage from Newark and Savannah ports.",
+    verified: true,
+    rating: 4.8,
+    completedShipments: 890,
+  },
+  {
+    companyName: "RheinExpress Road & Air Cargo",
+    providerType: "CARGO_AGENT",
+    country: "Germany",
+    countryCode: "DE",
+    city: "Frankfurt",
+    serviceModes: ["AIR_FREIGHT", "ROAD_FREIGHT", "COURIER_PARCEL"],
+    regionsServed: ["Europe", "Middle East & GCC", "North America"],
+    contactEmail: "ops@rheinexpress-example.de",
+    contactPhone: "+49 69 555 0123",
+    website: null,
+    description:
+      "FRA airport priority cargo handling and cross-border European road freight with temperature-controlled healthcare and industrial options.",
+    verified: true,
+    rating: 4.7,
+    completedShipments: 540,
+  },
+  {
+    companyName: "SavannahLink Africa Logistics",
+    providerType: "COURIER",
+    country: "Nigeria",
+    countryCode: "NG",
+    city: "Lagos",
+    serviceModes: ["COURIER_PARCEL", "AIR_FREIGHT", "SEA_LCL"],
+    regionsServed: ["Africa", "Europe", "Middle East & GCC", "Asia-Pacific"],
+    contactEmail: "desk@savannahlink-example.ng",
+    contactPhone: "+234 1 555 0165",
+    website: null,
+    description:
+      "West & East Africa last-mile courier distribution, customs clearance at Apapa and Murtala Muhammed Airport, and B2B commercial imports.",
+    verified: false,
+    rating: 4.6,
+    completedShipments: 310,
+  },
+];
+
+async function seedMarketplaceIfEmpty() {
+  const vendorCount = await prisma.marketplaceVendor.count();
+  if (vendorCount > 0) return;
+
+  const createdVendors = [];
+  for (const v of SEED_VENDORS) {
+    const created = await prisma.marketplaceVendor.create({ data: v });
+    createdVendors.push(created);
+  }
+
+  const vPk = createdVendors[0];
+  const vAe = createdVendors[1];
+  const vNl = createdVendors[2];
+  const vUk = createdVendors[3];
+  const vSg = createdVendors[4];
+  const vUs = createdVendors[5];
+  const vDe = createdVendors[6];
+  const vNg = createdVendors[7];
+
+  const seedInquiries = [
+    {
+      referenceCode: "RFQ-2026-4108",
+      customerType: "B2B",
+      customerName: "Salman Raza",
+      companyName: "Crescent Apparel Exports",
+      customerEmail: "exports@crescent-example.pk",
+      customerPhone: "+92 300 5550112",
+      accessToken: generateAccessToken(),
+      serviceMode: "AIR_FREIGHT",
+      cargoType: "Textiles & Apparel",
+      originCountry: "Pakistan",
+      originCity: "Lahore",
+      destinationCountry: "United Kingdom",
+      destinationCity: "Manchester",
+      weightKg: 480,
+      volumeCbm: 2.4,
+      pieces: 24,
+      incoterm: "DDP",
+      targetDate: "2026-12-08",
+      budgetMax: 2400,
+      currency: "USD",
+      notes: "24 export cartons ready on standard Euro pallets. Require export clearance and door delivery to Manchester warehouse.",
+      status: "QUOTED",
+      quotes: [
+        {
+          vendorId: vPk.id,
+          price: 1890,
+          currency: "USD",
+          transitDaysMin: 4,
+          transitDaysMax: 6,
+          validUntil: "2026-12-10",
+          serviceIncluded: "Door-to-Door DDP + Export Customs",
+          customsIncluded: true,
+          insuranceIncluded: true,
+          notes: "Direct LHE-LHR freighter uplift with UK final-mile pallet van included.",
+        },
+        {
+          vendorId: vUk.id,
+          price: 2040,
+          currency: "USD",
+          transitDaysMin: 3,
+          transitDaysMax: 5,
+          validUntil: "2026-12-09",
+          serviceIncluded: "Airport-to-Door Priority DDP",
+          customsIncluded: true,
+          insuranceIncluded: false,
+          notes: "Express Heathrow customs clearance with next-morning delivery into Manchester.",
+        },
+        {
+          vendorId: vAe.id,
+          price: 1960,
+          currency: "USD",
+          transitDaysMin: 5,
+          transitDaysMax: 7,
+          validUntil: "2026-12-12",
+          serviceIncluded: "Sea-Air Transit via DXB",
+          customsIncluded: true,
+          insuranceIncluded: true,
+          notes: "Consolidated via Dubai hub with full cargo insurance coverage.",
+        },
+      ],
+    },
+    {
+      referenceCode: "RFQ-2026-4115",
+      customerType: "B2B",
+      customerName: "chen Wei",
+      companyName: "Shenzhen Volt Electronics",
+      customerEmail: "logistics@volt-example.cn",
+      customerPhone: "+86 755 5550198",
+      accessToken: generateAccessToken(),
+      serviceMode: "SEA_FCL",
+      cargoType: "Commercial Electronics",
+      originCountry: "China",
+      originCity: "Shenzhen",
+      destinationCountry: "United Arab Emirates",
+      destinationCity: "Dubai",
+      weightKg: 11200,
+      volumeCbm: 28,
+      pieces: 18,
+      incoterm: "CIF",
+      targetDate: "2026-12-15",
+      budgetMax: 3500,
+      currency: "USD",
+      notes: "1x 20ft FCL container (non-hazardous power adapters). Looking for direct Jebel Ali port arrival with competitive DTHC.",
+      status: "QUOTED",
+      quotes: [
+        {
+          vendorId: vAe.id,
+          price: 2650,
+          currency: "USD",
+          transitDaysMin: 14,
+          transitDaysMax: 18,
+          validUntil: "2026-12-14",
+          serviceIncluded: "20ft FCL Port-to-Port + Jebel Ali Clearance",
+          customsIncluded: true,
+          insuranceIncluded: false,
+          notes: "Weekly direct sailing Yantian to Jebel Ali with fast customs release.",
+        },
+        {
+          vendorId: vSg.id,
+          price: 2490,
+          currency: "USD",
+          transitDaysMin: 16,
+          transitDaysMax: 20,
+          validUntil: "2026-12-16",
+          serviceIncluded: "20ft FCL CIF Jebel Ali",
+          customsIncluded: false,
+          insuranceIncluded: true,
+          notes: "Includes marine cargo insurance and container seal documentation.",
+        },
+      ],
+    },
+    {
+      referenceCode: "RFQ-2026-4122",
+      customerType: "B2C",
+      customerName: "Hannah Miller",
+      companyName: null,
+      customerEmail: "hannah.m@example.com",
+      customerPhone: "+1 416 5550133",
+      accessToken: generateAccessToken(),
+      serviceMode: "COURIER_PARCEL",
+      cargoType: "Household & Personal Effects",
+      originCountry: "Canada",
+      originCity: "Toronto",
+      destinationCountry: "Germany",
+      destinationCity: "Munich",
+      weightKg: 28,
+      volumeCbm: 0.25,
+      pieces: 2,
+      incoterm: "DAP",
+      targetDate: "2026-12-04",
+      budgetMax: 420,
+      currency: "USD",
+      notes: "Two double-walled boxes of personal books and clothing. Need doorstep pickup in downtown Toronto and tracking to Munich.",
+      status: "QUOTED",
+      quotes: [
+        {
+          vendorId: vUs.id,
+          price: 295,
+          currency: "USD",
+          transitDaysMin: 3,
+          transitDaysMax: 5,
+          validUntil: "2026-12-06",
+          serviceIncluded: "Express Doorstep Courier",
+          customsIncluded: false,
+          insuranceIncluded: true,
+          notes: "Includes home pickup and live parcel milestone tracking.",
+        },
+        {
+          vendorId: vDe.id,
+          price: 315,
+          currency: "USD",
+          transitDaysMin: 2,
+          transitDaysMax: 4,
+          validUntil: "2026-12-07",
+          serviceIncluded: "Priority Express Door-to-Door",
+          customsIncluded: true,
+          insuranceIncluded: true,
+          notes: "Fastest transit via Frankfurt gateway with German import paperwork assistance.",
+        },
+      ],
+    },
+    {
+      referenceCode: "RFQ-2026-4130",
+      customerType: "B2B",
+      customerName: "Chidi Nwosu",
+      companyName: "WestCoast Industrial Supply",
+      customerEmail: "procurement@westcoast-example.ng",
+      customerPhone: "+234 803 5550171",
+      accessToken: generateAccessToken(),
+      serviceMode: "SEA_LCL",
+      cargoType: "Industrial Machinery & Parts",
+      originCountry: "Germany",
+      originCity: "Hamburg",
+      destinationCountry: "Nigeria",
+      destinationCity: "Lagos",
+      weightKg: 1850,
+      volumeCbm: 5.2,
+      pieces: 4,
+      incoterm: "CIF",
+      targetDate: "2026-12-20",
+      budgetMax: 2200,
+      currency: "USD",
+      notes: "4 wooden crates of CNC spare parts, ISPM-15 fumigated. Need LCL ocean consolidation to Apapa/Tin Can port.",
+      status: "QUOTED",
+      quotes: [
+        {
+          vendorId: vNl.id,
+          price: 1620,
+          currency: "USD",
+          transitDaysMin: 22,
+          transitDaysMax: 27,
+          validUntil: "2026-12-18",
+          serviceIncluded: "LCL Consolidation + Marine Insurance",
+          customsIncluded: false,
+          insuranceIncluded: true,
+          notes: "Pickup from Hamburg warehouse and weekly LCL vessel to Lagos.",
+        },
+        {
+          vendorId: vNg.id,
+          price: 1790,
+          currency: "USD",
+          transitDaysMin: 20,
+          transitDaysMax: 25,
+          validUntil: "2026-12-19",
+          serviceIncluded: "Port-to-Door + Apapa Customs Clearance",
+          customsIncluded: true,
+          insuranceIncluded: false,
+          notes: "Includes Lagos customs brokerage and flatbed delivery within Lagos State.",
+        },
+      ],
+    },
+    {
+      referenceCode: "RFQ-2026-4139",
+      customerType: "B2B",
+      customerName: "Omar Al-Qahtani",
+      companyName: "Riyadh MedTech Distributors",
+      customerEmail: "supply@riyadhmed-example.sa",
+      customerPhone: "+966 50 5550148",
+      accessToken: generateAccessToken(),
+      serviceMode: "AIR_FREIGHT",
+      cargoType: "Healthcare & Pharma",
+      originCountry: "United States",
+      originCity: "Newark",
+      destinationCountry: "Saudi Arabia",
+      destinationCity: "Riyadh",
+      weightKg: 320,
+      volumeCbm: 1.5,
+      pieces: 10,
+      incoterm: "DDP",
+      targetDate: "2026-12-06",
+      budgetMax: 3200,
+      currency: "USD",
+      notes: "Diagnostic clinic equipment (15–25°C ambient controlled). Seeking direct air freight quotes with Saudi customs clearance.",
+      status: "OPEN",
+      quotes: [],
+    },
+    {
+      referenceCode: "RFQ-2026-4144",
+      customerType: "B2C",
+      customerName: "Ayesha Siddiqui",
+      companyName: "Lahore Craft Studio",
+      customerEmail: "ayesha@lahorecraft-example.pk",
+      customerPhone: "+92 321 5550188",
+      accessToken: generateAccessToken(),
+      serviceMode: "COURIER_PARCEL",
+      cargoType: "E-Commerce Fulfillment",
+      originCountry: "Pakistan",
+      originCity: "Karachi",
+      destinationCountry: "United States",
+      destinationCity: "New York",
+      weightKg: 18.5,
+      volumeCbm: 0.14,
+      pieces: 1,
+      incoterm: "DDP",
+      targetDate: "2026-12-03",
+      budgetMax: 280,
+      currency: "USD",
+      notes: "Artisan home decor sample box for boutique buyer in Brooklyn. Need express door-to-door courier with tracking link.",
+      status: "QUOTED",
+      quotes: [
+        {
+          vendorId: vPk.id,
+          price: 195,
+          currency: "USD",
+          transitDaysMin: 4,
+          transitDaysMax: 5,
+          validUntil: "2026-12-05",
+          serviceIncluded: "Express Courier DDP + Live Tracking",
+          customsIncluded: true,
+          insuranceIncluded: true,
+          notes: "Same-day pickup in Karachi with branded live tracking link for your US buyer.",
+        },
+      ],
+    },
+  ];
+
+  for (const item of seedInquiries) {
+    const { quotes, ...inquiryData } = item;
+    const createdInquiry = await prisma.marketplaceInquiry.create({
+      data: inquiryData,
+    });
+    for (const q of quotes) {
+      await prisma.marketplaceQuote.create({
+        data: {
+          inquiryId: createdInquiry.id,
+          ...q,
+        },
+      });
+    }
+  }
+}
+
+export async function ensureMarketplaceReady(): Promise<void> {
+  if (tablesBootstrapped) return;
+  if (bootstrapPromise) return bootstrapPromise;
+
+  bootstrapPromise = (async () => {
+    await prisma.$executeRawUnsafe(`
+      CREATE TABLE IF NOT EXISTS \`MarketplaceVendor\` (
+        \`id\` INTEGER NOT NULL AUTO_INCREMENT,
+        \`organizationId\` INTEGER NULL,
+        \`userId\` INTEGER NULL,
+        \`companyName\` VARCHAR(191) NOT NULL,
+        \`providerType\` VARCHAR(191) NOT NULL DEFAULT 'FREIGHT_FORWARDER',
+        \`country\` VARCHAR(191) NOT NULL,
+        \`countryCode\` VARCHAR(191) NOT NULL DEFAULT '',
+        \`city\` VARCHAR(191) NOT NULL DEFAULT '',
+        \`serviceModes\` JSON NOT NULL,
+        \`regionsServed\` JSON NOT NULL,
+        \`contactEmail\` VARCHAR(191) NOT NULL,
+        \`contactPhone\` VARCHAR(191) NULL,
+        \`website\` VARCHAR(191) NULL,
+        \`description\` TEXT NOT NULL,
+        \`verified\` BOOLEAN NOT NULL DEFAULT false,
+        \`rating\` DOUBLE NOT NULL DEFAULT 4.8,
+        \`completedShipments\` INTEGER NOT NULL DEFAULT 0,
+        \`isActive\` BOOLEAN NOT NULL DEFAULT true,
+        \`createdAt\` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+        \`updatedAt\` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+        INDEX \`MarketplaceVendor_countryCode_idx\`(\`countryCode\`),
+        INDEX \`MarketplaceVendor_providerType_idx\`(\`providerType\`),
+        INDEX \`MarketplaceVendor_organizationId_idx\`(\`organizationId\`),
+        PRIMARY KEY (\`id\`)
+      ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
+    `);
+
+    await prisma.$executeRawUnsafe(`
+      CREATE TABLE IF NOT EXISTS \`MarketplaceInquiry\` (
+        \`id\` INTEGER NOT NULL AUTO_INCREMENT,
+        \`referenceCode\` VARCHAR(191) NOT NULL,
+        \`customerType\` VARCHAR(191) NOT NULL DEFAULT 'B2B',
+        \`customerName\` VARCHAR(191) NOT NULL,
+        \`companyName\` VARCHAR(191) NULL,
+        \`customerEmail\` VARCHAR(191) NOT NULL,
+        \`customerPhone\` VARCHAR(191) NULL,
+        \`customerUserId\` INTEGER NULL,
+        \`accessToken\` VARCHAR(191) NOT NULL,
+        \`serviceMode\` VARCHAR(191) NOT NULL,
+        \`cargoType\` VARCHAR(191) NOT NULL,
+        \`originCountry\` VARCHAR(191) NOT NULL,
+        \`originCity\` VARCHAR(191) NOT NULL,
+        \`destinationCountry\` VARCHAR(191) NOT NULL,
+        \`destinationCity\` VARCHAR(191) NOT NULL,
+        \`weightKg\` DOUBLE NOT NULL,
+        \`volumeCbm\` DOUBLE NULL,
+        \`pieces\` INTEGER NOT NULL DEFAULT 1,
+        \`incoterm\` VARCHAR(191) NOT NULL DEFAULT 'DDP',
+        \`targetDate\` VARCHAR(191) NULL,
+        \`budgetMax\` DOUBLE NULL,
+        \`currency\` VARCHAR(191) NOT NULL DEFAULT 'USD',
+        \`notes\` TEXT NOT NULL,
+        \`status\` VARCHAR(191) NOT NULL DEFAULT 'OPEN',
+        \`awardedQuoteId\` INTEGER NULL,
+        \`createdAt\` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+        \`updatedAt\` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+        UNIQUE INDEX \`MarketplaceInquiry_referenceCode_key\`(\`referenceCode\`),
+        INDEX \`MarketplaceInquiry_status_idx\`(\`status\`),
+        INDEX \`MarketplaceInquiry_serviceMode_idx\`(\`serviceMode\`),
+        INDEX \`MarketplaceInquiry_originCountry_destinationCountry_idx\`(\`originCountry\`, \`destinationCountry\`),
+        PRIMARY KEY (\`id\`)
+      ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
+    `);
+
+    await prisma.$executeRawUnsafe(`
+      CREATE TABLE IF NOT EXISTS \`MarketplaceQuote\` (
+        \`id\` INTEGER NOT NULL AUTO_INCREMENT,
+        \`inquiryId\` INTEGER NOT NULL,
+        \`vendorId\` INTEGER NOT NULL,
+        \`price\` DOUBLE NOT NULL,
+        \`currency\` VARCHAR(191) NOT NULL DEFAULT 'USD',
+        \`transitDaysMin\` INTEGER NOT NULL,
+        \`transitDaysMax\` INTEGER NOT NULL,
+        \`validUntil\` VARCHAR(191) NULL,
+        \`serviceIncluded\` VARCHAR(191) NOT NULL,
+        \`customsIncluded\` BOOLEAN NOT NULL DEFAULT false,
+        \`insuranceIncluded\` BOOLEAN NOT NULL DEFAULT false,
+        \`notes\` TEXT NOT NULL,
+        \`status\` VARCHAR(191) NOT NULL DEFAULT 'SUBMITTED',
+        \`createdAt\` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+        \`updatedAt\` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+        INDEX \`MarketplaceQuote_inquiryId_idx\`(\`inquiryId\`),
+        INDEX \`MarketplaceQuote_vendorId_idx\`(\`vendorId\`),
+        UNIQUE INDEX \`MarketplaceQuote_inquiryId_vendorId_key\`(\`inquiryId\`, \`vendorId\`),
+        PRIMARY KEY (\`id\`)
+      ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
+    `);
+
+    await seedMarketplaceIfEmpty();
+    tablesBootstrapped = true;
+  })()
+    .catch((err) => {
+      bootstrapPromise = null;
+      throw err;
+    });
+
+  return bootstrapPromise;
+}
+
+export async function getMarketplaceSnapshot(opts?: {
+  ownedTokens?: Record<number, string>;
+  sessionUserId?: number | null;
+  sessionOrgId?: number | null;
+  vendorCookieId?: number | null;
+}): Promise<MarketplaceSnapshot> {
+  try {
+    await ensureMarketplaceReady();
+
+    const [rawInquiries, rawVendors] = await Promise.all([
+      prisma.marketplaceInquiry.findMany({
+        orderBy: { createdAt: "desc" },
+        take: 60,
+        include: {
+          quotes: {
+            orderBy: { price: "asc" },
+            include: {
+              vendor: true,
+            },
+          },
+        },
+      }),
+      prisma.marketplaceVendor.findMany({
+        where: { isActive: true },
+        orderBy: [{ verified: "desc" }, { rating: "desc" }, { completedShipments: "desc" }],
+        include: {
+          _count: {
+            select: { quotes: true },
+          },
+        },
+      }),
+    ]);
+
+    const ownedTokens = opts?.ownedTokens ?? {};
+    const sessionUserId = opts?.sessionUserId ?? null;
+
+    const inquiries: PublicInquiry[] = rawInquiries.map((inq) => {
+      const canManage =
+        (sessionUserId !== null && inq.customerUserId === sessionUserId) ||
+        (Boolean(ownedTokens[inq.id]) && ownedTokens[inq.id] === inq.accessToken);
+
+      const quotes: PublicQuote[] = inq.quotes.map((q) => ({
+        id: q.id,
+        inquiryId: q.inquiryId,
+        vendorId: q.vendorId,
+        price: q.price,
+        currency: q.currency,
+        transitDaysMin: q.transitDaysMin,
+        transitDaysMax: q.transitDaysMax,
+        validUntil: q.validUntil,
+        serviceIncluded: q.serviceIncluded,
+        customsIncluded: q.customsIncluded,
+        insuranceIncluded: q.insuranceIncluded,
+        notes: q.notes,
+        status: q.status,
+        createdAt: q.createdAt.toISOString(),
+        vendor: {
+          id: q.vendor.id,
+          companyName: q.vendor.companyName,
+          providerType: q.vendor.providerType,
+          country: q.vendor.country,
+          countryCode: q.vendor.countryCode,
+          city: q.vendor.city,
+          verified: q.vendor.verified,
+          rating: q.vendor.rating,
+          completedShipments: q.vendor.completedShipments,
+        },
+      }));
+
+      return {
+        id: inq.id,
+        referenceCode: inq.referenceCode,
+        customerType: inq.customerType,
+        customerName: inq.customerName,
+        companyName: inq.companyName,
+        serviceMode: inq.serviceMode,
+        cargoType: inq.cargoType,
+        originCountry: inq.originCountry,
+        originCity: inq.originCity,
+        destinationCountry: inq.destinationCountry,
+        destinationCity: inq.destinationCity,
+        weightKg: inq.weightKg,
+        volumeCbm: inq.volumeCbm,
+        pieces: inq.pieces,
+        incoterm: inq.incoterm,
+        targetDate: inq.targetDate,
+        budgetMax: inq.budgetMax,
+        currency: inq.currency,
+        notes: inq.notes,
+        status: inq.status,
+        awardedQuoteId: inq.awardedQuoteId,
+        createdAt: inq.createdAt.toISOString(),
+        canManage,
+        quotes,
+      };
+    });
+
+    const vendors: PublicVendor[] = rawVendors.map((v) => ({
+      id: v.id,
+      organizationId: v.organizationId,
+      companyName: v.companyName,
+      providerType: v.providerType,
+      country: v.country,
+      countryCode: v.countryCode,
+      city: v.city,
+      serviceModes: parseStringArray(v.serviceModes),
+      regionsServed: parseStringArray(v.regionsServed),
+      website: v.website,
+      description: v.description,
+      verified: v.verified,
+      rating: v.rating,
+      completedShipments: v.completedShipments,
+      quoteCount: v._count.quotes,
+    }));
+
+    let currentVendor: PublicVendor | null = null;
+    if (opts?.sessionOrgId) {
+      currentVendor =
+        vendors.find((v) => v.organizationId === opts.sessionOrgId) ?? null;
+    }
+    if (!currentVendor && opts?.vendorCookieId) {
+      currentVendor =
+        vendors.find((v) => v.id === opts.vendorCookieId) ?? null;
+    }
+
+    const countrySet = new Set<string>();
+    for (const v of vendors) {
+      if (v.country) countrySet.add(v.country.toLowerCase());
+    }
+    for (const inq of inquiries) {
+      if (inq.originCountry) countrySet.add(inq.originCountry.toLowerCase());
+      if (inq.destinationCountry) countrySet.add(inq.destinationCountry.toLowerCase());
+    }
+
+    const totalQuotes = inquiries.reduce((sum, i) => sum + i.quotes.length, 0);
+    const openInquiries = inquiries.filter(
+      (i) => i.status === "OPEN" || i.status === "QUOTED"
+    ).length;
+
+    return {
+      stats: {
+        openInquiries,
+        totalInquiries: inquiries.length,
+        totalVendors: vendors.length,
+        countriesCovered: countrySet.size,
+        totalQuotes,
+      },
+      inquiries,
+      vendors,
+      currentVendor,
+    };
+  } catch (err) {
+    console.error("Marketplace snapshot fallback:", err);
+    return {
+      stats: {
+        openInquiries: 0,
+        totalInquiries: 0,
+        totalVendors: 0,
+        countriesCovered: 0,
+        totalQuotes: 0,
+      },
+      inquiries: [],
+      vendors: [],
+      currentVendor: null,
+    };
+  }
+}

@@ -1,0 +1,166 @@
+import { NextRequest, NextResponse } from "next/server";
+import { cookies } from "next/headers";
+import { z } from "zod";
+import { prisma } from "@/lib/prisma";
+import { getSession } from "@/lib/auth/session";
+import { getClientIp, rateLimit, rateLimitResponse } from "@/lib/rateLimit";
+import {
+  ensureMarketplaceReady,
+  getMarketplaceSnapshot,
+  parseOwnedRfqCookie,
+  RFQ_COOKIE_NAME,
+  VENDOR_COOKIE_NAME,
+} from "@/lib/marketplace/store";
+
+const registerVendorSchema = z.object({
+  companyName: z.string().trim().min(2, "Company name is required.").max(100),
+  providerType: z.enum([
+    "COURIER",
+    "FREIGHT_FORWARDER",
+    "CARGO_AGENT",
+    "SHIPPING_LINE",
+    "LOGISTICS_3PL",
+  ]),
+  country: z.string().trim().min(2, "Country is required.").max(60),
+  countryCode: z.string().trim().max(4).optional().default(""),
+  city: z.string().trim().min(2, "City is required.").max(60),
+  serviceModes: z
+    .array(
+      z.enum([
+        "COURIER_PARCEL",
+        "AIR_FREIGHT",
+        "SEA_FCL",
+        "SEA_LCL",
+        "ROAD_FREIGHT",
+      ])
+    )
+    .min(1, "Select at least one shipping service mode."),
+  regionsServed: z
+    .array(z.string().trim().min(2).max(50))
+    .min(1, "Select at least one operating region."),
+  contactEmail: z.string().trim().email("Valid business email is required.").max(120),
+  contactPhone: z.string().trim().max(40).optional().default(""),
+  website: z.string().trim().max(160).optional().default(""),
+  description: z
+    .string()
+    .trim()
+    .min(15, "Provide a brief summary of your logistics capabilities (15+ chars).")
+    .max(800),
+});
+
+export async function POST(req: NextRequest) {
+  try {
+    const ip = getClientIp(req);
+    const limit = rateLimit(`mkt-vendor:${ip}`, 5, 60 * 60 * 1000);
+    if (!limit.allowed) return rateLimitResponse(limit);
+
+    await ensureMarketplaceReady();
+
+    const body = await req.json();
+    const parsed = registerVendorSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message || "Invalid provider profile." },
+        { status: 400 }
+      );
+    }
+
+    const [session, cookieStore] = await Promise.all([
+      getSession(req).catch(() => null),
+      cookies(),
+    ]);
+
+    const input = parsed.data;
+    const normalizedWebsite = input.website
+      ? /^https?:\/\//i.test(input.website)
+        ? input.website
+        : `https://${input.website}`
+      : null;
+
+    let vendor = null;
+    if (session?.organizationId) {
+      vendor = await prisma.marketplaceVendor.findFirst({
+        where: { organizationId: session.organizationId },
+      });
+    }
+    if (!vendor) {
+      vendor = await prisma.marketplaceVendor.findFirst({
+        where: { contactEmail: input.contactEmail },
+      });
+    }
+
+    if (vendor) {
+      vendor = await prisma.marketplaceVendor.update({
+        where: { id: vendor.id },
+        data: {
+          companyName: input.companyName,
+          providerType: input.providerType,
+          country: input.country,
+          countryCode: input.countryCode.toUpperCase(),
+          city: input.city,
+          serviceModes: input.serviceModes,
+          regionsServed: input.regionsServed,
+          contactEmail: input.contactEmail,
+          contactPhone: input.contactPhone || null,
+          website: normalizedWebsite,
+          description: input.description,
+          verified: vendor.verified || Boolean(session?.organizationId),
+        },
+      });
+    } else {
+      vendor = await prisma.marketplaceVendor.create({
+        data: {
+          organizationId: session?.organizationId ?? null,
+          userId: session?.userId ?? null,
+          companyName: input.companyName,
+          providerType: input.providerType,
+          country: input.country,
+          countryCode: input.countryCode.toUpperCase(),
+          city: input.city,
+          serviceModes: input.serviceModes,
+          regionsServed: input.regionsServed,
+          contactEmail: input.contactEmail,
+          contactPhone: input.contactPhone || null,
+          website: normalizedWebsite,
+          description: input.description,
+          verified: Boolean(session?.organizationId),
+          rating: 4.8,
+          completedShipments: 0,
+        },
+      });
+    }
+
+    const ownedTokens = parseOwnedRfqCookie(
+      cookieStore.get(RFQ_COOKIE_NAME)?.value
+    );
+
+    const snapshot = await getMarketplaceSnapshot({
+      ownedTokens,
+      sessionUserId: session?.userId ?? null,
+      sessionOrgId: session?.organizationId ?? null,
+      vendorCookieId: vendor.id,
+    });
+
+    const res = NextResponse.json({
+      success: true,
+      vendorId: vendor.id,
+      snapshot,
+    });
+
+    res.cookies.set(VENDOR_COOKIE_NAME, String(vendor.id), {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: 60 * 60 * 24 * 30,
+    });
+
+    return res;
+  } catch (error) {
+    console.error("POST /api/marketplace/vendors error:", error);
+    return NextResponse.json(
+      { error: "Unable to register logistics provider right now." },
+      { status: 500 }
+    );
+  }
+}

@@ -1,0 +1,170 @@
+import { NextRequest, NextResponse } from "next/server";
+import { cookies } from "next/headers";
+import { z } from "zod";
+import { prisma } from "@/lib/prisma";
+import { getSession } from "@/lib/auth/session";
+import { getClientIp, rateLimit, rateLimitResponse } from "@/lib/rateLimit";
+import {
+  ensureMarketplaceReady,
+  getMarketplaceSnapshot,
+  parseOwnedRfqCookie,
+  RFQ_COOKIE_NAME,
+  VENDOR_COOKIE_NAME,
+} from "@/lib/marketplace/store";
+
+const createQuoteSchema = z
+  .object({
+    inquiryId: z.coerce.number().int().positive(),
+    price: z.coerce.number().positive("Quote price must be greater than 0.").max(10000000),
+    currency: z.enum(["USD", "PKR", "EUR", "GBP", "AED"]).default("USD"),
+    transitDaysMin: z.coerce.number().int().min(1).max(180),
+    transitDaysMax: z.coerce.number().int().min(1).max(180),
+    validUntil: z.string().trim().max(30).optional().default(""),
+    serviceIncluded: z
+      .string()
+      .trim()
+      .min(3, "Describe service scope (e.g. Door-to-Door DDP).")
+      .max(120),
+    customsIncluded: z.boolean().default(false),
+    insuranceIncluded: z.boolean().default(false),
+    notes: z
+      .string()
+      .trim()
+      .min(8, "Please include routing or handling notes (at least 8 characters).")
+      .max(800),
+  })
+  .refine((d) => d.transitDaysMax >= d.transitDaysMin, {
+    message: "Max transit days must be greater than or equal to min transit days.",
+    path: ["transitDaysMax"],
+  });
+
+export async function POST(req: NextRequest) {
+  try {
+    const ip = getClientIp(req);
+    const limit = rateLimit(`mkt-quote:${ip}`, 20, 60 * 60 * 1000);
+    if (!limit.allowed) return rateLimitResponse(limit);
+
+    await ensureMarketplaceReady();
+
+    const body = await req.json();
+    const parsed = createQuoteSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message || "Invalid quotation data." },
+        { status: 400 }
+      );
+    }
+
+    const [session, cookieStore] = await Promise.all([
+      getSession(req).catch(() => null),
+      cookies(),
+    ]);
+
+    const vendorCookieRaw = cookieStore.get(VENDOR_COOKIE_NAME)?.value;
+    const vendorCookieId =
+      vendorCookieRaw && !Number.isNaN(Number(vendorCookieRaw))
+        ? Number(vendorCookieRaw)
+        : null;
+
+    let vendor = null;
+    if (session?.organizationId) {
+      vendor = await prisma.marketplaceVendor.findFirst({
+        where: { organizationId: session.organizationId, isActive: true },
+      });
+    }
+    if (!vendor && vendorCookieId) {
+      vendor = await prisma.marketplaceVendor.findFirst({
+        where: { id: vendorCookieId, isActive: true },
+      });
+    }
+
+    if (!vendor) {
+      return NextResponse.json(
+        {
+          error:
+            "Please register your company as a logistics provider in the Marketplace before submitting a quote.",
+        },
+        { status: 403 }
+      );
+    }
+
+    const input = parsed.data;
+    const inquiry = await prisma.marketplaceInquiry.findUnique({
+      where: { id: input.inquiryId },
+    });
+
+    if (!inquiry) {
+      return NextResponse.json({ error: "Shipping inquiry not found." }, { status: 404 });
+    }
+    if (inquiry.status === "AWARDED" || inquiry.status === "CLOSED") {
+      return NextResponse.json(
+        { error: "This inquiry is already awarded or closed to new quotations." },
+        { status: 409 }
+      );
+    }
+
+    await prisma.$transaction([
+      prisma.marketplaceQuote.upsert({
+        where: {
+          inquiryId_vendorId: {
+            inquiryId: inquiry.id,
+            vendorId: vendor.id,
+          },
+        },
+        update: {
+          price: input.price,
+          currency: input.currency,
+          transitDaysMin: input.transitDaysMin,
+          transitDaysMax: input.transitDaysMax,
+          validUntil: input.validUntil || null,
+          serviceIncluded: input.serviceIncluded,
+          customsIncluded: input.customsIncluded,
+          insuranceIncluded: input.insuranceIncluded,
+          notes: input.notes,
+          status: "SUBMITTED",
+        },
+        create: {
+          inquiryId: inquiry.id,
+          vendorId: vendor.id,
+          price: input.price,
+          currency: input.currency,
+          transitDaysMin: input.transitDaysMin,
+          transitDaysMax: input.transitDaysMax,
+          validUntil: input.validUntil || null,
+          serviceIncluded: input.serviceIncluded,
+          customsIncluded: input.customsIncluded,
+          insuranceIncluded: input.insuranceIncluded,
+          notes: input.notes,
+          status: "SUBMITTED",
+        },
+      }),
+      ...(inquiry.status === "OPEN"
+        ? [
+            prisma.marketplaceInquiry.update({
+              where: { id: inquiry.id },
+              data: { status: "QUOTED" },
+            }),
+          ]
+        : []),
+    ]);
+
+    const ownedTokens = parseOwnedRfqCookie(
+      cookieStore.get(RFQ_COOKIE_NAME)?.value
+    );
+
+    const snapshot = await getMarketplaceSnapshot({
+      ownedTokens,
+      sessionUserId: session?.userId ?? null,
+      sessionOrgId: session?.organizationId ?? null,
+      vendorCookieId: vendor.id,
+    });
+
+    return NextResponse.json({ success: true, snapshot });
+  } catch (error) {
+    console.error("POST /api/marketplace/quotes error:", error);
+    return NextResponse.json(
+      { error: "Unable to submit quotation right now." },
+      { status: 500 }
+    );
+  }
+}
