@@ -190,22 +190,20 @@ export function PricingSectionClient({
 
   return (
     <div>
-      {/* Header + Connected Segmented Billing Control */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-5">
-        <div className="max-w-3xl">
-          <h2 className="font-display font-bold text-[#0B1F3A] text-[clamp(1.75rem,2.75vw,2.5rem)] leading-[1.08] tracking-[-0.03em]">
-            Plans built to scale with your shipment volume.
-          </h2>
-          <p className="mt-1.5 text-sm sm:text-base text-[#475569] leading-[1.5] max-w-[60ch]">
-            Start with a {trialDays}-day free trial and upgrade as your branches,
-            staff seats, and monthly consignments grow.
-          </p>
-        </div>
+      {/* Centered Header + Segmented Billing Control */}
+      <div className="flex flex-col items-center text-center mb-5">
+        <h2 className="font-display font-bold text-[#0B1F3A] text-[clamp(1.375rem,2.6vw,2.375rem)] leading-[1.1] tracking-[-0.03em] md:whitespace-nowrap">
+          Plans built to scale with your shipment volume.
+        </h2>
+        <p className="mt-1.5 text-sm sm:text-base text-[#475569] leading-[1.5] max-w-4xl">
+          Start with a {trialDays}-day free trial and upgrade as your branches,
+          staff seats, and monthly consignments grow.
+        </p>
 
         <div
           role="radiogroup"
           aria-label="Billing interval"
-          className="inline-flex self-start lg:self-end shrink-0 items-center gap-1 rounded-full border border-blue-200/80 bg-[#F0F6FF] p-1 shadow-xs"
+          className="mt-3.5 inline-flex items-center gap-1 rounded-full border border-blue-200/80 bg-[#F0F6FF] p-1 shadow-xs"
         >
           <button
             type="button"
