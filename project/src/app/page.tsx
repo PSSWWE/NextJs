@@ -442,9 +442,10 @@ export default async function HomePage() {
                 Command every parcel, branch, and ledger.
               </h2>
 
-              <p className="text-base sm:text-lg text-[#475569] leading-[1.65] max-w-[52ch]">
-                Booking, carrier rate zones, public tracking, and double-entry
-                accounting unified in one cloud workspace for courier teams.
+              <p className="text-base sm:text-lg text-[#475569] leading-[1.65] max-w-[54ch]">
+                Shipment booking, rate cards, country zones, live public
+                tracking, and double-entry accounting—built for major global
+                carriers and courier teams in one cloud workspace.
               </p>
             </div>
 
