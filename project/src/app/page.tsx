@@ -502,12 +502,12 @@ export default async function HomePage() {
       {/* ──────────────── CAPABILITIES BAND A (SOFT BLUE SPLIT) ──────────────── */}
       <section
         id="features"
-        className="bg-gradient-to-b from-[#EAF2FF] to-[#E1ECFF] text-[#0B1F3A] py-20 sm:py-24 border-y border-blue-200/70 scroll-mt-24"
+        className="bg-gradient-to-b from-[#EAF2FF] via-[#E5EFFF] to-[#EFF6FF] text-[#0B1F3A] py-16 sm:py-20 border-y border-blue-200/70 scroll-mt-24"
       >
-        <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12">
+        <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12 space-y-16">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
             <div className="lg:col-span-6">
-              <div className="relative aspect-[3/2] w-full overflow-hidden rounded-2xl border border-blue-200/80 bg-white shadow-md shadow-blue-950/5">
+              <div className="relative aspect-[3/2] w-full overflow-hidden rounded-2xl border border-blue-200/80 bg-white shadow-[0_16px_40px_-14px_rgba(11,31,58,0.14)]">
                 <Image
                   src="/landing/hub-operations.jpg"
                   alt="Modern international parcel sorting terminal and brushed aluminum cargo containers"
@@ -518,18 +518,30 @@ export default async function HomePage() {
               </div>
             </div>
 
-            <div className="lg:col-span-6 space-y-8">
-              <h2 className="font-display font-bold text-[#0B1F3A] text-[clamp(2rem,3.6vw,3.125rem)] leading-[1.06] tracking-[-0.03em]">
-                Built for daily dispatch speed and multi-branch scale.
-              </h2>
+            <div className="lg:col-span-6 space-y-6">
+              <div className="space-y-3">
+                <span className="inline-block text-xs font-bold uppercase tracking-[0.14em] text-[#0057FF]">
+                  Operational Capabilities
+                </span>
+                <h2 className="font-display font-bold text-[#0B1F3A] text-[clamp(2rem,3.6vw,3.125rem)] leading-[1.06] tracking-[-0.03em]">
+                  Built for daily dispatch speed and multi-branch scale.
+                </h2>
+              </div>
 
-              <div className="border-t border-blue-200/80 divide-y divide-blue-200/80">
+              <div className="space-y-3.5">
                 {OPERATIONAL_CAPABILITIES.map((item) => (
-                  <div key={item.title} className="py-5">
-                    <h3 className="text-base font-semibold text-[#0B1F3A]">
-                      {item.title}
+                  <div
+                    key={item.title}
+                    className="rounded-xl border border-blue-200/75 bg-white/85 backdrop-blur-xs px-5 py-4 shadow-xs transition-colors duration-200 hover:bg-white hover:border-blue-300"
+                  >
+                    <h3 className="text-base font-bold text-[#0B1F3A] flex items-center gap-2.5">
+                      <span
+                        className="h-2 w-2 rounded-full bg-[#0057FF] shrink-0"
+                        aria-hidden="true"
+                      />
+                      <span>{item.title}</span>
                     </h3>
-                    <p className="mt-1.5 text-base text-[#475569] leading-[1.6] max-w-[60ch]">
+                    <p className="mt-1.5 pl-4.5 text-sm sm:text-base text-[#475569] leading-[1.6]">
                       {item.description}
                     </p>
                   </div>
@@ -537,25 +549,85 @@ export default async function HomePage() {
               </div>
             </div>
           </div>
+
+          {/* ── Detailed Core Platform Pillars (6 Cards) ── */}
+          <div className="pt-4 border-t border-blue-200/70">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+              <div className="space-y-2 max-w-2xl">
+                <span className="inline-block text-xs font-bold uppercase tracking-[0.14em] text-[#0057FF]">
+                  Core Platform Advantages
+                </span>
+                <h3 className="font-display font-bold text-[#0B1F3A] text-[clamp(1.5rem,2.6vw,2.25rem)] leading-[1.1] tracking-[-0.025em]">
+                  Enterprise-grade reliability across every dispatch desk.
+                </h3>
+              </div>
+              <p className="text-sm sm:text-base text-[#475569] max-w-[44ch]">
+                Engineered for courier networks that demand security, live visibility, and automation without complexity.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 xl:gap-6">
+              {DISPATCH_PILLARS.map((pillar) => {
+                const Icon = pillar.icon;
+                return (
+                  <div
+                    key={pillar.title}
+                    className="group relative overflow-hidden rounded-2xl border border-blue-200/80 bg-white p-6 xl:p-7 shadow-[0_8px_28px_-12px_rgba(11,31,58,0.08)] transition-all duration-300 hover:-translate-y-1 hover:border-[#0057FF]/45 hover:shadow-[0_20px_42px_-14px_rgba(0,87,255,0.16)]"
+                  >
+                    <div
+                      className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#0057FF] to-[#3B82F6] opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                      aria-hidden="true"
+                    />
+                    <div className="flex items-start justify-between gap-4 mb-4">
+                      <div className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-blue-200/80 bg-gradient-to-br from-[#EFF6FF] to-[#DBEAFE] text-[#0057FF] shadow-xs transition-all duration-300 group-hover:border-[#0057FF] group-hover:from-[#0057FF] group-hover:to-[#0046D5] group-hover:text-white">
+                        <Icon className="h-5 w-5 stroke-[1.9]" />
+                      </div>
+                      <span className="rounded-full bg-[#F0F6FF] border border-blue-200/70 px-3 py-1 text-[11px] font-semibold text-[#0057FF]">
+                        {pillar.subtitle}
+                      </span>
+                    </div>
+                    <h4 className="text-sm font-bold uppercase tracking-[0.08em] text-[#0B1F3A]">
+                      {pillar.title}
+                    </h4>
+                    <p className="mt-2 text-sm text-[#475569] leading-[1.65]">
+                      {pillar.description}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
         </div>
       </section>
 
       {/* ──────────────── CAPABILITIES BAND B (LIGHT SPLIT) ──────────────── */}
-      <section className="bg-white text-[#0B1F3A] py-20 sm:py-24 border-b border-blue-100">
+      <section className="bg-white text-[#0B1F3A] py-16 sm:py-20 border-b border-blue-100">
         <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
-            <div className="lg:col-span-6 space-y-8 order-2 lg:order-1">
-              <h2 className="font-display font-bold text-[#0B1F3A] text-[clamp(2rem,3.6vw,3.125rem)] leading-[1.06] tracking-[-0.03em]">
-                Financial clarity from waybill to balance sheet.
-              </h2>
+            <div className="lg:col-span-6 space-y-6 order-2 lg:order-1">
+              <div className="space-y-3">
+                <span className="inline-block text-xs font-bold uppercase tracking-[0.14em] text-[#0057FF]">
+                  Financial Governance
+                </span>
+                <h2 className="font-display font-bold text-[#0B1F3A] text-[clamp(2rem,3.6vw,3.125rem)] leading-[1.06] tracking-[-0.03em]">
+                  Financial clarity from waybill to balance sheet.
+                </h2>
+              </div>
 
-              <div className="border-t border-blue-100 divide-y divide-blue-100">
+              <div className="space-y-3.5">
                 {FINANCIAL_CAPABILITIES.map((item) => (
-                  <div key={item.title} className="py-5">
-                    <h3 className="text-base font-semibold text-[#0B1F3A]">
-                      {item.title}
+                  <div
+                    key={item.title}
+                    className="rounded-xl border border-blue-100 bg-[#F5F9FF]/75 px-5 py-4 transition-colors duration-200 hover:bg-[#F5F9FF] hover:border-blue-200"
+                  >
+                    <h3 className="text-base font-bold text-[#0B1F3A] flex items-center gap-2.5">
+                      <span
+                        className="h-2 w-2 rounded-full bg-[#0057FF] shrink-0"
+                        aria-hidden="true"
+                      />
+                      <span>{item.title}</span>
                     </h3>
-                    <p className="mt-1.5 text-base text-[#475569] leading-[1.6] max-w-[60ch]">
+                    <p className="mt-1.5 pl-4.5 text-sm sm:text-base text-[#475569] leading-[1.6]">
                       {item.description}
                     </p>
                   </div>
@@ -564,7 +636,7 @@ export default async function HomePage() {
             </div>
 
             <div className="lg:col-span-6 order-1 lg:order-2">
-              <div className="relative aspect-[3/2] w-full overflow-hidden rounded-2xl border border-blue-200/80 bg-[#F5F9FF] shadow-md shadow-blue-950/5">
+              <div className="relative aspect-[3/2] w-full overflow-hidden rounded-2xl border border-blue-200/80 bg-[#F5F9FF] shadow-[0_16px_40px_-14px_rgba(11,31,58,0.12)]">
                 <Image
                   src="/landing/freight-ledger.jpg"
                   alt="Architectural shipping waybill manifests and barcode scanner on light stone"
