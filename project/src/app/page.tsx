@@ -26,6 +26,8 @@ import {
   type PublicPlan,
 } from "@/components/landing/LandingInteractive";
 import OperationsWorkbench from "@/components/landing/OperationsWorkbench";
+import { ReviewsSection } from "@/components/landing/ReviewsSection";
+import { getLandingReviews } from "@/lib/reviews";
 
 export const dynamic = "force-dynamic";
 
@@ -351,8 +353,8 @@ async function getLandingPlans(): Promise<{
 }
 
 export default async function HomePage() {
-  const { plans, trialDays, trialDescription, trialFeatures } =
-    await getLandingPlans();
+  const [{ plans, trialDays, trialDescription, trialFeatures }, { reviews, summary }] =
+    await Promise.all([getLandingPlans(), getLandingReviews()]);
 
   const softwareOffers = [
     {
@@ -662,6 +664,16 @@ export default async function HomePage() {
             trialDescription={trialDescription}
             trialFeatures={trialFeatures}
           />
+        </div>
+      </section>
+
+      {/* ──────────────────────── REVIEWS & RATINGS ──────────────────────── */}
+      <section
+        id="reviews"
+        className="bg-gradient-to-b from-[#EAF2FF]/80 via-[#EFF6FF] to-[#E8F1FF] text-[#0B1F3A] py-16 sm:py-20 border-b border-blue-200/70 scroll-mt-20"
+      >
+        <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12">
+          <ReviewsSection initialReviews={reviews} initialSummary={summary} />
         </div>
       </section>
 
