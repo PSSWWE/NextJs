@@ -579,14 +579,20 @@ export default async function HomePage() {
       {/* ──────────────── INTERACTIVE OPERATIONS WORKBENCH ──────────────── */}
       <section
         id="workflow"
-        className="bg-[#F5F9FF] text-[#0B1F3A] py-20 sm:py-24 border-b border-blue-100 scroll-mt-24"
+        className="bg-[#F5F9FF] text-[#0B1F3A] py-10 sm:py-12 lg:min-h-[calc(100dvh-5rem)] lg:flex lg:flex-col lg:justify-center lg:py-6 border-b border-blue-100 scroll-mt-20"
       >
-        <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
-            <h2 className="font-display font-bold text-[#0B1F3A] text-[clamp(2rem,3.6vw,3.125rem)] leading-[1.06] tracking-[-0.03em] max-w-2xl">
-              Quote, route, and reconcile in one workspace.
-            </h2>
-            <p className="text-base text-[#475569] max-w-[46ch] leading-[1.6]">
+        <div className="mx-auto w-full max-w-screen-2xl px-5 sm:px-8 lg:px-12">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-5">
+            <div>
+              <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-[#0057FF] mb-1.5">
+                <span className="h-[2px] w-5 bg-[#0057FF]" aria-hidden="true" />
+                Live Operations Workflow
+              </span>
+              <h2 className="font-display font-bold text-[#0B1F3A] text-[clamp(1.65rem,2.7vw,2.45rem)] leading-[1.08] tracking-[-0.03em]">
+                Quote, route, and reconcile in one workspace.
+              </h2>
+            </div>
+            <p className="text-sm sm:text-base text-[#475569] max-w-[46ch] leading-[1.5]">
               Inspect how courier teams calculate carrier rates, share tracking
               links, and automate ledger postings across branches.
             </p>
