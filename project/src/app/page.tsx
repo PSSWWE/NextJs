@@ -647,9 +647,9 @@ export default async function HomePage() {
       {/* ───────────────────────── PRICING ───────────────────────── */}
       <section
         id="pricing"
-        className="bg-white text-[#0B1F3A] py-14 sm:py-16 border-b border-blue-100 scroll-mt-24"
+        className="bg-white text-[#0B1F3A] py-10 sm:py-12 lg:min-h-[calc(100dvh-5rem)] lg:flex lg:flex-col lg:justify-center lg:py-8 border-b border-blue-100 scroll-mt-20"
       >
-        <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12">
+        <div className="mx-auto w-full max-w-screen-2xl px-5 sm:px-8 lg:px-12">
           <PricingSectionClient
             plans={plans}
             trialDays={trialDays}

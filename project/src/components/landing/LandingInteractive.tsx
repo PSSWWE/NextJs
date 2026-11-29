@@ -191,12 +191,12 @@ export function PricingSectionClient({
   return (
     <div>
       {/* Header + Connected Segmented Billing Control */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 mb-7">
-        <div className="max-w-2xl">
-          <h2 className="font-display font-bold text-[#0B1F3A] text-[clamp(2rem,3.6vw,3.125rem)] leading-[1.06] tracking-[-0.03em]">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-5">
+        <div className="max-w-3xl">
+          <h2 className="font-display font-bold text-[#0B1F3A] text-[clamp(1.75rem,2.75vw,2.5rem)] leading-[1.08] tracking-[-0.03em]">
             Plans built to scale with your shipment volume.
           </h2>
-          <p className="mt-2.5 text-base text-[#475569] leading-[1.6] max-w-[56ch]">
+          <p className="mt-1.5 text-sm sm:text-base text-[#475569] leading-[1.5] max-w-[60ch]">
             Start with a {trialDays}-day free trial and upgrade as your branches,
             staff seats, and monthly consignments grow.
           </p>
@@ -212,7 +212,7 @@ export function PricingSectionClient({
             role="radio"
             aria-checked={!annual}
             onClick={() => setAnnual(false)}
-            className={`px-5 py-2 text-sm font-semibold rounded-full transition-all duration-200 cursor-pointer ${
+            className={`px-4 py-1.5 text-sm font-semibold rounded-full transition-all duration-200 cursor-pointer ${
               !annual
                 ? "bg-[#0057FF] text-white shadow-sm"
                 : "text-[#475569] hover:text-[#0B1F3A]"
@@ -225,7 +225,7 @@ export function PricingSectionClient({
             role="radio"
             aria-checked={annual}
             onClick={() => setAnnual(true)}
-            className={`inline-flex items-center gap-2 px-5 py-2 text-sm font-semibold rounded-full transition-all duration-200 cursor-pointer ${
+            className={`inline-flex items-center gap-2 px-4 py-1.5 text-sm font-semibold rounded-full transition-all duration-200 cursor-pointer ${
               annual
                 ? "bg-[#0057FF] text-white shadow-sm"
                 : "text-[#475569] hover:text-[#0B1F3A]"
@@ -252,7 +252,7 @@ export function PricingSectionClient({
         className={`grid grid-cols-1 md:grid-cols-2 ${desktopGridColsClass} gap-3 xl:gap-3.5 items-stretch`}
       >
         {/* Free Trial Tier */}
-        <div className="relative flex flex-col justify-between rounded-2xl border border-dashed border-blue-300/80 bg-[#F5F9FF] p-5 xl:p-6 transition-all duration-300 hover:-translate-y-1 hover:border-blue-400 hover:bg-white hover:shadow-[0_16px_36px_-14px_rgba(0,87,255,0.12)]">
+        <div className="relative flex flex-col justify-between rounded-2xl border border-dashed border-blue-300/80 bg-[#F5F9FF] p-4 xl:p-5 transition-all duration-300 hover:-translate-y-1 hover:border-blue-400 hover:bg-white hover:shadow-[0_16px_36px_-14px_rgba(0,87,255,0.12)]">
           <div>
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-base font-bold tracking-tight text-[#0B1F3A]">
@@ -262,24 +262,24 @@ export function PricingSectionClient({
                 Trial
               </span>
             </div>
-            <p className="mt-2 text-sm leading-relaxed text-[#475569] min-h-[3.5rem]">
+            <p className="mt-1.5 text-xs sm:text-[13px] leading-snug text-[#475569] min-h-[2.6rem]">
               {resolvedTrialDesc}
             </p>
-            <div className="mt-5 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
-              <span className="font-display text-[1.55rem] xl:text-[1.85rem] 2xl:text-[2.1rem] leading-[1.05] tracking-[-0.03em] font-bold text-[#0B1F3A] tabular-nums whitespace-nowrap">
+            <div className="mt-3 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+              <span className="font-display text-[1.45rem] xl:text-[1.7rem] 2xl:text-[1.95rem] leading-[1.05] tracking-[-0.03em] font-bold text-[#0B1F3A] tabular-nums whitespace-nowrap">
                 {formatMoney(0, plans[0]?.currency || "PKR")}
               </span>
               <span className="text-xs font-medium text-[#475569]">
                 / {trialDays} days
               </span>
             </div>
-            <p className="mt-1.5 min-h-[1.25rem] text-xs font-medium text-[#475569]/85">
+            <p className="mt-1 min-h-[1rem] text-[11px] font-medium text-[#475569]/85">
               No card required
             </p>
-            <div className="my-5 border-t border-blue-200/70" />
-            <ul className="space-y-2.5 text-sm text-[#0B1F3A]/90">
+            <div className="my-3.5 border-t border-blue-200/70" />
+            <ul className="space-y-1.5 text-[13px] text-[#0B1F3A]/90">
               {resolvedTrialFeatures.map((feature) => (
-                <li key={feature} className="flex items-start gap-2.5">
+                <li key={feature} className="flex items-start gap-2">
                   <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-blue-100 text-[#0057FF]">
                     <Check className="h-2.5 w-2.5 stroke-[2.75]" />
                   </span>
@@ -288,10 +288,10 @@ export function PricingSectionClient({
               ))}
             </ul>
           </div>
-          <div className="mt-7">
+          <div className="mt-4">
             <Link
               href="/auth/signup"
-              className="group inline-flex w-full items-center justify-center gap-2 rounded-xl border border-blue-200 bg-white hover:bg-[#0057FF] hover:border-[#0057FF] py-2.5 px-4 text-sm font-semibold text-[#0B1F3A] hover:text-white transition-all duration-200 shadow-xs"
+              className="group inline-flex w-full items-center justify-center gap-2 rounded-xl border border-blue-200 bg-white hover:bg-[#0057FF] hover:border-[#0057FF] py-2 px-3.5 text-sm font-semibold text-[#0B1F3A] hover:text-white transition-all duration-200 shadow-xs"
             >
               <span>Start free trial</span>
               <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
@@ -311,7 +311,7 @@ export function PricingSectionClient({
           return (
             <div
               key={plan.code}
-              className={`relative flex flex-col justify-between rounded-2xl p-5 xl:p-6 transition-all duration-300 ${
+              className={`relative flex flex-col justify-between rounded-2xl p-4 xl:p-5 transition-all duration-300 ${
                 isPopular
                   ? "overflow-hidden border-2 border-[#0057FF] bg-gradient-to-b from-[#EFF6FF] via-white to-[#E6F0FF] text-[#0B1F3A] shadow-[0_22px_48px_-14px_rgba(0,87,255,0.22)] ring-1 ring-[#0057FF]/15 hover:-translate-y-1.5"
                   : "border border-blue-200/70 bg-white text-[#0B1F3A] shadow-[0_2px_14px_-4px_rgba(11,31,58,0.06)] hover:-translate-y-1 hover:border-blue-400/70 hover:shadow-[0_18px_38px_-14px_rgba(0,87,255,0.14)]"
@@ -336,20 +336,20 @@ export function PricingSectionClient({
                     </span>
                   )}
                 </div>
-                <p className="mt-2 text-sm leading-relaxed min-h-[3.5rem] text-[#475569]">
+                <p className="mt-1.5 text-xs sm:text-[13px] leading-snug min-h-[2.6rem] text-[#475569]">
                   {plan.description}
                 </p>
-                <div className="mt-5 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
-                  <span className="font-display text-[1.55rem] xl:text-[1.85rem] 2xl:text-[2.1rem] leading-[1.05] tracking-[-0.03em] font-bold tabular-nums whitespace-nowrap text-[#0B1F3A]">
+                <div className="mt-3 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+                  <span className="font-display text-[1.45rem] xl:text-[1.7rem] 2xl:text-[1.95rem] leading-[1.05] tracking-[-0.03em] font-bold tabular-nums whitespace-nowrap text-[#0B1F3A]">
                     {formatMoney(displayPrice, plan.currency)}
                   </span>
                   <span className="text-xs font-medium text-[#475569]">
                     / month
                   </span>
                 </div>
-                <div className="mt-1.5 min-h-[1.25rem]">
+                <div className="mt-1 min-h-[1rem]">
                   {annual ? (
-                    <p className="text-xs font-medium tabular-nums flex items-center gap-1.5 text-[#475569]">
+                    <p className="text-[11px] font-medium tabular-nums flex items-center gap-1.5 text-[#475569]">
                       <span className="line-through opacity-60">
                         {formatMoney(plan.priceMonthly, plan.currency)}
                       </span>
@@ -358,20 +358,20 @@ export function PricingSectionClient({
                       </span>
                     </p>
                   ) : (
-                    <p className="text-xs font-medium text-[#475569]/85">
+                    <p className="text-[11px] font-medium text-[#475569]/85">
                       Billed monthly
                     </p>
                   )}
                 </div>
 
                 <div
-                  className={`my-5 border-t ${
+                  className={`my-3.5 border-t ${
                     isPopular ? "border-blue-200" : "border-blue-100"
                   }`}
                 />
-                <ul className="space-y-2.5 text-sm text-[#0B1F3A]/90">
+                <ul className="space-y-1.5 text-[13px] text-[#0B1F3A]/90">
                   {plan.featuresList.map((feature, idx) => (
-                    <li key={idx} className="flex items-start gap-2.5">
+                    <li key={idx} className="flex items-start gap-2">
                       <span
                         className={`mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${
                           isPopular
@@ -387,10 +387,10 @@ export function PricingSectionClient({
                 </ul>
               </div>
 
-              <div className="relative mt-7">
+              <div className="relative mt-4">
                 <Link
                   href="/auth/signup"
-                  className={`group inline-flex w-full items-center justify-center gap-2 rounded-xl py-2.5 px-4 text-sm font-semibold transition-all duration-200 ${
+                  className={`group inline-flex w-full items-center justify-center gap-2 rounded-xl py-2 px-3.5 text-sm font-semibold transition-all duration-200 ${
                     isPopular
                       ? "bg-[#0057FF] hover:bg-[#0046D5] text-white shadow-md shadow-[#0057FF]/25"
                       : "bg-[#0B1F3A] hover:bg-[#0057FF] text-white"
