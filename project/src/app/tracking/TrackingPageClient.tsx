@@ -18,8 +18,6 @@ export default function TrackingPageClient() {
 
   return (
     <div className="min-h-screen w-full flex flex-col items-center justify-center px-4 py-16 relative bg-[#F4F5F9] dark:bg-zinc-950 transition-colors duration-500">
-      <h1 className="sr-only">Track Your Shipment</h1>
-
       <div className="absolute top-8 left-8 z-20 select-none hidden sm:block">
         {organization ? (
           <div className="flex items-center gap-3">

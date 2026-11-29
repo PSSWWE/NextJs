@@ -25,6 +25,10 @@ export const SITE_CONFIG = {
     "freight billing software",
     "multi-branch courier software",
     "courier accounting software",
+    "air and sea freight software",
+    "remote area surcharge lookup",
+    "volumetric weight calculator",
+    "courier waybill software",
     "Proxima Smart Solutions",
     "PSS courier software",
   ],
@@ -168,10 +172,33 @@ export const LANDING_FAQS: FaqItem[] = [
   },
 ];
 
+export function getLandingFaqs(trialDays = 14): FaqItem[] {
+  return [
+    ...LANDING_FAQS.slice(0, -1),
+    {
+      question: "Can we try Proxima Smart Solutions before choosing a paid plan?",
+      answer: `Yes. You can register a new courier workspace in minutes and start with a ${trialDays}-day free trial—no credit card required upfront—or test the platform directly from the Live Demo on the sign-in page.`,
+    },
+  ];
+}
+
 export type SoftwareOffer = {
   name: string;
   price: number;
   priceCurrency?: string;
+};
+
+export type SchemaRatingSummary = {
+  averageRating: number;
+  totalCount: number;
+};
+
+export type SchemaReviewItem = {
+  name: string;
+  country?: string;
+  rating: number;
+  comment: string;
+  createdAt?: string;
 };
 
 export function getOrganizationSchema(): Record<string, unknown> {
@@ -185,6 +212,14 @@ export function getOrganizationSchema(): Record<string, unknown> {
     logo: absoluteUrl("/SaaS-Logo.png"),
     email: SITE_CONFIG.email,
     telephone: SITE_CONFIG.phone,
+    areaServed: "Worldwide",
+    knowsAbout: [
+      "Courier Management Software",
+      "Air and Sea Cargo Logistics",
+      "Real-Time Shipment Tracking",
+      "Double-Entry Logistics Accounting",
+      "Carrier Rate Cards and Country Zones",
+    ],
     address: {
       "@type": "PostalAddress",
       streetAddress: SITE_CONFIG.address.streetAddress,
@@ -225,7 +260,9 @@ export function getWebSiteSchema(): Record<string, unknown> {
 }
 
 export function getSoftwareApplicationSchema(
-  offers?: SoftwareOffer[]
+  offers?: SoftwareOffer[],
+  ratingSummary?: SchemaRatingSummary,
+  reviews?: SchemaReviewItem[]
 ): Record<string, unknown> {
   const siteUrl = getSiteUrl();
   const formattedOffers =
@@ -241,7 +278,7 @@ export function getSoftwareApplicationSchema(
       : [
           {
             "@type": "Offer",
-            name: "14-Day Free Trial",
+            name: "Free Trial",
             price: 0,
             priceCurrency: "PKR",
             availability: "https://schema.org/InStock",
@@ -249,24 +286,57 @@ export function getSoftwareApplicationSchema(
           },
         ];
 
-  return {
+  const schema: Record<string, unknown> = {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
     name: SITE_CONFIG.fullBrand,
     applicationCategory: "BusinessApplication",
+    applicationSubCategory: "Courier, Cargo & Logistics ERP",
     operatingSystem: "Web",
     description: SITE_CONFIG.description,
     url: siteUrl,
+    screenshot: absoluteUrl("/landing/hero-courier-logistics.jpg"),
     featureList: [
       "Multi-branch courier and cargo workspace management",
       "Real-time public shipment tracking with brand logos",
       "Automated rate, zone, and volumetric weight calculation",
+      "Remote area surcharge lookup across global carriers",
       "Double-entry accounting, general ledger, and financial statements",
       "Customer invoicing, payment allocation, and PDF generation",
       "Role-based access control and team permissions",
     ],
     offers: formattedOffers,
   };
+
+  if (ratingSummary && ratingSummary.totalCount > 0) {
+    schema.aggregateRating = {
+      "@type": "AggregateRating",
+      ratingValue: ratingSummary.averageRating,
+      reviewCount: ratingSummary.totalCount,
+      bestRating: 5,
+      worstRating: 1,
+    };
+  }
+
+  if (reviews && reviews.length > 0) {
+    schema.review = reviews.slice(0, 5).map((r) => ({
+      "@type": "Review",
+      author: {
+        "@type": "Person",
+        name: r.name,
+      },
+      reviewRating: {
+        "@type": "Rating",
+        ratingValue: r.rating,
+        bestRating: 5,
+        worstRating: 1,
+      },
+      reviewBody: r.comment,
+      ...(r.createdAt ? { datePublished: r.createdAt.slice(0, 10) } : {}),
+    }));
+  }
+
+  return schema;
 }
 
 export function getFaqSchema(faqs: FaqItem[] = LANDING_FAQS): Record<string, unknown> {

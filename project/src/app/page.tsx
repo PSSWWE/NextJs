@@ -12,10 +12,10 @@ import {
 import { prisma } from "@/lib/prisma";
 import { JsonLd } from "@/components/seo/JsonLd";
 import {
-  LANDING_FAQS,
   SITE_CONFIG,
   buildPageMetadata,
   getFaqSchema,
+  getLandingFaqs,
   getSoftwareApplicationSchema,
 } from "@/lib/seo";
 import {
@@ -355,6 +355,7 @@ async function getLandingPlans(): Promise<{
 export default async function HomePage() {
   const [{ plans, trialDays, trialDescription, trialFeatures }, { reviews, summary }] =
     await Promise.all([getLandingPlans(), getLandingReviews()]);
+  const landingFaqs = getLandingFaqs(trialDays);
 
   const softwareOffers = [
     {
@@ -373,8 +374,8 @@ export default async function HomePage() {
     <div className="min-h-screen bg-[#F5F9FF] text-[#0B1F3A] overflow-x-clip">
       <JsonLd
         data={[
-          getSoftwareApplicationSchema(softwareOffers),
-          getFaqSchema(LANDING_FAQS),
+          getSoftwareApplicationSchema(softwareOffers, summary, reviews),
+          getFaqSchema(landingFaqs),
         ]}
       />
 
@@ -695,7 +696,7 @@ export default async function HomePage() {
             </div>
 
             <div className="lg:col-span-7">
-              <FaqAccordion faqs={LANDING_FAQS} />
+              <FaqAccordion faqs={landingFaqs} />
             </div>
           </div>
         </div>

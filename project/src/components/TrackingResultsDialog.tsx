@@ -352,12 +352,12 @@ export default function TrackingResultsDialog(props: {
               </Link>
             </div>
 
-            <h2 className="text-3xl sm:text-4xl lg:text-[2.65rem] font-extrabold tracking-tight mb-2.5">
+            <h1 className="text-3xl sm:text-4xl lg:text-[2.65rem] font-extrabold tracking-tight mb-2.5">
               <span className="bg-linear-to-r from-sky-400 to-blue-600 bg-clip-text text-transparent">
                 Track Your
               </span>{" "}
               <span className="text-[#1d1b26] dark:text-white">Shipment</span>
-            </h2>
+            </h1>
             <p className="text-slate-500 dark:text-slate-400 text-sm sm:text-base max-w-md mx-auto mb-8 leading-relaxed">
               Enter your booking or tracking ID for live parcel milestones,
               carrier routing, and delivery updates.
