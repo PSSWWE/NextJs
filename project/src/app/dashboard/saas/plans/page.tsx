@@ -30,6 +30,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
+import { syncPlanFeaturesList } from "@/lib/planFeatures";
 
 type Plan = {
   id: number;
@@ -161,24 +162,38 @@ export default function SaasPlansPage() {
       const discountPercent = parseFloat(editPriceAnnual) || 0;
       const calculatedAnnualPrice = monthlyVal * 12 * (1 - (discountPercent / 100));
 
+      const parsedUsers = parseInt(editMaxUsers, 10);
+      const parsedShipments = parseInt(editMaxShipments, 10);
+      const parsedBranches = parseInt(editMaxBranches, 10);
+      const parsedTrialDays = parseInt(editTrialDays, 10);
+      const rawFeaturesList = editFeaturesList
+        .split("\n")
+        .map((f) => f.trim())
+        .filter(Boolean);
+
       const updatedPayload = {
         name: editName.trim(),
         priceMonthlyUsd: monthlyVal,
-        maxUsers: parseInt(editMaxUsers, 10),
-        maxShipmentsPerMonth: parseInt(editMaxShipments, 10),
+        maxUsers: parsedUsers,
+        maxShipmentsPerMonth: parsedShipments,
         features: {
           ...features,
-          trialDays: parseInt(editTrialDays, 10),
+          trialDays: parsedTrialDays,
           gracePeriodDays: parseInt(editGracePeriodDays, 10),
           accounts: editAccounts,
           bulkUpload: editBulkUpload,
           isActive: editIsActive,
           annualPrice: calculatedAnnualPrice,
           yearlyDiscountPercent: discountPercent,
-          maxBranches: parseInt(editMaxBranches, 10),
+          maxBranches: parsedBranches,
           currency: editCurrency.trim() || "PKR",
           description: editDescription.trim(),
-          featuresList: editFeaturesList.split("\n").map(f => f.trim()).filter(Boolean),
+          featuresList: syncPlanFeaturesList(rawFeaturesList, {
+            maxShipmentsPerMonth: parsedShipments,
+            maxUsers: parsedUsers,
+            maxBranches: parsedBranches,
+            trialDays: parsedTrialDays,
+          }),
           map: editMap,
           analytics: true,
           activityLogs: editActivityLogs,

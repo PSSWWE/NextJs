@@ -35,6 +35,7 @@ import Particles from "@/components/Particles";
 import Cookies from "js-cookie";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { BackCloseButton } from "@/components/ui/back-close-button";
+import { syncPlanFeaturesList } from "@/lib/planFeatures";
 
 type Plan = {
   id: number;
@@ -227,17 +228,25 @@ export default function SignupClient() {
 
   const getChecklistForPlan = (plan: any): string[] => {
     if (plan.features && Array.isArray(plan.features.featuresList) && plan.features.featuresList.length > 0) {
-      return plan.features.featuresList;
+      const maxBranchesRaw = Number(plan.features.maxBranches);
+      return syncPlanFeaturesList(plan.features.featuresList, {
+        maxShipmentsPerMonth: plan.maxShipmentsPerMonth,
+        maxUsers: plan.maxUsers,
+        maxBranches: Number.isFinite(maxBranchesRaw) && maxBranchesRaw > 0 ? maxBranchesRaw : undefined,
+      });
     }
+    const shipments = plan.maxShipmentsPerMonth ?? 100;
+    const users = plan.maxUsers ?? 1;
     switch (plan.code) {
       case "starter":
-        return ["100 shipments/month", "1 user limit", "1 branch limit", "All core features", "Excludes Remote Area & Finances"];
+        return [`${shipments} shipments/month`, `${users} user limit`, "1 branch limit", "All core features", "Excludes Remote Area & Finances"];
       case "growth":
-        return ["300 shipments/month", "5 users limit", "3 branches limit", "Remote Area Lookup included", "Excludes Finances"];
+        return [`${shipments} shipments/month`, `${users} users limit`, "3 branches limit", "Remote Area Lookup included", "Excludes Finances"];
       case "pro":
-        return ["500 shipments/month", "10 users limit", "5 branches limit", "Remote Area Lookup included", "Finances & Reports included", "All features enabled"];
+      case "pro-plus":
+        return [`${shipments} shipments/month`, `${users} users limit`, "5 branches limit", "Remote Area Lookup included", "Finances & Reports included", "All features enabled"];
       default:
-        return [];
+        return [`${shipments} shipments/month`, `${users} users limit`];
     }
   };
 
@@ -285,8 +294,10 @@ export default function SignupClient() {
       });
       const data = await res.json();
       if (res.ok && data.success) {
+        const trialPlanRow = plans.find((p) => p.code === "trial");
+        const activeTrialDays = Number((trialPlanRow?.features as any)?.trialDays) || 7;
         setStep("pending");
-        toast.success("Registration complete! Your 14-day free trial is awaiting approval.");
+        toast.success(`Registration complete! Your ${activeTrialDays}-day free trial is awaiting approval.`);
       } else {
         toast.error(data.message || "Failed to start free trial.");
       }
@@ -651,19 +662,19 @@ export default function SignupClient() {
           <div className="flex flex-wrap xl:flex-nowrap justify-center items-stretch gap-4 w-full max-w-[1440px] mx-auto mt-4 mb-0">
             {(() => {
               const trialPlan = plans.find((p) => p.code === "trial") || {
-                name: "14-Day Trial",
+                name: "Free Trial",
                 features: {
-                  trialDays: 14,
+                  trialDays: 7,
                   description: "Test the system with full features. No credit card required upfront.",
                 },
               };
               const trialFeatures = (trialPlan.features || {}) as any;
-              const trialDays = trialFeatures.trialDays ?? 14;
+              const trialDays = Number(trialFeatures.trialDays) || 7;
               const trialDescription =
                 trialFeatures.description || "Test the system with full features. No credit card required upfront.";
               const trialChecklist: string[] = Array.isArray(trialFeatures.featuresList)
-                ? trialFeatures.featuresList
-                : ["14 Days Access", "Core Features Included", "Easy upgrade path"];
+                ? syncPlanFeaturesList(trialFeatures.featuresList, { trialDays })
+                : [`${trialDays} Days Access`, "Core Features Included", "Easy upgrade path"];
 
               const activeCurrency = sortedPlans[0]?.features?.currency || "PKR";
               let trialPriceFormatted = `${activeCurrency} 0`;

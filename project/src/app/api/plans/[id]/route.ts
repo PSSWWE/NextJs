@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireSuperAdmin } from "@/lib/auth/requireSuperAdmin";
+import { syncPlanFeaturesList } from "@/lib/planFeatures";
 
 type RouteParams = {
   params: Promise<{ id: string }>;
@@ -65,24 +66,54 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ success: false, error: "Plan not found" }, { status: 404 });
     }
 
-    // Merge or set features
-    const updatedFeatures = {
-      ...(existing.features as Record<string, any> || {}),
-      ...(features || {})
+    const nextMaxUsers =
+      maxUsers !== undefined ? parseInt(maxUsers, 10) : existing.maxUsers;
+    const nextMaxShipments =
+      maxShipmentsPerMonth !== undefined
+        ? parseInt(maxShipmentsPerMonth, 10)
+        : existing.maxShipmentsPerMonth;
+
+    // Merge or set features and keep featuresList limits synchronized
+    const mergedFeatures = {
+      ...((existing.features as Record<string, any>) || {}),
+      ...(features || {}),
     };
+    const maxBranchesRaw = Number(mergedFeatures.maxBranches);
+    const trialDaysRaw = Number(mergedFeatures.trialDays);
+    if (Array.isArray(mergedFeatures.featuresList)) {
+      mergedFeatures.featuresList = syncPlanFeaturesList(
+        mergedFeatures.featuresList,
+        {
+          maxShipmentsPerMonth: nextMaxShipments,
+          maxUsers: nextMaxUsers,
+          maxBranches:
+            Number.isFinite(maxBranchesRaw) && maxBranchesRaw > 0
+              ? maxBranchesRaw
+              : undefined,
+          trialDays:
+            Number.isFinite(trialDaysRaw) && trialDaysRaw > 0
+              ? trialDaysRaw
+              : undefined,
+        }
+      );
+    }
 
     const plan = await prisma.plan.update({
       where: { id: planId },
       data: {
         name: name !== undefined ? name.trim() : existing.name,
-        priceMonthlyUsd: priceMonthlyUsd !== undefined ? parseFloat(priceMonthlyUsd) : existing.priceMonthlyUsd,
-        maxUsers: maxUsers !== undefined ? parseInt(maxUsers, 10) : existing.maxUsers,
-        maxShipmentsPerMonth: maxShipmentsPerMonth !== undefined ? parseInt(maxShipmentsPerMonth, 10) : existing.maxShipmentsPerMonth,
-        features: updatedFeatures,
-      }
+        priceMonthlyUsd:
+          priceMonthlyUsd !== undefined
+            ? parseFloat(priceMonthlyUsd)
+            : existing.priceMonthlyUsd,
+        maxUsers: nextMaxUsers,
+        maxShipmentsPerMonth: nextMaxShipments,
+        features: mergedFeatures,
+      },
     });
 
     revalidatePath("/");
+    revalidatePath("/auth/signup");
     return NextResponse.json({ success: true, plan });
   } catch (error) {
     console.error("Error updating plan:", error);

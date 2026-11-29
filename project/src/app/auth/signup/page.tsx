@@ -6,7 +6,7 @@ import { buildPageMetadata } from "@/lib/seo";
 export const metadata: Metadata = buildPageMetadata({
   title: "Start Free Trial & Sign Up",
   description:
-    "Create your courier & cargo management workspace on Proxima Smart Solutions (PSS). Start a 14-day free trial with multi-branch operations, tracking, and built-in accounting.",
+    "Create your courier & cargo management workspace on Proxima Smart Solutions (PSS). Start a free trial with multi-branch operations, tracking, and built-in accounting.",
   path: "/auth/signup",
   keywords: [
     "courier software free trial",

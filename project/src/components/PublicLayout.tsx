@@ -104,7 +104,7 @@ export default function PublicLayout({
                       href="/auth/signup"
                       className="hover:text-[#0057FF] transition-colors duration-200"
                     >
-                      Start 14-day free trial
+                      Start free trial
                     </Link>
                   </li>
                   <li>

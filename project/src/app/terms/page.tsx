@@ -58,7 +58,7 @@ export default function TermsOfServicePage() {
             2. Trials, Billing &amp; Plan Limits
           </h2>
           <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-            New organizations may begin on a 14-day trial before selecting a
+            New organizations may begin on a free trial before selecting a
             monthly or annual subscription tier. Organizations remain
             responsible for safeguarding credentials and maintaining accurate
             tax, customs, and billing records entered into their workspace.

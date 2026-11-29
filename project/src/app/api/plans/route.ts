@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireSuperAdmin } from "@/lib/auth/requireSuperAdmin";
 import { getCurrencyForCountry, fetchExchangeRates } from "@/lib/currency";
+import { syncPlanFeaturesList } from "@/lib/planFeatures";
 
 /**
  * GET /api/plans
@@ -53,8 +54,28 @@ export async function GET(req: NextRequest) {
       }
 
       // Override features object to include currency, so front-end picks it up
+      const maxBranchesRaw = Number(featuresObj.maxBranches);
+      const trialDaysRaw = Number(featuresObj.trialDays);
+      const syncedFeaturesList = Array.isArray(featuresObj.featuresList)
+        ? syncPlanFeaturesList(featuresObj.featuresList, {
+            maxShipmentsPerMonth: plan.maxShipmentsPerMonth,
+            maxUsers: plan.maxUsers,
+            maxBranches:
+              Number.isFinite(maxBranchesRaw) && maxBranchesRaw > 0
+                ? maxBranchesRaw
+                : undefined,
+            trialDays:
+              Number.isFinite(trialDaysRaw) && trialDaysRaw > 0
+                ? trialDaysRaw
+                : undefined,
+          })
+        : featuresObj.featuresList;
+
       const updatedFeatures = {
         ...featuresObj,
+        ...(syncedFeaturesList !== undefined
+          ? { featuresList: syncedFeaturesList }
+          : {}),
         currency: targetCurrency,
       };
 

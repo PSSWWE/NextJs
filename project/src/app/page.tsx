@@ -28,6 +28,7 @@ import {
 import OperationsWorkbench from "@/components/landing/OperationsWorkbench";
 import { ReviewsSection } from "@/components/landing/ReviewsSection";
 import { getLandingReviews } from "@/lib/reviews";
+import { syncPlanFeaturesList } from "@/lib/planFeatures";
 
 export const dynamic = "force-dynamic";
 
@@ -189,36 +190,50 @@ function getDefaultChecklist(plan: {
   code: string;
   maxUsers: number;
   maxShipmentsPerMonth: number;
+  maxBranches?: number;
 }): string[] {
+  const userLabel = plan.maxUsers === 1 ? "User" : "Users";
+  const branches =
+    plan.maxBranches && plan.maxBranches > 0
+      ? plan.maxBranches
+      : plan.code === "starter"
+        ? 1
+        : plan.code === "growth"
+          ? 3
+          : 5;
+  const branchLabel = branches === 1 ? "Branch" : "Branches";
+
   switch (plan.code) {
     case "starter":
       return [
-        `${plan.maxShipmentsPerMonth} shipments/month`,
-        `${plan.maxUsers} user limit`,
-        "1 branch limit",
+        `${plan.maxShipmentsPerMonth} Shipments/month`,
+        `${plan.maxUsers} ${userLabel}`,
+        `${branches} ${branchLabel}`,
         "All core features",
         "Excludes Remote Area & Finances",
       ];
     case "growth":
       return [
-        `${plan.maxShipmentsPerMonth} shipments/month`,
-        `${plan.maxUsers} users limit`,
-        "3 branches limit",
+        `${plan.maxShipmentsPerMonth} Shipments/month`,
+        `${plan.maxUsers} ${userLabel}`,
+        `${branches} ${branchLabel}`,
         "Remote Area Lookup included",
         "Excludes Finances",
       ];
     case "pro":
+    case "pro-plus":
       return [
-        `${plan.maxShipmentsPerMonth} shipments/month`,
-        `${plan.maxUsers} users limit`,
-        "5 branches limit",
+        `${plan.maxShipmentsPerMonth} Shipments/month`,
+        `${plan.maxUsers} ${userLabel}`,
+        `${branches} ${branchLabel}`,
         "Remote Area Lookup included",
         "Finances & Reports included",
       ];
     default:
       return [
-        `${plan.maxShipmentsPerMonth} shipments/month`,
-        `Up to ${plan.maxUsers} users`,
+        `${plan.maxShipmentsPerMonth} Shipments/month`,
+        `${plan.maxUsers} ${userLabel}`,
+        `${branches} ${branchLabel}`,
         "Real-time shipment tracking",
         "Automated invoicing",
       ];
@@ -275,20 +290,26 @@ async function getLandingPlans(): Promise<{
       return { plans: FALLBACK_PLANS, trialDays: 14 };
     }
 
-    const trialRow = dbPlans.find((p) => p.code === "trial");
+    const trialRow =
+      dbPlans.find((p) => p.code === "trial") ??
+      dbPlans.find((p) => p.code === "free");
     const trialFeaturesObj = trialRow ? parsePlanFeatures(trialRow.features) : {};
     const trialDaysRaw = Number(trialFeaturesObj.trialDays);
     const trialDays =
-      Number.isFinite(trialDaysRaw) && trialDaysRaw > 0 ? trialDaysRaw : 14;
+      Number.isFinite(trialDaysRaw) && trialDaysRaw > 0 ? trialDaysRaw : 7;
     const trialDescription =
       typeof trialFeaturesObj.description === "string" &&
       trialFeaturesObj.description.trim().length > 0
         ? trialFeaturesObj.description
         : undefined;
-    const trialFeatures =
+    const rawTrialFeatures =
       Array.isArray(trialFeaturesObj.featuresList) &&
       trialFeaturesObj.featuresList.length > 0
-        ? trialFeaturesObj.featuresList.map((item) => String(item))
+        ? syncPlanFeaturesList(trialFeaturesObj.featuresList, { trialDays })
+        : undefined;
+    const trialFeatures =
+      rawTrialFeatures && rawTrialFeatures.length > 0
+        ? rawTrialFeatures
         : undefined;
 
     const paidPlans = dbPlans
@@ -301,11 +322,25 @@ async function getLandingPlans(): Promise<{
         const featuresObj = parsePlanFeatures(plan.features);
         const rawPrice = Number(plan.priceMonthlyUsd);
         const monthlyPrice = Number.isFinite(rawPrice) ? rawPrice : 0;
+        const maxBranchesRaw = Number(featuresObj.maxBranches);
+        const maxBranches =
+          Number.isFinite(maxBranchesRaw) && maxBranchesRaw > 0
+            ? maxBranchesRaw
+            : undefined;
+        const syncedList = syncPlanFeaturesList(featuresObj.featuresList, {
+          maxShipmentsPerMonth: plan.maxShipmentsPerMonth,
+          maxUsers: plan.maxUsers,
+          maxBranches,
+        });
         const featuresList =
-          Array.isArray(featuresObj.featuresList) &&
-          featuresObj.featuresList.length > 0
-            ? featuresObj.featuresList.map((item) => String(item))
-            : getDefaultChecklist(plan);
+          syncedList.length > 0
+            ? syncedList
+            : getDefaultChecklist({
+                code: plan.code,
+                maxUsers: plan.maxUsers,
+                maxShipmentsPerMonth: plan.maxShipmentsPerMonth,
+                maxBranches,
+              });
 
         const yearlyDiscountPercent = getYearlyDiscountPercent(
           featuresObj,
