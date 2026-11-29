@@ -3,7 +3,6 @@ import Image from "next/image";
 import type { Metadata } from "next";
 import {
   ArrowRight,
-  Check,
   Clock,
   Cloud,
   Headphones,
@@ -141,12 +140,6 @@ const DISPATCH_PILLARS = [
       "Hands-on onboarding for rate sheet migration, branch setup, and responsive support whenever your dispatch team needs help.",
     icon: Headphones,
   },
-];
-
-const OPERATIONAL_HIGHLIGHTS = [
-  "Multi-branch tenant workspaces with custom branding & invoice prefixes",
-  "Automated carrier rate lists, country zones & remote-area lookup",
-  "Real-time public shipment tracking & enterprise tenant security",
 ];
 
 const FINANCIAL_CAPABILITIES = [
@@ -488,85 +481,66 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ──────────────── OPERATIONAL CAPABILITIES (MERGED) ──────────────── */}
+      {/* ──────────────── OPERATIONAL CAPABILITIES ──────────────── */}
       <section
         id="features"
-        className="bg-gradient-to-b from-[#EAF2FF] via-[#E5EFFF] to-[#EFF6FF] text-[#0B1F3A] py-16 sm:py-20 border-y border-blue-200/70 scroll-mt-24"
+        className="bg-gradient-to-b from-[#EAF2FF] via-[#E5EFFF] to-[#EFF6FF] text-[#0B1F3A] py-14 sm:py-18 border-y border-blue-200/70 scroll-mt-24"
       >
-        <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12 space-y-12">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
-            <div className="lg:col-span-6">
-              <div className="relative aspect-[3/2] w-full overflow-hidden rounded-2xl border border-blue-200/80 bg-white shadow-[0_16px_40px_-14px_rgba(11,31,58,0.14)]">
+        <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
+            <div className="lg:col-span-5">
+              <div className="relative h-full min-h-[300px] sm:min-h-[380px] lg:min-h-[460px] w-full overflow-hidden rounded-2xl border border-blue-200/80 bg-white shadow-[0_20px_50px_-15px_rgba(11,31,58,0.18)]">
                 <Image
                   src="/landing/hub-operations.jpg"
                   alt="Modern international parcel sorting terminal and brushed aluminum cargo containers"
                   fill
-                  sizes="(max-width: 1024px) 100vw, 50vw"
+                  sizes="(max-width: 1024px) 100vw, 42vw"
                   className="object-cover"
                 />
               </div>
             </div>
 
-            <div className="lg:col-span-6 space-y-6">
-              <div className="space-y-3">
-                <span className="inline-block text-xs font-bold uppercase tracking-[0.14em] text-[#0057FF]">
+            <div className="lg:col-span-7 flex flex-col justify-center space-y-6">
+              <div className="space-y-2.5">
+                <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-[#0057FF]">
+                  <span className="h-[2px] w-5 bg-[#0057FF]" aria-hidden="true" />
                   Operational Capabilities
                 </span>
-                <h2 className="font-display font-bold text-[#0B1F3A] text-[clamp(2rem,3.6vw,3.125rem)] leading-[1.06] tracking-[-0.03em]">
+                <h2 className="font-display font-bold text-[#0B1F3A] text-[clamp(1.85rem,3.2vw,2.75rem)] leading-[1.08] tracking-[-0.03em]">
                   Built for daily dispatch speed and multi-branch scale.
                 </h2>
-                <p className="text-base text-[#475569] leading-[1.65] max-w-[54ch]">
-                  Engineered for courier networks that demand multi-branch
-                  control, automated carrier quoting, live visibility, and
-                  enterprise security without complexity.
-                </p>
               </div>
 
-              <ul className="space-y-3 pt-1">
-                {OPERATIONAL_HIGHLIGHTS.map((highlight) => (
-                  <li
-                    key={highlight}
-                    className="flex items-start gap-3 text-sm sm:text-base font-medium text-[#0B1F3A]"
-                  >
-                    <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0057FF]/12 text-[#0057FF]">
-                      <Check className="h-3.5 w-3.5 stroke-[2.5]" />
-                    </span>
-                    <span>{highlight}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 xl:gap-6">
-            {DISPATCH_PILLARS.map((pillar) => {
-              const Icon = pillar.icon;
-              return (
-                <div
-                  key={pillar.title}
-                  className="group relative overflow-hidden rounded-2xl border border-blue-200/80 bg-white p-6 xl:p-7 shadow-[0_8px_28px_-12px_rgba(11,31,58,0.08)] transition-all duration-300 hover:-translate-y-1 hover:border-[#0057FF]/45 hover:shadow-[0_20px_42px_-14px_rgba(0,87,255,0.16)]"
-                >
-                  <div
-                    className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#0057FF] to-[#3B82F6] opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-                    aria-hidden="true"
-                  />
-                  <div className="flex items-start justify-between gap-4 mb-4">
-                    <div className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-blue-200/80 bg-gradient-to-br from-[#EFF6FF] to-[#DBEAFE] text-[#0057FF] shadow-xs transition-all duration-300 group-hover:border-[#0057FF] group-hover:from-[#0057FF] group-hover:to-[#0046D5] group-hover:text-white">
-                      <Icon className="h-5 w-5 stroke-[1.9]" />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                {DISPATCH_PILLARS.map((pillar) => {
+                  const Icon = pillar.icon;
+                  return (
+                    <div
+                      key={pillar.title}
+                      className="group relative overflow-hidden rounded-xl border border-blue-200/80 bg-white/95 p-4 shadow-[0_4px_18px_-6px_rgba(11,31,58,0.08)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0057FF]/50 hover:bg-white hover:shadow-[0_14px_30px_-10px_rgba(0,87,255,0.16)]"
+                    >
+                      <div
+                        className="pointer-events-none absolute inset-y-0 left-0 w-[3px] bg-gradient-to-b from-[#0057FF] to-[#3B82F6] opacity-0 transition-opacity duration-200 group-hover:opacity-100"
+                        aria-hidden="true"
+                      />
+                      <div className="flex items-start gap-3.5">
+                        <div className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-blue-200/80 bg-gradient-to-br from-[#EFF6FF] to-[#DBEAFE] text-[#0057FF] shadow-2xs transition-all duration-200 group-hover:border-[#0057FF] group-hover:from-[#0057FF] group-hover:to-[#0046D5] group-hover:text-white">
+                          <Icon className="h-4 w-4 stroke-[2]" />
+                        </div>
+                        <div className="min-w-0">
+                          <h3 className="text-xs font-bold uppercase tracking-[0.07em] text-[#0B1F3A]">
+                            {pillar.title}
+                          </h3>
+                          <p className="mt-1 text-xs text-[#475569] leading-[1.55]">
+                            {pillar.description}
+                          </p>
+                        </div>
+                      </div>
                     </div>
-                    <span className="rounded-full bg-[#F0F6FF] border border-blue-200/70 px-3 py-1 text-[11px] font-semibold text-[#0057FF]">
-                      {pillar.subtitle}
-                    </span>
-                  </div>
-                  <h3 className="text-sm font-bold uppercase tracking-[0.08em] text-[#0B1F3A]">
-                    {pillar.title}
-                  </h3>
-                  <p className="mt-2 text-sm text-[#475569] leading-[1.65]">
-                    {pillar.description}
-                  </p>
-                </div>
-              );
-            })}
+                  );
+                })}
+              </div>
+            </div>
           </div>
         </div>
       </section>
