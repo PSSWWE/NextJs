@@ -5,9 +5,8 @@ import Link from "next/link";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
-import { CheckCircle2, ChevronDown, ChevronUp, Loader2, Package, Printer, Search } from "lucide-react";
+import { ArrowRight, CheckCircle2, ChevronDown, ChevronUp, Loader2, Package, Printer, Search } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { getCountryNameFromCode } from "@/lib/utils";
@@ -337,89 +336,73 @@ export default function TrackingResultsDialog(props: {
     <>
         {asPage ? (
           <motion.div
-            className="w-full max-w-[500px] mx-auto"
+            className="w-full max-w-xl mx-auto text-center"
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
           >
-            <Card className="bg-white dark:bg-zinc-900 border border-gray-200/50 dark:border-zinc-800 shadow-[0_8px_30px_rgb(0,0,0,0.04)] rounded-2xl overflow-hidden w-full">
-              <CardContent className="p-8 sm:p-10 space-y-6">
-                <div className="sm:hidden flex justify-center mb-2">
-                  <Link href="/" aria-label="Proxima Smart Solutions Home">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src="/SaaS-Logo.png"
-                      alt="Proxima Smart Solutions (PSS) Logo"
-                      className="h-20 w-auto object-contain"
-                    />
-                  </Link>
-                </div>
+            <div className="sm:hidden flex justify-center mb-5">
+              <Link href="/" aria-label="Proxima Smart Solutions Home">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/SaaS-Logo.png"
+                  alt="Proxima Smart Solutions (PSS) Logo"
+                  className="h-20 w-auto object-contain"
+                />
+              </Link>
+            </div>
 
-                <div className="text-center space-y-2">
-                  <h2 className="text-3xl font-extrabold text-[#1d1b26] dark:text-white">
-                    Track Shipment
-                  </h2>
-                  <p className="text-sm text-slate-500 dark:text-slate-400">
-                    Enter your booking ID to get real-time updates on your shipment
-                  </p>
-                </div>
+            <h2 className="text-3xl sm:text-4xl lg:text-[2.65rem] font-extrabold tracking-tight mb-2.5">
+              <span className="bg-linear-to-r from-sky-400 to-blue-600 bg-clip-text text-transparent">
+                Track Your
+              </span>{" "}
+              <span className="text-[#1d1b26] dark:text-white">Shipment</span>
+            </h2>
+            <p className="text-slate-500 dark:text-slate-400 text-sm sm:text-base max-w-md mx-auto mb-8 leading-relaxed">
+              Enter your booking or tracking ID for live parcel milestones,
+              carrier routing, and delivery updates.
+            </p>
 
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    handleSearch();
-                  }}
-                  className="space-y-4"
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleSearch();
+              }}
+              className="relative pb-7"
+            >
+              <div className="rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 shadow-[0_8px_30px_rgb(0,0,0,0.04)] px-6 pt-8 pb-14 sm:px-8">
+                <div className="flex items-center rounded-xl bg-slate-50/70 dark:bg-zinc-950/60 border border-slate-200 dark:border-zinc-700/80 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 h-12 px-3.5 transition-all">
+                  <Input
+                    id="tracking-booking-id"
+                    type="text"
+                    placeholder="Enter booking / Shipment ID (e.g., 600001)"
+                    value={bookingId}
+                    onChange={(e) => setBookingId(e.target.value)}
+                    className="flex-1 min-w-0 h-full border-0 bg-transparent text-slate-800 dark:text-white placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus-visible:ring-0 focus-visible:ring-offset-0 text-sm px-1"
+                  />
+                </div>
+              </div>
+
+              <div className="absolute left-1/2 -translate-x-1/2 bottom-0">
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="h-13 px-14 sm:px-18 rounded-full bg-linear-to-r from-sky-400 to-blue-600 hover:from-sky-500 hover:to-blue-700 text-white font-semibold text-base shadow-lg shadow-blue-500/25 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-all active:scale-[0.98] inline-flex items-center justify-center whitespace-nowrap"
                 >
-                  <div className="space-y-2">
-                    <Label
-                      htmlFor="tracking-booking-id"
-                      className="text-xs font-semibold text-slate-500 dark:text-slate-400"
-                    >
-                      Booking / Shipment ID
-                    </Label>
-                    <div className="relative group">
-                      <Package className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 group-focus-within:text-indigo-500 transition-colors" />
-                      <Input
-                        id="tracking-booking-id"
-                        type="text"
-                        placeholder="e.g., 600001"
-                        value={bookingId}
-                        onChange={(e) => setBookingId(e.target.value)}
-                        className="pl-9 h-11 bg-white/50 dark:bg-slate-950/40 border-slate-200 dark:border-zinc-800 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/25 rounded-xl transition-all text-sm"
-                      />
-                    </div>
-                  </div>
-
-                  <Button
-                    type="submit"
-                    disabled={loading}
-                    className="w-full h-11 text-sm bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-bold rounded-xl shadow-md shadow-indigo-500/10 active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center gap-2"
-                  >
-                    {loading ? (
-                      <Loader2 className="w-5 h-5 animate-spin" />
-                    ) : (
-                      <>
-                        <Search className="w-4 h-4" />
-                        <span>Track Shipment</span>
-                      </>
-                    )}
-                  </Button>
-
-                  <div className="text-sm text-center pt-2">
-                    <p className="text-slate-500 dark:text-slate-400 font-medium">
-                      Manage your shipments?{" "}
-                      <Link
-                        href="/auth/login"
-                        className="text-indigo-600 dark:text-indigo-400 font-bold hover:underline"
-                      >
-                        Log in
-                      </Link>
-                    </p>
-                  </div>
-                </form>
-              </CardContent>
-            </Card>
+                  {loading ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Searching...
+                    </>
+                  ) : (
+                    <>
+                      Search
+                      <ArrowRight className="w-4 h-4 ml-2" />
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
           </motion.div>
         ) : (
           <div className="mb-4">
