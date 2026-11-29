@@ -392,18 +392,23 @@ export default async function HomePage() {
         </div>
 
         <div className="relative z-10 mx-auto w-full max-w-screen-2xl px-5 sm:px-8 lg:px-12 my-auto py-8 sm:py-12">
-          <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-white/95 px-3.5 py-1.5 text-xs font-semibold text-[#0057FF] shadow-xs mb-6">
+          <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-white/95 px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#0057FF] shadow-xs mb-6">
             <span className="h-2 w-2 rounded-full bg-[#0057FF]" aria-hidden="true" />
-            <span>Cloud Courier, Cargo &amp; Accounting Platform</span>
+            <span>Smart Logistics, Stronger Business</span>
           </div>
 
-          <h1 className="font-display font-extrabold text-[#0B1F3A] text-[clamp(3.15rem,6.6vw,6rem)] leading-[0.95] tracking-[-0.04em] max-w-5xl">
-            Command every parcel, branch, and ledger.
+          <h1 className="font-display font-extrabold text-[#0B1F3A] text-[clamp(2.75rem,6vw,5.25rem)] leading-[0.98] tracking-[-0.04em] max-w-5xl">
+            All-In-One
+            <br />
+            <span className="text-[#0057FF]">Courier &amp; Cargo</span>
+            <br />
+            Management SaaS.
           </h1>
 
           <p className="mt-6 text-base sm:text-lg text-[#334155] max-w-[56ch] leading-[1.6]">
-            Booking, carrier rate zones, public tracking, and double-entry
-            accounting unified in one cloud workspace for courier teams.
+            A complete cloud-based solution to simplify your courier, cargo,
+            and logistics operations, empowering you to deliver an exceptional
+            experience to your customers.
           </p>
 
           <div className="mt-8 flex flex-wrap items-center gap-4">
@@ -429,22 +434,17 @@ export default async function HomePage() {
                   aria-hidden="true"
                 />
                 <span className="text-xs font-bold uppercase tracking-[0.14em] text-[#0057FF]">
-                  Smart Logistics, Stronger Business
+                  Cloud Courier, Cargo &amp; Accounting Platform
                 </span>
               </div>
 
               <h2 className="font-display font-extrabold text-[#0B1F3A] text-[clamp(2.25rem,4.4vw,3.75rem)] leading-[1.04] tracking-[-0.03em]">
-                All-In-One
-                <br />
-                <span className="text-[#0057FF]">Courier &amp; Cargo</span>
-                <br />
-                Management SaaS.
+                Command every parcel, branch, and ledger.
               </h2>
 
               <p className="text-base sm:text-lg text-[#475569] leading-[1.65] max-w-[52ch]">
-                A complete cloud-based solution to simplify your courier, cargo,
-                and logistics operations, empowering you to deliver an
-                exceptional experience to your customers.
+                Booking, carrier rate zones, public tracking, and double-entry
+                accounting unified in one cloud workspace for courier teams.
               </p>
             </div>
 
