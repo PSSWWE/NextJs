@@ -381,16 +381,15 @@ export default async function HomePage() {
       <section className="relative min-h-[82dvh] sm:min-h-[86dvh] bg-gradient-to-br from-[#FFFFFF] via-[#F0F6FF] to-[#DFECFF] text-[#0B1F3A] flex flex-col justify-center pt-28 sm:pt-32 pb-16 sm:pb-20 border-b border-blue-200/70">
         <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
           <Image
-            src="/landing/hero-aircargo-day.jpg"
+            src="/landing/hero-aircargo-light.jpg"
             alt=""
             fill
             priority
             sizes="100vw"
-            className="object-cover object-bottom opacity-65"
+            className="object-cover object-right-bottom opacity-95"
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-white/75 via-[#F4F8FF]/45 to-[#E5F0FF]/88" />
-          <div className="absolute inset-0 bg-gradient-to-r from-white/75 via-white/30 to-transparent" />
-          <div className="absolute -top-32 right-[-10%] h-[28rem] w-[28rem] rounded-full bg-[#0057FF]/10 blur-3xl" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#F7FAFF]/88 via-[#F4F8FF]/35 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-b from-white/55 via-transparent to-[#EFF6FF]/35" />
           <HeroRouteCanvas />
         </div>
 
