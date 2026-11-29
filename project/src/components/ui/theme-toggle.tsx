@@ -12,7 +12,7 @@ export function ThemeToggle() {
 
   if (!mounted) {
     return (
-      <div className="w-10 h-10 rounded-full bg-white/10 backdrop-blur-md border border-white/20" />
+      <div className="w-10 h-10 rounded-full bg-white/80 dark:bg-white/10 backdrop-blur-md border border-slate-200/80 dark:border-white/20 shadow-lg" />
     );
   }
 
@@ -21,7 +21,7 @@ export function ThemeToggle() {
   return (
     <motion.button
       onClick={() => setTheme(isDark ? "light" : "dark")}
-      className="relative w-10 h-10 rounded-full bg-white/10 backdrop-blur-md border border-white/20 hover:bg-white/20 transition-colors duration-300 flex items-center justify-center overflow-hidden shadow-lg"
+      className="relative w-10 h-10 rounded-full bg-white/80 dark:bg-white/10 backdrop-blur-md border border-slate-200/80 dark:border-white/20 hover:bg-white dark:hover:bg-white/20 transition-colors duration-300 flex items-center justify-center overflow-hidden shadow-lg cursor-pointer"
       whileHover={{ scale: 1.1 }}
       whileTap={{ scale: 0.9 }}
       aria-label={`Switch to ${isDark ? "light" : "dark"} mode`}

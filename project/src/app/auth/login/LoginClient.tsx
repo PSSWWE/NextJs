@@ -15,6 +15,7 @@ import { Mail, Lock, Loader2 } from "lucide-react";
 
 import { motion } from "framer-motion";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
+import { BackCloseButton } from "@/components/ui/back-close-button";
 
 export default function LoginClient() {
   const [form, setForm] = useState({ email: "", password: "" });
@@ -98,8 +99,9 @@ export default function LoginClient() {
         </Link>
       </div>
 
-      <div className="absolute top-6 right-6 z-20">
+      <div className="absolute top-6 right-6 z-20 flex items-center gap-2.5">
         <ThemeToggle />
+        <BackCloseButton />
       </div>
 
       <motion.div

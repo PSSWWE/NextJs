@@ -12,6 +12,8 @@ import { motion } from "framer-motion";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 import { ResetPasswordSchema } from "@/zodschemas/resetpasswordSchema";
 import { ZodError } from "zod";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
+import { BackCloseButton } from "@/components/ui/back-close-button";
 
 const getPasswordStrength = (password: string) => {
   const strong = /^(?=.*[a-zA-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
@@ -115,7 +117,11 @@ export default function ResetPasswordClient() {
         : "bg-red-500";
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-background px-4">
+    <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-background px-4 relative">
+      <div className="absolute top-6 right-6 z-20 flex items-center gap-2.5">
+        <ThemeToggle />
+        <BackCloseButton />
+      </div>
       <motion.div
         className="w-full max-w-md"
         initial={{ opacity: 0, y: 30 }}

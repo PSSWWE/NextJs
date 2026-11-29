@@ -4,6 +4,8 @@ import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import TrackingResultsDialog from "@/components/TrackingResultsDialog";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
+import { BackCloseButton } from "@/components/ui/back-close-button";
 
 export default function TrackingPageClient() {
   const searchParams = useSearchParams();
@@ -45,11 +47,13 @@ export default function TrackingPageClient() {
                 </div>
               </div>
 
-              {/* Right Side: Active Shipment Tag */}
-              <div>
+              {/* Right Side: Active Shipment Tag + Controls */}
+              <div className="flex items-center gap-2.5">
                 <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-900/30">
                   Active Shipment
                 </span>
+                <ThemeToggle />
+                <BackCloseButton />
               </div>
             </div>
           </div>
@@ -63,7 +67,7 @@ export default function TrackingPageClient() {
             >
               Proxima Smart Solutions (PSS)
             </Link>
-            <div className="flex items-center gap-4 text-xs font-semibold">
+            <div className="flex items-center gap-3 text-xs font-semibold">
               <Link
                 href="/"
                 className="text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400"
@@ -76,6 +80,8 @@ export default function TrackingPageClient() {
               >
                 Sign In
               </Link>
+              <ThemeToggle />
+              <BackCloseButton />
             </div>
           </div>
         </header>

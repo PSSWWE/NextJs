@@ -34,6 +34,7 @@ import { signupSchema } from "@/zodschemas/signupSchema";
 import Particles from "@/components/Particles";
 import Cookies from "js-cookie";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
+import { BackCloseButton } from "@/components/ui/back-close-button";
 
 type Plan = {
   id: number;
@@ -483,8 +484,9 @@ export default function SignupClient() {
           isDark ? "bg-[#030014]" : "bg-white"
         }`}
       >
-        <div className="absolute top-6 right-6 z-20">
+        <div className="absolute top-6 right-6 z-20 flex items-center gap-2.5">
           <ThemeToggle />
+          <BackCloseButton />
         </div>
         <Background />
         <motion.div
@@ -541,8 +543,9 @@ export default function SignupClient() {
           isDark ? "bg-[#030014]" : "bg-white"
         }`}
       >
-        <div className="absolute top-6 right-6 z-20">
+        <div className="absolute top-6 right-6 z-20 flex items-center gap-2.5">
           <ThemeToggle />
+          <BackCloseButton />
         </div>
         <Background />
         <motion.div
@@ -611,8 +614,9 @@ export default function SignupClient() {
           isDark ? "bg-[#030014]" : "bg-white"
         }`}
       >
-        <div className="absolute top-6 right-6 z-20">
+        <div className="absolute top-6 right-6 z-20 flex items-center gap-2.5">
           <ThemeToggle />
+          <BackCloseButton />
         </div>
         <Background />
 
@@ -829,8 +833,9 @@ export default function SignupClient() {
           isDark ? "bg-[#030014]" : "bg-white"
         }`}
       >
-        <div className="absolute top-6 right-6 z-20">
+        <div className="absolute top-6 right-6 z-20 flex items-center gap-2.5">
           <ThemeToggle />
+          <BackCloseButton />
         </div>
         <Background />
 
@@ -1168,8 +1173,9 @@ export default function SignupClient() {
         </Link>
       </div>
 
-      <div className="absolute top-6 right-6 z-20">
+      <div className="absolute top-6 right-6 z-20 flex items-center gap-2.5">
         <ThemeToggle />
+        <BackCloseButton />
       </div>
 
       <motion.div
