@@ -3,6 +3,7 @@ import Image from "next/image";
 import type { Metadata } from "next";
 import {
   ArrowRight,
+  Check,
   Clock,
   Cloud,
   Headphones,
@@ -97,25 +98,28 @@ const FALLBACK_PLANS: PublicPlan[] = [
   },
 ];
 
-const OPERATIONAL_CAPABILITIES = [
+const DISPATCH_PILLARS = [
   {
-    title: "Multi-branch tenant workspaces",
+    title: "Multi-Branch",
+    subtitle: "Manage all branches from one system",
     description:
       "Operate isolated courier workspaces with custom branding, branch invoice prefixes, multi-currency billing, and centralized oversight.",
+    icon: Users,
   },
   {
-    title: "Real-time public shipment tracking",
+    title: "Real-Time",
+    subtitle: "Tracking & Updates",
     description:
-      "Give shippers and recipients instant milestone visibility through branded tracking pages with booking ID lookup and live delivery timelines.",
+      "Give shippers and recipients instant milestone visibility through branded public tracking pages with booking ID lookup and live delivery timelines.",
+    icon: Clock,
   },
   {
-    title: "Automated rate, zone, and remote engine",
+    title: "Automated",
+    subtitle: "Reduce manual work & save time",
     description:
       "Calculate accurate air, freight, and express quotes from carrier rate lists, country zones, volumetric divisors, and remote-area checks.",
+    icon: Settings,
   },
-];
-
-const DISPATCH_PILLARS = [
   {
     title: "Secure",
     subtitle: "Your Data, Our Priority",
@@ -124,32 +128,11 @@ const DISPATCH_PILLARS = [
     icon: ShieldCheck,
   },
   {
-    title: "Real-Time",
-    subtitle: "Tracking & Updates",
-    description:
-      "Instant consignment milestone updates, branded public tracking pages, and live delivery timelines for shippers and recipients.",
-    icon: Clock,
-  },
-  {
-    title: "Multi-Branch",
-    subtitle: "Manage all branches from one system",
-    description:
-      "Operate multiple dispatch offices with separate invoice prefixes, team seats, and centralized reporting under one roof.",
-    icon: Users,
-  },
-  {
     title: "Cloud Based",
     subtitle: "Access Anywhere, Anytime",
     description:
-      "Book consignments, generate PDF waybills, and review ledgers from any desktop or mobile browser with zero local setup.",
+      "Book consignments, generate print-ready PDF waybills, and review ledgers from any desktop or mobile browser with zero local setup.",
     icon: Cloud,
-  },
-  {
-    title: "Automated",
-    subtitle: "Reduce manual work & save time",
-    description:
-      "Auto-calculate carrier rate sheets, volumetric weights, remote-area surcharges, and double-entry ledger postings in one click.",
-    icon: Settings,
   },
   {
     title: "Dedicated Support",
@@ -158,6 +141,12 @@ const DISPATCH_PILLARS = [
       "Hands-on onboarding for rate sheet migration, branch setup, and responsive support whenever your dispatch team needs help.",
     icon: Headphones,
   },
+];
+
+const OPERATIONAL_HIGHLIGHTS = [
+  "Multi-branch tenant workspaces with custom branding & invoice prefixes",
+  "Automated carrier rate lists, country zones & remote-area lookup",
+  "Real-time public shipment tracking & enterprise tenant security",
 ];
 
 const FINANCIAL_CAPABILITIES = [
@@ -499,12 +488,12 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ──────────────── CAPABILITIES BAND A (SOFT BLUE SPLIT) ──────────────── */}
+      {/* ──────────────── OPERATIONAL CAPABILITIES (MERGED) ──────────────── */}
       <section
         id="features"
         className="bg-gradient-to-b from-[#EAF2FF] via-[#E5EFFF] to-[#EFF6FF] text-[#0B1F3A] py-16 sm:py-20 border-y border-blue-200/70 scroll-mt-24"
       >
-        <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12 space-y-16">
+        <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12 space-y-12">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
             <div className="lg:col-span-6">
               <div className="relative aspect-[3/2] w-full overflow-hidden rounded-2xl border border-blue-200/80 bg-white shadow-[0_16px_40px_-14px_rgba(11,31,58,0.14)]">
@@ -526,76 +515,58 @@ export default async function HomePage() {
                 <h2 className="font-display font-bold text-[#0B1F3A] text-[clamp(2rem,3.6vw,3.125rem)] leading-[1.06] tracking-[-0.03em]">
                   Built for daily dispatch speed and multi-branch scale.
                 </h2>
+                <p className="text-base text-[#475569] leading-[1.65] max-w-[54ch]">
+                  Engineered for courier networks that demand multi-branch
+                  control, automated carrier quoting, live visibility, and
+                  enterprise security without complexity.
+                </p>
               </div>
 
-              <div className="space-y-3.5">
-                {OPERATIONAL_CAPABILITIES.map((item) => (
-                  <div
-                    key={item.title}
-                    className="rounded-xl border border-blue-200/75 bg-white/85 backdrop-blur-xs px-5 py-4 shadow-xs transition-colors duration-200 hover:bg-white hover:border-blue-300"
+              <ul className="space-y-3 pt-1">
+                {OPERATIONAL_HIGHLIGHTS.map((highlight) => (
+                  <li
+                    key={highlight}
+                    className="flex items-start gap-3 text-sm sm:text-base font-medium text-[#0B1F3A]"
                   >
-                    <h3 className="text-base font-bold text-[#0B1F3A] flex items-center gap-2.5">
-                      <span
-                        className="h-2 w-2 rounded-full bg-[#0057FF] shrink-0"
-                        aria-hidden="true"
-                      />
-                      <span>{item.title}</span>
-                    </h3>
-                    <p className="mt-1.5 pl-4.5 text-sm sm:text-base text-[#475569] leading-[1.6]">
-                      {item.description}
-                    </p>
-                  </div>
+                    <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0057FF]/12 text-[#0057FF]">
+                      <Check className="h-3.5 w-3.5 stroke-[2.5]" />
+                    </span>
+                    <span>{highlight}</span>
+                  </li>
                 ))}
-              </div>
+              </ul>
             </div>
           </div>
 
-          {/* ── Detailed Core Platform Pillars (6 Cards) ── */}
-          <div className="pt-4 border-t border-blue-200/70">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
-              <div className="space-y-2 max-w-2xl">
-                <span className="inline-block text-xs font-bold uppercase tracking-[0.14em] text-[#0057FF]">
-                  Core Platform Advantages
-                </span>
-                <h3 className="font-display font-bold text-[#0B1F3A] text-[clamp(1.5rem,2.6vw,2.25rem)] leading-[1.1] tracking-[-0.025em]">
-                  Enterprise-grade reliability across every dispatch desk.
-                </h3>
-              </div>
-              <p className="text-sm sm:text-base text-[#475569] max-w-[44ch]">
-                Engineered for courier networks that demand security, live visibility, and automation without complexity.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 xl:gap-6">
-              {DISPATCH_PILLARS.map((pillar) => {
-                const Icon = pillar.icon;
-                return (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 xl:gap-6">
+            {DISPATCH_PILLARS.map((pillar) => {
+              const Icon = pillar.icon;
+              return (
+                <div
+                  key={pillar.title}
+                  className="group relative overflow-hidden rounded-2xl border border-blue-200/80 bg-white p-6 xl:p-7 shadow-[0_8px_28px_-12px_rgba(11,31,58,0.08)] transition-all duration-300 hover:-translate-y-1 hover:border-[#0057FF]/45 hover:shadow-[0_20px_42px_-14px_rgba(0,87,255,0.16)]"
+                >
                   <div
-                    key={pillar.title}
-                    className="group relative overflow-hidden rounded-2xl border border-blue-200/80 bg-white p-6 xl:p-7 shadow-[0_8px_28px_-12px_rgba(11,31,58,0.08)] transition-all duration-300 hover:-translate-y-1 hover:border-[#0057FF]/45 hover:shadow-[0_20px_42px_-14px_rgba(0,87,255,0.16)]"
-                  >
-                    <div
-                      className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#0057FF] to-[#3B82F6] opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-                      aria-hidden="true"
-                    />
-                    <div className="flex items-start justify-between gap-4 mb-4">
-                      <div className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-blue-200/80 bg-gradient-to-br from-[#EFF6FF] to-[#DBEAFE] text-[#0057FF] shadow-xs transition-all duration-300 group-hover:border-[#0057FF] group-hover:from-[#0057FF] group-hover:to-[#0046D5] group-hover:text-white">
-                        <Icon className="h-5 w-5 stroke-[1.9]" />
-                      </div>
-                      <span className="rounded-full bg-[#F0F6FF] border border-blue-200/70 px-3 py-1 text-[11px] font-semibold text-[#0057FF]">
-                        {pillar.subtitle}
-                      </span>
+                    className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#0057FF] to-[#3B82F6] opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                    aria-hidden="true"
+                  />
+                  <div className="flex items-start justify-between gap-4 mb-4">
+                    <div className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-blue-200/80 bg-gradient-to-br from-[#EFF6FF] to-[#DBEAFE] text-[#0057FF] shadow-xs transition-all duration-300 group-hover:border-[#0057FF] group-hover:from-[#0057FF] group-hover:to-[#0046D5] group-hover:text-white">
+                      <Icon className="h-5 w-5 stroke-[1.9]" />
                     </div>
-                    <h4 className="text-sm font-bold uppercase tracking-[0.08em] text-[#0B1F3A]">
-                      {pillar.title}
-                    </h4>
-                    <p className="mt-2 text-sm text-[#475569] leading-[1.65]">
-                      {pillar.description}
-                    </p>
+                    <span className="rounded-full bg-[#F0F6FF] border border-blue-200/70 px-3 py-1 text-[11px] font-semibold text-[#0057FF]">
+                      {pillar.subtitle}
+                    </span>
                   </div>
-                );
-              })}
-            </div>
+                  <h3 className="text-sm font-bold uppercase tracking-[0.08em] text-[#0B1F3A]">
+                    {pillar.title}
+                  </h3>
+                  <p className="mt-2 text-sm text-[#475569] leading-[1.65]">
+                    {pillar.description}
+                  </p>
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>
