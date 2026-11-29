@@ -31,7 +31,7 @@ import {
 import HeroRouteCanvas from "@/components/landing/HeroRouteCanvas";
 import OperationsWorkbench from "@/components/landing/OperationsWorkbench";
 
-export const revalidate = 3600;
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = buildPageMetadata({
   title: `${SITE_CONFIG.fullBrand} — All-In-One Courier & Cargo Management SaaS`,
@@ -227,69 +227,143 @@ function getDefaultChecklist(plan: {
   }
 }
 
-async function getLandingPlans(): Promise<PublicPlan[]> {
+function parsePlanFeatures(raw: unknown): Record<string, unknown> {
+  if (typeof raw === "string") {
+    try {
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === "object"
+        ? (parsed as Record<string, unknown>)
+        : {};
+    } catch {
+      return {};
+    }
+  }
+  return raw && typeof raw === "object"
+    ? (raw as Record<string, unknown>)
+    : {};
+}
+
+function getYearlyDiscountPercent(
+  featuresObj: Record<string, unknown>,
+  monthlyPrice: number
+): number {
+  const discountRaw = featuresObj.yearlyDiscountPercent;
+  if (discountRaw !== undefined && !Number.isNaN(Number(discountRaw))) {
+    return Number(discountRaw);
+  }
+  const annualRaw = featuresObj.annualPrice;
+  if (
+    annualRaw !== undefined &&
+    !Number.isNaN(Number(annualRaw)) &&
+    monthlyPrice > 0
+  ) {
+    return Math.round((1 - Number(annualRaw) / (monthlyPrice * 12)) * 100);
+  }
+  return 20;
+}
+
+async function getLandingPlans(): Promise<{
+  plans: PublicPlan[];
+  trialDays: number;
+  trialDescription?: string;
+  trialFeatures?: string[];
+}> {
   try {
     const dbPlans = await prisma.plan.findMany({
-      where: {
-        code: { notIn: ["trial", "free"] },
-      },
       orderBy: { priceMonthlyUsd: "asc" },
     });
 
-    if (!dbPlans.length) return FALLBACK_PLANS;
+    if (!dbPlans.length) {
+      return { plans: FALLBACK_PLANS, trialDays: 14 };
+    }
 
-    return dbPlans.map((plan) => {
-      let featuresObj: Record<string, unknown> = {};
-      if (typeof plan.features === "string") {
-        try {
-          featuresObj = JSON.parse(plan.features);
-        } catch {
-          featuresObj = {};
-        }
-      } else if (plan.features && typeof plan.features === "object") {
-        featuresObj = plan.features as Record<string, unknown>;
-      }
+    const trialRow = dbPlans.find((p) => p.code === "trial");
+    const trialFeaturesObj = trialRow ? parsePlanFeatures(trialRow.features) : {};
+    const trialDaysRaw = Number(trialFeaturesObj.trialDays);
+    const trialDays =
+      Number.isFinite(trialDaysRaw) && trialDaysRaw > 0 ? trialDaysRaw : 14;
+    const trialDescription =
+      typeof trialFeaturesObj.description === "string" &&
+      trialFeaturesObj.description.trim().length > 0
+        ? trialFeaturesObj.description
+        : undefined;
+    const trialFeatures =
+      Array.isArray(trialFeaturesObj.featuresList) &&
+      trialFeaturesObj.featuresList.length > 0
+        ? trialFeaturesObj.featuresList.map((item) => String(item))
+        : undefined;
 
-      const rawPrice = Number(plan.priceMonthlyUsd);
-      const featuresList =
-        Array.isArray(featuresObj.featuresList) &&
-        featuresObj.featuresList.length > 0
-          ? featuresObj.featuresList.map((item) => String(item))
-          : getDefaultChecklist(plan);
+    const paidPlans = dbPlans
+      .filter((plan) => {
+        if (plan.code === "trial" || plan.code === "free") return false;
+        const featuresObj = parsePlanFeatures(plan.features);
+        return featuresObj.isActive !== false;
+      })
+      .map((plan) => {
+        const featuresObj = parsePlanFeatures(plan.features);
+        const rawPrice = Number(plan.priceMonthlyUsd);
+        const monthlyPrice = Number.isFinite(rawPrice) ? rawPrice : 0;
+        const featuresList =
+          Array.isArray(featuresObj.featuresList) &&
+          featuresObj.featuresList.length > 0
+            ? featuresObj.featuresList.map((item) => String(item))
+            : getDefaultChecklist(plan);
 
-      const discountRaw = featuresObj.yearlyDiscountPercent;
-      const yearlyDiscountPercent =
-        discountRaw !== undefined && !Number.isNaN(Number(discountRaw))
-          ? Number(discountRaw)
-          : 20;
+        const yearlyDiscountPercent = getYearlyDiscountPercent(
+          featuresObj,
+          monthlyPrice
+        );
+        const annualRaw = featuresObj.annualPrice;
+        const annualPrice =
+          annualRaw !== undefined && Number.isFinite(Number(annualRaw))
+            ? Number(annualRaw)
+            : undefined;
+        const currency =
+          typeof featuresObj.currency === "string" &&
+          featuresObj.currency.trim().length > 0
+            ? featuresObj.currency.trim()
+            : "PKR";
 
-      return {
-        id: plan.id,
-        code: plan.code,
-        name: plan.name,
-        priceMonthly: Number.isFinite(rawPrice) ? rawPrice : 0,
-        currency: "PKR",
-        maxUsers: plan.maxUsers,
-        maxShipmentsPerMonth: plan.maxShipmentsPerMonth,
-        description:
-          typeof featuresObj.description === "string" &&
-          featuresObj.description.trim().length > 0
-            ? featuresObj.description
-            : `Built for teams managing up to ${plan.maxShipmentsPerMonth} monthly shipments.`,
-        featuresList,
-        yearlyDiscountPercent,
-      };
-    });
+        return {
+          id: plan.id,
+          code: plan.code,
+          name: plan.name,
+          priceMonthly: monthlyPrice,
+          annualPrice,
+          currency,
+          maxUsers: plan.maxUsers,
+          maxShipmentsPerMonth: plan.maxShipmentsPerMonth,
+          description:
+            typeof featuresObj.description === "string" &&
+            featuresObj.description.trim().length > 0
+              ? featuresObj.description
+              : `Built for teams managing up to ${plan.maxShipmentsPerMonth} monthly shipments.`,
+          featuresList,
+          yearlyDiscountPercent,
+        };
+      });
+
+    return {
+      plans: paidPlans.length > 0 ? paidPlans : FALLBACK_PLANS,
+      trialDays,
+      trialDescription,
+      trialFeatures,
+    };
   } catch {
-    return FALLBACK_PLANS;
+    return { plans: FALLBACK_PLANS, trialDays: 14 };
   }
 }
 
 export default async function HomePage() {
-  const plans = await getLandingPlans();
+  const { plans, trialDays, trialDescription, trialFeatures } =
+    await getLandingPlans();
 
   const softwareOffers = [
-    { name: "14-Day Free Trial", price: 0, priceCurrency: "PKR" },
+    {
+      name: `${trialDays}-Day Free Trial`,
+      price: 0,
+      priceCurrency: plans[0]?.currency || "PKR",
+    },
     ...plans.map((p) => ({
       name: p.name,
       price: p.priceMonthly,
@@ -649,7 +723,12 @@ export default async function HomePage() {
         className="bg-white text-[#0B1F3A] py-14 sm:py-16 border-b border-blue-100 scroll-mt-24"
       >
         <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12">
-          <PricingSectionClient plans={plans} />
+          <PricingSectionClient
+            plans={plans}
+            trialDays={trialDays}
+            trialDescription={trialDescription}
+            trialFeatures={trialFeatures}
+          />
         </div>
       </section>
 

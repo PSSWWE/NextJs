@@ -25,6 +25,7 @@ export type PublicPlan = {
   code: string;
   name: string;
   priceMonthly: number;
+  annualPrice?: number;
   currency: string;
   maxUsers: number;
   maxShipmentsPerMonth: number;
@@ -82,7 +83,17 @@ const FREE_TRIAL_FEATURES = [
   "No credit card required",
 ];
 
-export function PricingSectionClient({ plans }: { plans: PublicPlan[] }) {
+export function PricingSectionClient({
+  plans,
+  trialDays = 14,
+  trialDescription,
+  trialFeatures,
+}: {
+  plans: PublicPlan[];
+  trialDays?: number;
+  trialDescription?: string;
+  trialFeatures?: string[];
+}) {
   const [annual, setAnnual] = useState(false);
 
   const formatMoney = (amount: number, currency: string) => {
@@ -92,6 +103,30 @@ export function PricingSectionClient({ plans }: { plans: PublicPlan[] }) {
     if (currency === "GBP") return `£${rounded.toLocaleString()}`;
     return `${currency} ${rounded.toLocaleString()}`;
   };
+
+  const positiveDiscounts = plans
+    .map((p) => p.yearlyDiscountPercent)
+    .filter((d) => Number.isFinite(d) && d > 0);
+  const maxDiscount = positiveDiscounts.length
+    ? Math.max(...positiveDiscounts)
+    : 0;
+  const minDiscount = positiveDiscounts.length
+    ? Math.min(...positiveDiscounts)
+    : 0;
+  const toggleDiscountLabel =
+    maxDiscount <= 0
+      ? null
+      : minDiscount === maxDiscount
+        ? `Save ${Math.round(maxDiscount)}%`
+        : `Save up to ${Math.round(maxDiscount)}%`;
+
+  const resolvedTrialFeatures =
+    trialFeatures && trialFeatures.length > 0
+      ? trialFeatures
+      : FREE_TRIAL_FEATURES;
+  const resolvedTrialDesc =
+    trialDescription ||
+    "Explore the complete courier and cargo platform with zero upfront commitment.";
 
   const totalCards = 1 + plans.length;
   const desktopGridColsClass =
@@ -112,8 +147,8 @@ export function PricingSectionClient({ plans }: { plans: PublicPlan[] }) {
             Plans built to scale with your shipment volume.
           </h2>
           <p className="mt-2.5 text-base text-[#475569] leading-[1.6] max-w-[56ch]">
-            Start with a 14-day free trial and upgrade as your branches, staff
-            seats, and monthly consignments grow.
+            Start with a {trialDays}-day free trial and upgrade as your branches,
+            staff seats, and monthly consignments grow.
           </p>
         </div>
 
@@ -147,15 +182,17 @@ export function PricingSectionClient({ plans }: { plans: PublicPlan[] }) {
             }`}
           >
             <span>Annual</span>
-            <span
-              className={`rounded-full px-2 py-0.5 text-[11px] font-bold tracking-tight transition-colors ${
-                annual
-                  ? "bg-white/20 text-white"
-                  : "bg-[#0057FF]/12 text-[#0057FF]"
-              }`}
-            >
-              Save 20%
-            </span>
+            {toggleDiscountLabel && (
+              <span
+                className={`rounded-full px-2 py-0.5 text-[11px] font-bold tracking-tight transition-colors ${
+                  annual
+                    ? "bg-white/20 text-white"
+                    : "bg-[#0057FF]/12 text-[#0057FF]"
+                }`}
+              >
+                {toggleDiscountLabel}
+              </span>
+            )}
           </button>
         </div>
       </div>
@@ -169,22 +206,21 @@ export function PricingSectionClient({ plans }: { plans: PublicPlan[] }) {
           <div>
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-base font-bold tracking-tight text-[#0B1F3A]">
-                14-day free trial
+                {trialDays}-day free trial
               </h3>
               <span className="shrink-0 rounded-full bg-blue-100 px-2.5 py-0.5 text-[11px] font-semibold text-[#0057FF]">
                 Trial
               </span>
             </div>
             <p className="mt-2 text-sm leading-relaxed text-[#475569] min-h-[3.5rem]">
-              Explore the complete courier and cargo platform with zero upfront
-              commitment.
+              {resolvedTrialDesc}
             </p>
             <div className="mt-5 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
               <span className="font-display text-[1.55rem] xl:text-[1.85rem] 2xl:text-[2.1rem] leading-[1.05] tracking-[-0.03em] font-bold text-[#0B1F3A] tabular-nums whitespace-nowrap">
                 {formatMoney(0, plans[0]?.currency || "PKR")}
               </span>
               <span className="text-xs font-medium text-[#475569]">
-                / 14 days
+                / {trialDays} days
               </span>
             </div>
             <p className="mt-1.5 min-h-[1.25rem] text-xs font-medium text-[#475569]/85">
@@ -192,7 +228,7 @@ export function PricingSectionClient({ plans }: { plans: PublicPlan[] }) {
             </p>
             <div className="my-5 border-t border-blue-200/70" />
             <ul className="space-y-2.5 text-sm text-[#0B1F3A]/90">
-              {FREE_TRIAL_FEATURES.map((feature) => (
+              {resolvedTrialFeatures.map((feature) => (
                 <li key={feature} className="flex items-start gap-2.5">
                   <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-blue-100 text-[#0057FF]">
                     <Check className="h-2.5 w-2.5 stroke-[2.75]" />
@@ -216,9 +252,11 @@ export function PricingSectionClient({ plans }: { plans: PublicPlan[] }) {
         {/* Paid Tiers */}
         {plans.map((plan) => {
           const isPopular = plan.code === "growth" || plan.code === "business";
-          const displayPrice = annual
-            ? plan.priceMonthly * (1 - plan.yearlyDiscountPercent / 100)
-            : plan.priceMonthly;
+          const effectiveDiscount = plan.yearlyDiscountPercent;
+          const annualTotal =
+            plan.priceMonthly * 12 * (1 - effectiveDiscount / 100);
+          const displayPrice =
+            plan.priceMonthly * (1 - (annual ? effectiveDiscount / 100 : 0));
 
           return (
             <div
@@ -266,7 +304,7 @@ export function PricingSectionClient({ plans }: { plans: PublicPlan[] }) {
                         {formatMoney(plan.priceMonthly, plan.currency)}
                       </span>
                       <span className="text-[#0057FF] font-semibold">
-                        Save {plan.yearlyDiscountPercent}% annually
+                        Save {effectiveDiscount}% ({formatMoney(annualTotal, plan.currency)}/yr)
                       </span>
                     </p>
                   ) : (

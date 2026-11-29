@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireSuperAdmin } from "@/lib/auth/requireSuperAdmin";
 
@@ -81,6 +82,7 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
       }
     });
 
+    revalidatePath("/");
     return NextResponse.json({ success: true, plan });
   } catch (error) {
     console.error("Error updating plan:", error);
@@ -126,6 +128,7 @@ export async function DELETE(req: NextRequest, { params }: RouteParams) {
         data: { features }
       });
 
+      revalidatePath("/");
       return NextResponse.json({
         success: true,
         message: "Plan has active subscriptions. It was deactivated instead of deleted.",
@@ -138,6 +141,7 @@ export async function DELETE(req: NextRequest, { params }: RouteParams) {
       where: { id: planId }
     });
 
+    revalidatePath("/");
     return NextResponse.json({ success: true, message: "Plan deleted successfully" });
   } catch (error) {
     console.error("Error deleting plan:", error);
