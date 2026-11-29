@@ -380,7 +380,7 @@ export default async function HomePage() {
       <section className="relative min-h-[82dvh] sm:min-h-[86dvh] bg-gradient-to-br from-[#FFFFFF] via-[#F0F6FF] to-[#DFECFF] text-[#0B1F3A] flex flex-col justify-center pt-28 sm:pt-32 pb-16 sm:pb-20 border-b border-blue-200/70">
         <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
           <Image
-            src="/landing/hero-aircargo-light.jpg"
+            src="/landing/hero-courier-logistics.jpg"
             alt=""
             fill
             priority
