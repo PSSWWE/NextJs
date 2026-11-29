@@ -36,7 +36,7 @@ const nextConfig: NextConfig = {
       "img-src 'self' data: blob: https:",
       "font-src 'self' data:",
       "connect-src 'self' https://client.crisp.chat wss://client.crisp.chat https://cdn.jsdelivr.net https://api.stripe.com",
-      "frame-src 'self' https://js.stripe.com",
+      "frame-src 'self' https://js.stripe.com https://maps.google.com https://www.google.com",
       "worker-src 'self' blob:",
       "object-src 'none'",
       "base-uri 'self'",
