@@ -105,12 +105,22 @@ export function PricingSectionClient({ plans }: { plans: PublicPlan[] }) {
 
   return (
     <div>
-      {/* Connected Segmented Billing Control */}
-      <div className="flex justify-start sm:justify-center mb-10">
+      {/* Header + Connected Segmented Billing Control */}
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 mb-7">
+        <div className="max-w-2xl">
+          <h2 className="font-display font-bold text-[#0B1F3A] text-[clamp(2rem,3.6vw,3.125rem)] leading-[1.06] tracking-[-0.03em]">
+            Plans built to scale with your shipment volume.
+          </h2>
+          <p className="mt-2.5 text-base text-[#475569] leading-[1.6] max-w-[56ch]">
+            Start with a 14-day free trial and upgrade as your branches, staff
+            seats, and monthly consignments grow.
+          </p>
+        </div>
+
         <div
           role="radiogroup"
           aria-label="Billing interval"
-          className="inline-flex items-center gap-1 rounded-full border border-blue-200/80 bg-[#F0F6FF] p-1 shadow-xs"
+          className="inline-flex self-start lg:self-end shrink-0 items-center gap-1 rounded-full border border-blue-200/80 bg-[#F0F6FF] p-1 shadow-xs"
         >
           <button
             type="button"
@@ -152,7 +162,7 @@ export function PricingSectionClient({ plans }: { plans: PublicPlan[] }) {
 
       {/* 5-Column Pricing Grid */}
       <div
-        className={`grid grid-cols-1 md:grid-cols-2 ${desktopGridColsClass} gap-4 xl:gap-5 items-stretch`}
+        className={`grid grid-cols-1 md:grid-cols-2 ${desktopGridColsClass} gap-3 xl:gap-3.5 items-stretch`}
       >
         {/* Free Trial Tier */}
         <div className="relative flex flex-col justify-between rounded-2xl border border-dashed border-blue-300/80 bg-[#F5F9FF] p-5 xl:p-6 transition-all duration-300 hover:-translate-y-1 hover:border-blue-400 hover:bg-white hover:shadow-[0_16px_36px_-14px_rgba(0,87,255,0.12)]">

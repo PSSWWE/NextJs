@@ -646,19 +646,9 @@ export default async function HomePage() {
       {/* ───────────────────────── PRICING ───────────────────────── */}
       <section
         id="pricing"
-        className="bg-white text-[#0B1F3A] py-20 sm:py-24 border-b border-blue-100 scroll-mt-24"
+        className="bg-white text-[#0B1F3A] py-14 sm:py-16 border-b border-blue-100 scroll-mt-24"
       >
         <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12">
-          <div className="max-w-2xl mb-10">
-            <h2 className="font-display font-bold text-[#0B1F3A] text-[clamp(2rem,3.6vw,3.125rem)] leading-[1.06] tracking-[-0.03em]">
-              Plans built to scale with your shipment volume.
-            </h2>
-            <p className="mt-3 text-base text-[#475569] leading-[1.6] max-w-[56ch]">
-              Start with a 14-day free trial and upgrade as your branches,
-              staff seats, and monthly consignments grow.
-            </p>
-          </div>
-
           <PricingSectionClient plans={plans} />
         </div>
       </section>
