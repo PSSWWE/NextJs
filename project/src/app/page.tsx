@@ -462,26 +462,6 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ──────────────── INTERACTIVE OPERATIONS WORKBENCH ──────────────── */}
-      <section
-        id="workflow"
-        className="bg-[#F5F9FF] text-[#0B1F3A] py-20 sm:py-24 scroll-mt-24"
-      >
-        <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
-            <h2 className="font-display font-bold text-[#0B1F3A] text-[clamp(2rem,3.6vw,3.125rem)] leading-[1.06] tracking-[-0.03em] max-w-2xl">
-              Quote, route, and reconcile in one workspace.
-            </h2>
-            <p className="text-base text-[#475569] max-w-[46ch] leading-[1.6]">
-              Inspect how courier teams calculate carrier rates, share tracking
-              links, and automate ledger postings across branches.
-            </p>
-          </div>
-
-          <OperationsWorkbench />
-        </div>
-      </section>
-
       {/* ──────────────── OPERATIONAL CAPABILITIES ──────────────── */}
       <section
         id="features"
@@ -596,8 +576,28 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* ──────────────── INTERACTIVE OPERATIONS WORKBENCH ──────────────── */}
+      <section
+        id="workflow"
+        className="bg-[#F5F9FF] text-[#0B1F3A] py-20 sm:py-24 border-b border-blue-100 scroll-mt-24"
+      >
+        <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
+            <h2 className="font-display font-bold text-[#0B1F3A] text-[clamp(2rem,3.6vw,3.125rem)] leading-[1.06] tracking-[-0.03em] max-w-2xl">
+              Quote, route, and reconcile in one workspace.
+            </h2>
+            <p className="text-base text-[#475569] max-w-[46ch] leading-[1.6]">
+              Inspect how courier teams calculate carrier rates, share tracking
+              links, and automate ledger postings across branches.
+            </p>
+          </div>
+
+          <OperationsWorkbench />
+        </div>
+      </section>
+
       {/* ──────────────── THREE-STEP LAUNCH TIMELINE ──────────────── */}
-      <section className="bg-[#F5F9FF] text-[#0B1F3A] py-14 sm:py-16 border-b border-blue-100">
+      <section className="bg-gradient-to-b from-[#EAF2FF]/65 to-[#F5F9FF] text-[#0B1F3A] py-14 sm:py-16 border-b border-blue-100">
         <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12">
           <div className="text-center mx-auto max-w-2xl mb-10 space-y-3">
             <span className="inline-block text-xs font-bold uppercase tracking-[0.14em] text-[#0057FF]">

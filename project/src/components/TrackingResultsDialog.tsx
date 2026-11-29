@@ -387,7 +387,7 @@ export default function TrackingResultsDialog(props: {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="h-13 px-14 sm:px-18 rounded-full bg-linear-to-r from-sky-400 to-blue-600 hover:from-sky-500 hover:to-blue-700 text-white font-semibold text-base shadow-lg shadow-blue-500/25 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-all active:scale-[0.98] inline-flex items-center justify-center whitespace-nowrap"
+                  className="group h-13 px-14 sm:px-18 rounded-full bg-linear-to-r from-sky-400 to-blue-600 hover:from-sky-500 hover:to-blue-700 text-white font-semibold text-base shadow-lg shadow-blue-500/25 hover:-translate-y-0.5 hover:scale-[1.03] hover:shadow-xl hover:shadow-blue-500/35 active:translate-y-0 active:scale-[0.96] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 inline-flex items-center justify-center whitespace-nowrap"
                 >
                   {loading ? (
                     <>
@@ -397,7 +397,7 @@ export default function TrackingResultsDialog(props: {
                   ) : (
                     <>
                       Search
-                      <ArrowRight className="w-4 h-4 ml-2" />
+                      <ArrowRight className="w-4 h-4 ml-2 transition-transform duration-200 group-hover:translate-x-1" />
                     </>
                   )}
                 </button>
@@ -480,21 +480,21 @@ export default function TrackingResultsDialog(props: {
                             const done = i < activeIndex;
                             const isCurrent = i === activeIndex;
                             return (
-                              <div key={stage} className="flex flex-col items-center min-w-0">
-                                <span className="flex shrink-0 items-center justify-center w-8 h-8">
+                              <div key={stage} className="group flex flex-col items-center min-w-0 cursor-pointer select-none">
+                                <span className="flex shrink-0 items-center justify-center w-8 h-8 transition-transform duration-200 group-hover:scale-110 group-active:scale-95">
                                   {done ? (
-                                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-green-500 text-white">
+                                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-green-500 text-white transition-all duration-200 group-hover:bg-green-600 group-hover:ring-4 group-hover:ring-green-500/25">
                                       <CheckCircle2 className="h-4 w-4" />
                                     </span>
                                   ) : isCurrent ? (
-                                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-500">
+                                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-500 transition-all duration-200 group-hover:bg-blue-600 group-hover:ring-4 group-hover:ring-blue-500/25">
                                       <span className="h-2 w-2 rounded-full bg-white" />
                                     </span>
                                   ) : (
-                                    <span className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-gray-300 dark:border-gray-500 bg-white dark:bg-gray-800" />
+                                    <span className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-gray-300 dark:border-gray-500 bg-white dark:bg-gray-800 transition-all duration-200 group-hover:border-blue-400 group-hover:ring-4 group-hover:ring-blue-400/20" />
                                   )}
                                 </span>
-                                <span className={`mt-2 text-center text-xs font-medium whitespace-nowrap ${isCurrent ? "text-blue-600 dark:text-blue-400" : done ? "text-gray-700 dark:text-gray-300" : "text-gray-500 dark:text-gray-400"}`}>
+                                <span className={`mt-2 text-center text-xs font-medium whitespace-nowrap transition-colors duration-200 ${isCurrent ? "text-blue-600 dark:text-blue-400" : done ? "text-gray-700 dark:text-gray-300 group-hover:text-green-600 dark:group-hover:text-green-400" : "text-gray-500 dark:text-gray-400 group-hover:text-blue-600 dark:group-hover:text-blue-400"}`}>
                                   {stage}
                                 </span>
                               </div>

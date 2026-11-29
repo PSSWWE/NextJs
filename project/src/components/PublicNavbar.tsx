@@ -7,10 +7,10 @@ import { usePathname } from "next/navigation";
 import { Menu, X, ArrowRight } from "lucide-react";
 
 const NAV_LINKS = [
-  { href: "/#workflow", label: "Workflow" },
   { href: "/#features", label: "Capabilities" },
+  { href: "/#workflow", label: "Workflow" },
   { href: "/#pricing", label: "Pricing" },
-  { href: "/tracking", label: "Track shipment" },
+  { href: "/tracking", label: "Track Shipment" },
 ];
 
 export default function PublicNavbar() {
@@ -57,7 +57,7 @@ export default function PublicNavbar() {
 
           <nav
             aria-label="Primary navigation"
-            className={`hidden md:flex items-center gap-8 text-sm font-medium ${
+            className={`hidden md:flex items-center gap-2 text-sm font-medium ${
               isHome ? "text-[#334155]" : "text-slate-600 dark:text-slate-300"
             }`}
           >
@@ -67,8 +67,8 @@ export default function PublicNavbar() {
                 href={item.href}
                 className={
                   isHome
-                    ? "hover:text-[#0057FF] transition-colors duration-200"
-                    : "hover:text-[#07131E] dark:hover:text-white transition-colors duration-200"
+                    ? "rounded-full px-3.5 py-1.5 transition-all duration-200 hover:bg-blue-50/90 hover:text-[#0057FF] active:scale-95 cursor-pointer"
+                    : "rounded-full px-3.5 py-1.5 transition-all duration-200 hover:bg-slate-100 dark:hover:bg-zinc-800/80 hover:text-[#07131E] dark:hover:text-white active:scale-95 cursor-pointer"
                 }
               >
                 {item.label}

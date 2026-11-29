@@ -53,18 +53,18 @@ export default function PublicLayout({
                 <ul className="space-y-2.5 text-sm text-[#475569]">
                   <li>
                     <Link
-                      href="/#workflow"
-                      className="hover:text-[#0057FF] transition-colors duration-200"
-                    >
-                      Operations workbench
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
                       href="/#features"
                       className="hover:text-[#0057FF] transition-colors duration-200"
                     >
                       Capabilities
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      href="/#workflow"
+                      className="hover:text-[#0057FF] transition-colors duration-200"
+                    >
+                      Operations workbench
                     </Link>
                   </li>
                   <li>
@@ -77,18 +77,18 @@ export default function PublicLayout({
                   </li>
                   <li>
                     <Link
-                      href="/#faq"
+                      href="/tracking"
                       className="hover:text-[#0057FF] transition-colors duration-200"
                     >
-                      Questions
+                      Track Shipment
                     </Link>
                   </li>
                   <li>
                     <Link
-                      href="/tracking"
+                      href="/#faq"
                       className="hover:text-[#0057FF] transition-colors duration-200"
                     >
-                      Real-time tracking
+                      Questions
                     </Link>
                   </li>
                 </ul>
