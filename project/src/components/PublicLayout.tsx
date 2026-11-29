@@ -7,7 +7,7 @@ import PublicNavbar from "./PublicNavbar";
 import { FaWhatsapp } from "react-icons/fa";
 import { Mail, MapPin, Phone } from "lucide-react";
 
-const WHATSAPP_NUMBER = "923008482321";
+const WHATSAPP_NUMBER = "923398984321";
 const WHATSAPP_URL = `https://wa.me/${WHATSAPP_NUMBER}`;
 
 export default function PublicLayout({
@@ -142,27 +142,27 @@ export default function PublicLayout({
                   <li className="flex items-start gap-2.5">
                     <MapPin className="w-4 h-4 shrink-0 mt-0.5 text-[#0057FF]" />
                     <span>
-                      LGF-44, Land Mark Plaza, Jail Road
+                      Office 1208, 12th Floor, Al Hafeez Heights,
                       <br />
-                      Lahore, 54660, Pakistan
+                      Galib Road, Lahore 54660, PK
                     </span>
                   </li>
                   <li>
                     <a
-                      href="tel:+923008482321"
+                      href="tel:+923398984321"
                       className="flex items-center gap-2.5 hover:text-[#0057FF] transition-colors duration-200 tabular-nums"
                     >
                       <Phone className="w-4 h-4 shrink-0 text-[#0057FF]" />
-                      <span>+92 300 8482 321</span>
+                      <span>+92 33 9898 4321</span>
                     </a>
                   </li>
                   <li>
                     <a
-                      href="mailto:info@psswwe.com"
+                      href="mailto:support@psswwe.com"
                       className="flex items-center gap-2.5 hover:text-[#0057FF] transition-colors duration-200"
                     >
                       <Mail className="w-4 h-4 shrink-0 text-[#0057FF]" />
-                      <span>info@psswwe.com</span>
+                      <span>support@psswwe.com</span>
                     </a>
                   </li>
                 </ul>

@@ -22,9 +22,9 @@ export const DEFAULT_BRANDING: Branding = {
   accentColor: "blue",
   invoiceDisclaimer:
     "No cash, Cash equivalent, Gold jewelary or Dangerous goods accepted. Insurance is compulsory from shipper side, PSS is not responsible for any loss and damage goods.",
-  supportEmail: "info@psswwe.com",
-  supportPhone: "+92 (21) 111-222-333",
-  supportAddress: "LG-44, Land Mark Plaza, 5-6 Jail Road, Lahore",
+  supportEmail: "support@psswwe.com",
+  supportPhone: "+92 33 9898 4321",
+  supportAddress: "Office 1208, 12th Floor, Al Hafeez Heights, Galib Road, Lahore 54660, PK",
 };
 
 const CACHE_KEY = "org_branding_cache";

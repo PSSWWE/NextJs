@@ -487,7 +487,7 @@ export default function BrandingSettingsPage() {
                     value={invoiceSupportPhone}
                     onChange={(e) => setInvoiceSupportPhone(e.target.value)}
                     disabled={!canManage}
-                    placeholder="e.g. +92 21 111-222"
+                    placeholder="e.g. +92 33 9898 4321"
                     className="bg-white dark:bg-slate-950"
                   />
                 </div>
@@ -498,7 +498,7 @@ export default function BrandingSettingsPage() {
                     value={invoiceSupportAddress}
                     onChange={(e) => setInvoiceSupportAddress(e.target.value)}
                     disabled={!canManage}
-                    placeholder="e.g. LG-44, Land Mark Plaza, Lahore"
+                    placeholder="e.g. Office 1208, 12th Floor, Al Hafeez Heights, Galib Road, Lahore 54660, PK"
                     className="bg-white dark:bg-slate-950"
                   />
                 </div>

@@ -94,9 +94,9 @@ export default function ReceiptPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [org, setOrg] = useState<any>(null);
-  const [supportAddress, setSupportAddress] = useState("LG-44, Land Mark Plaza, 5-6 Jail Road, Lahore");
-  const [supportPhone, setSupportPhone] = useState("+92 (21) 111-222-333");
-  const [supportEmail, setSupportEmail] = useState("info@psswwe.com");
+  const [supportAddress, setSupportAddress] = useState("Office 1208, 12th Floor, Al Hafeez Heights, Galib Road, Lahore 54660, PK");
+  const [supportPhone, setSupportPhone] = useState("+92 33 9898 4321");
+  const [supportEmail, setSupportEmail] = useState("support@psswwe.com");
 
   useEffect(() => {
     if (typeof window !== "undefined") {

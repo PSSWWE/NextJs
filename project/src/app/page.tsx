@@ -695,8 +695,9 @@ export default async function HomePage() {
                     </p>
                     <p className="text-sm text-[#475569] mt-0.5">
                       {SITE_CONFIG.address.streetAddress},{" "}
-                      {SITE_CONFIG.address.addressLocality},{" "}
-                      {SITE_CONFIG.address.postalCode}, Pakistan
+                      {SITE_CONFIG.address.addressLocality}{" "}
+                      {SITE_CONFIG.address.postalCode},{" "}
+                      {SITE_CONFIG.address.addressCountry}
                     </p>
                   </div>
                 </div>

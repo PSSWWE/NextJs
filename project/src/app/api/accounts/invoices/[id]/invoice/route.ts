@@ -119,9 +119,9 @@ export async function GET(
       select: { logoUrl: true, name: true, slug: true }
     });
 
-    const supportEmail = searchParams.get('support_email') || 'info@psswwe.com';
-    const supportPhone = searchParams.get('support_phone') || '+92 (21) 111-222-333';
-    const supportAddress = searchParams.get('support_address') || 'LG-44, Land Mark Plaza, 5-6 Jail Road, Lahore';
+    const supportEmail = searchParams.get('support_email') || 'support@psswwe.com';
+    const supportPhone = searchParams.get('support_phone') || '+92 33 9898 4321';
+    const supportAddress = searchParams.get('support_address') || 'Office 1208, 12th Floor, Al Hafeez Heights, Galib Road, Lahore 54660, PK';
     const disclaimer = searchParams.get('disclaimer') || 'No cash, Cash equivalent, Gold jewelary or Dangerous goods accepted. Insurance is compulsory from shipper side, PSS is not responsible for any loss and damage goods.';
 
     // Convert logo and footer to base64

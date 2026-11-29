@@ -7,11 +7,11 @@ export const SITE_CONFIG = {
   tagline: "All-In-One Courier & Cargo Management SaaS",
   description:
     "Cloud-based courier, cargo, and logistics management SaaS. Automate bookings, real-time shipment tracking, multi-branch operations, automated invoicing, and double-entry accounting.",
-  email: "info@psswwe.com",
-  phone: "+92 300 8482 321",
-  whatsapp: "923008482321",
+  email: "support@psswwe.com",
+  phone: "+92 33 9898 4321",
+  whatsapp: "923398984321",
   address: {
-    streetAddress: "LGF-44, Land Mark Plaza, Jail Road",
+    streetAddress: "Office 1208, 12th Floor, Al Hafeez Heights, Galib Road",
     addressLocality: "Lahore",
     postalCode: "54660",
     addressCountry: "PK",

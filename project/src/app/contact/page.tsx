@@ -51,9 +51,9 @@ export default function ContactPage() {
   };
 
   const contactInfo = [
-    { icon: Phone, title: "Phone", content: "+92 300 8482 321", link: "tel:+923008482321" },
-    { icon: Mail, title: "Email", content: "info@psswwe.com", link: "mailto:info@psswwe.com" },
-    { icon: MapPin, title: "Address", content: "LGF-44, Land Mark Plaza, Jail Road\nLahore, 54660, Pakistan", link: null },
+    { icon: Phone, title: "Phone", content: "+92 33 9898 4321", link: "tel:+923398984321" },
+    { icon: Mail, title: "Email", content: "support@psswwe.com", link: "mailto:support@psswwe.com" },
+    { icon: MapPin, title: "Address", content: "Office 1208, 12th Floor, Al Hafeez Heights,\nGalib Road, Lahore 54660, PK", link: null },
     { icon: Clock, title: "Business Hours", content: "Monday - Friday: 9:00 AM - 6:00 PM\nSaturday: 10:00 AM - 4:00 PM\nSunday: Closed", link: null },
   ];
 
