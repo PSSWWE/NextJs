@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Search, Check, Plus, Send, ArrowRight, Sparkles } from "lucide-react";
+import { Search, Check, Plus, Send, ArrowRight, Sparkles, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -33,6 +33,56 @@ export type PublicPlan = {
   featuresList: string[];
   yearlyDiscountPercent: number;
 };
+
+export function HeroDemoButton() {
+  const router = useRouter();
+  const [loading, setLoading] = useState(false);
+
+  const handleLaunchDemo = async () => {
+    if (loading) return;
+    setLoading(true);
+    try {
+      const response = await fetch("/api/auth/demo", {
+        method: "POST",
+      });
+      const data = await response.json().catch(() => ({}));
+      if (response.ok) {
+        toast.success(data.message || "Welcome to the live demo workspace!");
+        router.push("/dashboard");
+        router.refresh();
+      } else {
+        toast.error(
+          data.message || data.error || "Unable to launch demo. Please try again."
+        );
+      }
+    } catch {
+      toast.error("Unable to launch demo. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={handleLaunchDemo}
+      disabled={loading}
+      className="inline-flex items-center gap-2.5 rounded-lg bg-[#0057FF] hover:bg-[#0046D5] disabled:opacity-75 px-6 py-3.5 text-base font-semibold text-white shadow-lg shadow-[#0057FF]/25 transition-colors duration-200 cursor-pointer"
+    >
+      {loading ? (
+        <>
+          <Loader2 className="w-4 h-4 animate-spin" />
+          Launching demo...
+        </>
+      ) : (
+        <>
+          Try live demo
+          <ArrowRight className="w-4 h-4" />
+        </>
+      )}
+    </button>
+  );
+}
 
 export function QuickTrackForm() {
   const router = useRouter();

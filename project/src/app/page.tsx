@@ -2,7 +2,6 @@ import Link from "next/link";
 import Image from "next/image";
 import type { Metadata } from "next";
 import {
-  ArrowRight,
   Clock,
   Cloud,
   Headphones,
@@ -21,6 +20,7 @@ import {
 } from "@/lib/seo";
 import {
   FaqAccordion,
+  HeroDemoButton,
   LandingContactForm,
   PricingSectionClient,
   type PublicPlan,
@@ -407,13 +407,7 @@ export default async function HomePage() {
           </p>
 
           <div className="mt-8 flex flex-wrap items-center gap-4">
-            <Link
-              href="/auth/signup"
-              className="inline-flex items-center gap-2.5 rounded-lg bg-[#0057FF] hover:bg-[#0046D5] px-6 py-3.5 text-base font-semibold text-white shadow-lg shadow-[#0057FF]/25 transition-colors duration-200"
-            >
-              Start {trialDays}-day free trial
-              <ArrowRight className="w-4 h-4" />
-            </Link>
+            <HeroDemoButton />
             <Link
               href="/#workflow"
               className="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-white/95 hover:bg-white hover:border-blue-300 px-5 py-3.5 text-base font-semibold text-[#0B1F3A] transition-colors duration-200"
@@ -697,8 +691,10 @@ export default async function HomePage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
             <div className="lg:col-span-5 flex flex-col gap-6">
               <div className="space-y-3">
-                <h2 className="font-display font-bold text-[#0B1F3A] text-[clamp(2rem,3.6vw,3.125rem)] leading-[1.06] tracking-[-0.03em]">
-                  Book a walkthrough with our onboarding team
+                <h2 className="font-display font-bold text-[#0B1F3A] text-[clamp(1.375rem,4.5vw,2.5rem)] lg:text-[clamp(1.45rem,2.05vw,2.125rem)] leading-[1.08] tracking-[-0.03em]">
+                  Book a walkthrough
+                  <br />
+                  with our onboarding team
                 </h2>
                 <p className="text-base text-[#475569] leading-[1.6] max-w-[48ch]">
                   Need help migrating rate sheets, setting up multi-branch
