@@ -351,3 +351,28 @@ html.dark:has(.scrollbar-pretty) *::-webkit-scrollbar-corner,
     font-size: 28px !important;
   }
 }
+
+@keyframes conveyor-scroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-conveyor {
+  animation: conveyor-scroll var(--conveyor-duration, 45s) linear infinite;
+  will-change: transform;
+}
+
+.conveyor-wrapper:hover .animate-conveyor,
+.conveyor-wrapper:focus-within .animate-conveyor {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-conveyor {
+    animation: none;
+  }
+}
