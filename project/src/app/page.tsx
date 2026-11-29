@@ -6,6 +6,9 @@ import {
   Clock,
   Cloud,
   Headphones,
+  Mail,
+  MapPin,
+  Phone,
   Settings,
   ShieldCheck,
   Users,
@@ -21,6 +24,7 @@ import {
 } from "@/lib/seo";
 import {
   FaqAccordion,
+  LandingContactForm,
   PricingSectionClient,
   type PublicPlan,
 } from "@/components/landing/LandingInteractive";
@@ -645,7 +649,7 @@ export default async function HomePage() {
       {/* ─────────────────────────── FAQ ─────────────────────────── */}
       <section
         id="faq"
-        className="bg-[#F5F9FF] text-[#0B1F3A] py-16 sm:py-20 scroll-mt-24"
+        className="bg-[#F5F9FF] text-[#0B1F3A] py-20 sm:py-24 border-b border-blue-100 scroll-mt-24"
       >
         <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
@@ -661,6 +665,75 @@ export default async function HomePage() {
 
             <div className="lg:col-span-7">
               <FaqAccordion faqs={LANDING_FAQS} />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ───────────────────────── CONTACT ───────────────────────── */}
+      <section
+        id="contact"
+        className="bg-white text-[#0B1F3A] py-20 sm:py-24 scroll-mt-24"
+      >
+        <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+            <div className="lg:col-span-5 space-y-6">
+              <h2 className="font-display font-bold text-[#0B1F3A] text-[clamp(2rem,3.6vw,3.125rem)] leading-[1.06] tracking-[-0.03em]">
+                Book a walkthrough with our onboarding team
+              </h2>
+              <p className="text-base text-[#475569] leading-[1.6] max-w-[48ch]">
+                Need help migrating rate sheets, setting up multi-branch
+                workspaces, or activating your team? Reach out directly.
+              </p>
+
+              <div className="space-y-5 pt-4 border-t border-blue-100 text-base">
+                <div className="flex items-start gap-3">
+                  <MapPin className="w-5 h-5 text-[#0057FF] shrink-0 mt-0.5" />
+                  <div>
+                    <p className="font-semibold text-[#0B1F3A]">
+                      Office address
+                    </p>
+                    <p className="text-sm text-[#475569] mt-0.5">
+                      {SITE_CONFIG.address.streetAddress},{" "}
+                      {SITE_CONFIG.address.addressLocality}{" "}
+                      {SITE_CONFIG.address.postalCode},{" "}
+                      {SITE_CONFIG.address.addressCountry}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3">
+                  <Phone className="w-5 h-5 text-[#0057FF] shrink-0 mt-0.5" />
+                  <div>
+                    <p className="font-semibold text-[#0B1F3A]">
+                      Phone and WhatsApp
+                    </p>
+                    <a
+                      href={`tel:${SITE_CONFIG.phone.replace(/\s+/g, "")}`}
+                      className="text-sm text-[#475569] hover:text-[#0057FF] transition-colors duration-200 tabular-nums mt-0.5 inline-block"
+                    >
+                      {SITE_CONFIG.phone}
+                    </a>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3">
+                  <Mail className="w-5 h-5 text-[#0057FF] shrink-0 mt-0.5" />
+                  <div>
+                    <p className="font-semibold text-[#0B1F3A]">Email</p>
+                    <a
+                      href={`mailto:${SITE_CONFIG.email}`}
+                      className="text-sm text-[#475569] hover:text-[#0057FF] transition-colors duration-200 mt-0.5 inline-block"
+                    >
+                      {SITE_CONFIG.email}
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="lg:col-span-7 rounded-2xl border border-blue-200/80 bg-[#F5F9FF] p-6 sm:p-10 shadow-sm shadow-blue-950/5">
+              <LandingContactForm />
             </div>
           </div>
         </div>
