@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
-import { ArrowRight, CheckCircle2, ChevronDown, ChevronUp, Package, Printer, Search } from "lucide-react";
+import { CheckCircle2, ChevronDown, ChevronUp, Loader2, Package, Printer, Search } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { getCountryNameFromCode } from "@/lib/utils";
@@ -334,47 +336,91 @@ export default function TrackingResultsDialog(props: {
   const content = (
     <>
         {asPage ? (
-          <div className="mb-0 pt-2 pb-6 px-4">
-            <div className="max-w-xl mx-auto text-center">
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold mb-3 tracking-tight">
-                <span className="bg-linear-to-r from-sky-400 to-blue-500 bg-clip-text text-transparent">
-                  Track Your
-                </span>{" "}
-                <span className="text-slate-900">Shipment</span>
-              </h1>
-              <p className="text-slate-500 text-base sm:text-lg mb-8">
-                Enter your booking ID to get real-time updates on your shipment
-              </p>
-              <div className="relative pb-10">
-                <div className="rounded-2xl bg-slate-100 border border-slate-200 shadow-sm px-6 pt-9 pb-16 sm:px-8">
-                  <div className="flex items-center rounded-xl bg-white border border-slate-300 h-12 overflow-hidden">
-                    <Input
-                      type="text"
-                      placeholder="Enter booking / Shipment ID (e.g., 600001)"
-                      value={bookingId}
-                      onChange={(e) => setBookingId(e.target.value)}
-                      onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-                      className="flex-1 min-w-0 h-full border-0 bg-transparent text-slate-800 placeholder:text-slate-400 focus-visible:ring-0 focus-visible:ring-offset-0 text-sm"
+          <motion.div
+            className="w-full max-w-[500px] mx-auto"
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6 }}
+          >
+            <Card className="bg-white dark:bg-zinc-900 border border-gray-200/50 dark:border-zinc-800 shadow-[0_8px_30px_rgb(0,0,0,0.04)] rounded-2xl overflow-hidden w-full">
+              <CardContent className="p-8 sm:p-10 space-y-6">
+                <div className="sm:hidden flex justify-center mb-2">
+                  <Link href="/" aria-label="Proxima Smart Solutions Home">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src="/SaaS-Logo.png"
+                      alt="Proxima Smart Solutions (PSS) Logo"
+                      className="h-20 w-auto object-contain"
                     />
-                  </div>
+                  </Link>
                 </div>
-                <div className="absolute left-1/2 -translate-x-1/2 bottom-0 -translate-y-1/4">
-                  <button
-                    onClick={() => handleSearch()}
+
+                <div className="text-center space-y-2">
+                  <h2 className="text-3xl font-extrabold text-[#1d1b26] dark:text-white">
+                    Track Shipment
+                  </h2>
+                  <p className="text-sm text-slate-500 dark:text-slate-400">
+                    Enter your booking ID to get real-time updates on your shipment
+                  </p>
+                </div>
+
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    handleSearch();
+                  }}
+                  className="space-y-4"
+                >
+                  <div className="space-y-2">
+                    <Label
+                      htmlFor="tracking-booking-id"
+                      className="text-xs font-semibold text-slate-500 dark:text-slate-400"
+                    >
+                      Booking / Shipment ID
+                    </Label>
+                    <div className="relative group">
+                      <Package className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 group-focus-within:text-indigo-500 transition-colors" />
+                      <Input
+                        id="tracking-booking-id"
+                        type="text"
+                        placeholder="e.g., 600001"
+                        value={bookingId}
+                        onChange={(e) => setBookingId(e.target.value)}
+                        className="pl-9 h-11 bg-white/50 dark:bg-slate-950/40 border-slate-200 dark:border-zinc-800 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/25 rounded-xl transition-all text-sm"
+                      />
+                    </div>
+                  </div>
+
+                  <Button
+                    type="submit"
                     disabled={loading}
-                    className="h-14 px-20 rounded-full bg-linear-to-r from-sky-400 to-blue-500 hover:from-sky-500 hover:to-blue-600 text-white font-semibold text-base shadow-md cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors inline-flex items-center justify-center whitespace-nowrap"
+                    className="w-full h-11 text-sm bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-bold rounded-xl shadow-md shadow-indigo-500/10 active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center gap-2"
                   >
-                    {loading ? "Searching..." : (
+                    {loading ? (
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                    ) : (
                       <>
-                        Search
-                        <ArrowRight className="w-5 h-5 ml-2" />
+                        <Search className="w-4 h-4" />
+                        <span>Track Shipment</span>
                       </>
                     )}
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
+                  </Button>
+
+                  <div className="text-sm text-center pt-2">
+                    <p className="text-slate-500 dark:text-slate-400 font-medium">
+                      Manage your shipments?{" "}
+                      <Link
+                        href="/auth/login"
+                        className="text-indigo-600 dark:text-indigo-400 font-bold hover:underline"
+                      >
+                        Log in
+                      </Link>
+                    </p>
+                  </div>
+                </form>
+              </CardContent>
+            </Card>
+          </motion.div>
         ) : (
           <div className="mb-4">
             <div className="flex flex-col sm:flex-row gap-3">
@@ -405,11 +451,11 @@ export default function TrackingResultsDialog(props: {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.25 }}
-              className={asPage ? "mt-0 text-left" : "mt-2"}
+              className={asPage ? "mt-6 text-left" : "mt-2"}
             >
               {shipment ? (
                 <div className="space-y-4">
-                  <Card className="border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm">
+                  <Card className="border border-gray-200/50 dark:border-zinc-800 bg-white dark:bg-zinc-900 rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
                     <CardContent className="p-6 pt-1 pb-0">
                       <div className="mb-6">
                         <div className="flex flex-row items-center justify-between gap-4">
@@ -608,7 +654,7 @@ export default function TrackingResultsDialog(props: {
                   </div>
                 </div>
               ) : (
-                <Card className="border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm">
+                <Card className="max-w-[500px] mx-auto border border-gray-200/50 dark:border-zinc-800 bg-white dark:bg-zinc-900 rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
                   <CardContent className="p-8 text-center">
                     <Package className="w-12 h-12 text-gray-400 mx-auto mb-3" />
                     <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">No Shipment Found</h3>

@@ -17,96 +17,72 @@ export default function TrackingPageClient() {
   } | null>(null);
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-900">
+    <div className="min-h-screen w-full flex flex-col items-center justify-center px-4 py-16 relative bg-[#F4F5F9] dark:bg-zinc-950 transition-colors duration-500">
       <h1 className="sr-only">Track Your Shipment</h1>
-      {organization ? (
-        <header className="sticky top-0 z-50 w-full bg-white/80 dark:bg-zinc-950/80 border-b border-slate-200/50 dark:border-zinc-800 backdrop-blur-md transition-all duration-300">
-          <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex h-16 items-center justify-between gap-4">
-              {/* Left Side: Logo and Name */}
-              <div className="flex items-center gap-3">
-                {organization.logoUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={organization.logoUrl}
-                    alt={organization.name}
-                    className="h-10 w-auto max-w-[150px] object-contain"
-                  />
-                ) : (
-                  <div className="h-10 w-10 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 rounded-lg flex items-center justify-center font-bold text-lg">
-                    {organization.name.charAt(0).toUpperCase()}
-                  </div>
-                )}
-                <div>
-                  <h4 className="text-sm font-bold text-slate-800 dark:text-white leading-tight">
-                    {organization.name}
-                  </h4>
-                  <p className="text-[9px] text-slate-400 dark:text-zinc-500 uppercase tracking-widest font-extrabold mt-0.5">
-                    Handling Carrier
-                  </p>
-                </div>
-              </div>
 
-              {/* Right Side: Active Shipment Tag + Controls */}
-              <div className="flex items-center gap-2.5">
-                <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-900/30">
-                  Active Shipment
-                </span>
-                <ThemeToggle />
-                <BackCloseButton />
+      <div className="absolute top-8 left-8 z-20 select-none hidden sm:block">
+        {organization ? (
+          <div className="flex items-center gap-3">
+            {organization.logoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={organization.logoUrl}
+                alt={organization.name}
+                className="h-12 w-auto max-w-[160px] object-contain"
+              />
+            ) : (
+              <div className="h-11 w-11 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 rounded-xl flex items-center justify-center font-bold text-lg border border-indigo-100 dark:border-indigo-900/40">
+                {organization.name.charAt(0).toUpperCase()}
               </div>
+            )}
+            <div>
+              <p className="text-sm font-bold text-slate-800 dark:text-white leading-tight">
+                {organization.name}
+              </p>
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-900/30 mt-1">
+                Active Shipment
+              </span>
             </div>
           </div>
-        </header>
-      ) : (
-        <header className="w-full border-b border-slate-200/70 dark:border-zinc-800 bg-white/80 dark:bg-zinc-950/80 backdrop-blur-md">
-          <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between">
-            <Link
-              href="/"
-              className="text-sm font-bold text-slate-800 dark:text-white hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
-            >
-              Proxima Smart Solutions (PSS)
-            </Link>
-            <div className="flex items-center gap-3 text-xs font-semibold">
-              <Link
-                href="/"
-                className="text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400"
-              >
-                Home
-              </Link>
-              <Link
-                href="/auth/login"
-                className="text-indigo-600 dark:text-indigo-400 hover:underline"
-              >
-                Sign In
-              </Link>
-              <ThemeToggle />
-              <BackCloseButton />
-            </div>
-          </div>
-        </header>
-      )}
-
-      <div className="py-8 px-4 sm:px-6 lg:px-8">
-        <div className="w-full max-w-4xl mx-auto">
-          <TrackingResultsDialog
-            asPage
-            initialBookingId={bookingId}
-            autoSearch
-            onOrganizationLoaded={(org) =>
-              setOrganization(
-                org
-                  ? {
-                      id: org.id,
-                      name: org.name,
-                      logoUrl: (org as { logoUrl?: string | null }).logoUrl ?? null,
-                    }
-                  : null
-              )
-            }
-          />
-        </div>
+        ) : (
+          <Link href="/" aria-label="Proxima Smart Solutions Home">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/SaaS-Logo.png"
+              alt="Proxima Smart Solutions (PSS) Logo"
+              className="h-20 w-auto object-contain"
+            />
+          </Link>
+        )}
       </div>
+
+      <div className="absolute top-6 right-6 z-20 flex items-center gap-2.5">
+        <ThemeToggle />
+        <BackCloseButton />
+      </div>
+
+      <div className="w-full max-w-4xl relative z-10">
+        <TrackingResultsDialog
+          asPage
+          initialBookingId={bookingId}
+          autoSearch
+          onOrganizationLoaded={(org) =>
+            setOrganization(
+              org
+                ? {
+                    id: org.id,
+                    name: org.name,
+                    logoUrl: (org as { logoUrl?: string | null }).logoUrl ?? null,
+                  }
+                : null
+            )
+          }
+        />
+      </div>
+
+      <p className="mt-8 sm:mt-0 sm:absolute sm:bottom-6 sm:left-8 text-left w-full sm:w-auto text-xs text-slate-400 dark:text-zinc-500 z-10 pr-16 sm:pr-0">
+        © {new Date().getFullYear()} Proxima Smart Solutions (PSS). All rights reserved.
+      </p>
     </div>
   );
 }
