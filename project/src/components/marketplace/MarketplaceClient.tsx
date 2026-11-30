@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Anchor,
@@ -93,11 +93,13 @@ function StatusBadge({ status }: { status: string }) {
 
 export default function MarketplaceClient({
   initialSnapshot,
+  isAuthenticated = false,
   defaultCompanyName = "",
   defaultEmail = "",
   defaultName = "",
 }: {
   initialSnapshot: MarketplaceSnapshot;
+  isAuthenticated?: boolean;
   defaultCompanyName?: string;
   defaultEmail?: string;
   defaultName?: string;
@@ -171,6 +173,65 @@ export default function MarketplaceClient({
   const [vWebsite, setVWebsite] = useState("");
   const [vDescription, setVDescription] = useState("");
   const [vSubmitting, setVSubmitting] = useState(false);
+
+  // Guest Email Verification State (bypassed automatically for signed-in SaaS users)
+  const [pendingVerification, setPendingVerification] = useState<{
+    target: "inquiry" | "vendor";
+    id: number;
+    email: string;
+    label: string;
+  } | null>(null);
+  const [verificationCode, setVerificationCode] = useState("");
+  const [verifyingCode, setVerifyingCode] = useState(false);
+  const [resendingCode, setResendingCode] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const inquiryIdParam = params.get("inquiryId");
+    if (inquiryIdParam && !Number.isNaN(Number(inquiryIdParam))) {
+      setSelectedInquiryId(Number(inquiryIdParam));
+      setActiveTab("board");
+    }
+
+    const verifyType = params.get("verifyType");
+    const token = params.get("token");
+    if ((verifyType === "inquiry" || verifyType === "vendor") && token) {
+      let active = true;
+      void (async () => {
+        try {
+          const res = await fetch("/api/marketplace/verify", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "verify", type: verifyType, token }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!active) return;
+          if (!res.ok) {
+            toast.error(data.error || "Email verification link is invalid or expired.");
+            return;
+          }
+          if (data.snapshot) setSnapshot(data.snapshot);
+          if (data.inquiryId) setSelectedInquiryId(data.inquiryId);
+          setActiveTab(verifyType === "vendor" ? "vendors" : "board");
+          toast.success(
+            verifyType === "inquiry"
+              ? `Email verified! Inquiry ${data.referenceCode ?? ""} is now live on the marketplace.`
+              : `Email verified! ${data.companyName ?? "Provider profile"} is now live on the marketplace.`
+          );
+          const url = new URL(window.location.href);
+          url.searchParams.delete("verifyType");
+          url.searchParams.delete("token");
+          window.history.replaceState({}, "", url.toString());
+        } catch {
+          if (active) toast.error("Failed to verify email link.");
+        }
+      })();
+      return () => {
+        active = false;
+      };
+    }
+  }, []);
 
   const filteredInquiries = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -275,6 +336,20 @@ export default function MarketplaceClient({
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         toast.error(data.error || "Unable to submit shipping inquiry.");
+        return;
+      }
+
+      if (data.requiresVerification) {
+        setPendingVerification({
+          target: "inquiry",
+          id: data.id,
+          email: data.email || rfqEmail,
+          label: data.referenceCode || "Your Shipping Inquiry",
+        });
+        setVerificationCode("");
+        toast.success(
+          `Verification code sent to ${data.email || rfqEmail}. Enter it below to publish your inquiry live.`
+        );
         return;
       }
 
@@ -412,6 +487,21 @@ export default function MarketplaceClient({
         toast.error(data.error || "Unable to register provider.");
         return;
       }
+
+      if (data.requiresVerification) {
+        setPendingVerification({
+          target: "vendor",
+          id: data.id,
+          email: data.email || vEmail,
+          label: data.companyName || vCompany,
+        });
+        setVerificationCode("");
+        toast.success(
+          `Verification code sent to ${data.email || vEmail}. Enter it below to activate your logistics profile.`
+        );
+        return;
+      }
+
       if (data.snapshot) setSnapshot(data.snapshot);
       toast.success("Provider profile active! You can now bid on open shipping inquiries.");
       setActiveTab("board");
@@ -420,6 +510,141 @@ export default function MarketplaceClient({
     } finally {
       setVSubmitting(false);
     }
+  };
+
+  const handleConfirmVerification = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pendingVerification || !verificationCode.trim()) return;
+    setVerifyingCode(true);
+    try {
+      const res = await fetch("/api/marketplace/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "verify",
+          type: pendingVerification.target,
+          id: pendingVerification.id,
+          email: pendingVerification.email,
+          code: verificationCode.trim(),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.error || "Invalid verification code.");
+        return;
+      }
+      if (data.snapshot) setSnapshot(data.snapshot);
+      if (data.inquiryId) setSelectedInquiryId(data.inquiryId);
+      const target = pendingVerification.target;
+      setPendingVerification(null);
+      setVerificationCode("");
+      if (target === "inquiry") {
+        setRfqNotes("");
+        setActiveTab("board");
+        toast.success(
+          `Email verified! Inquiry ${data.referenceCode ?? ""} is now published live on the site.`
+        );
+      } else {
+        setActiveTab("board");
+        toast.success(
+          `Email verified! ${data.companyName ?? "Your provider profile"} is now live and ready to quote.`
+        );
+      }
+    } catch {
+      toast.error("Verification request failed.");
+    } finally {
+      setVerifyingCode(false);
+    }
+  };
+
+  const handleResendVerification = async () => {
+    if (!pendingVerification) return;
+    setResendingCode(true);
+    try {
+      const res = await fetch("/api/marketplace/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "resend",
+          type: pendingVerification.target,
+          id: pendingVerification.id,
+          email: pendingVerification.email,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.error || "Could not resend verification email.");
+        return;
+      }
+      toast.success(
+        data.message || `Fresh verification code sent to ${pendingVerification.email}.`
+      );
+    } catch {
+      toast.error("Network error while resending verification code.");
+    } finally {
+      setResendingCode(false);
+    }
+  };
+
+  const renderVerificationCard = (target: "inquiry" | "vendor") => {
+    if (!pendingVerification || pendingVerification.target !== target) return null;
+    return (
+      <div className="mb-6 rounded-2xl border-2 border-[#0057FF]/50 bg-[#F0F6FF] dark:bg-blue-950/30 p-5 sm:p-6 space-y-4">
+        <div className="flex items-start gap-3">
+          <div className="w-10 h-10 rounded-xl bg-[#0057FF] text-white flex items-center justify-center shrink-0">
+            <Mail className="w-5 h-5" />
+          </div>
+          <div className="space-y-1">
+            <h3 className="text-base font-bold text-[#0B1F3A] dark:text-white">
+              Verify Your Email to Publish{" "}
+              {target === "inquiry" ? pendingVerification.label : pendingVerification.label}
+            </h3>
+            <p className="text-xs sm:text-sm text-[#475569] dark:text-slate-300 leading-relaxed">
+              We sent a 6-digit code and one-click confirmation link to{" "}
+              <strong className="text-[#0B1F3A] dark:text-white">
+                {pendingVerification.email}
+              </strong>
+              . Your {target === "inquiry" ? "shipping inquiry" : "logistics provider profile"} will
+              appear live on the marketplace immediately after verification.
+            </p>
+          </div>
+        </div>
+
+        <form onSubmit={handleConfirmVerification} className="flex flex-col sm:flex-row gap-3">
+          <Input
+            value={verificationCode}
+            onChange={(e) => setVerificationCode(e.target.value)}
+            placeholder="Enter 6-digit code (e.g. 482910)"
+            maxLength={10}
+            required
+            className="h-11 rounded-xl border-blue-300 dark:border-blue-800 bg-white dark:bg-zinc-950 text-base font-bold tracking-[0.2em] sm:max-w-xs"
+          />
+          <Button
+            type="submit"
+            disabled={verifyingCode || !verificationCode.trim()}
+            className="h-11 rounded-xl bg-[#0057FF] hover:bg-[#0046D5] text-white font-semibold px-6 cursor-pointer"
+          >
+            {verifyingCode ? (
+              <>
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                Verifying...
+              </>
+            ) : (
+              "Verify & Publish Live"
+            )}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={resendingCode}
+            onClick={handleResendVerification}
+            className="h-11 rounded-xl border-blue-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 cursor-pointer"
+          >
+            {resendingCode ? "Sending..." : "Resend Code"}
+          </Button>
+        </form>
+      </div>
+    );
   };
 
   const toggleSelection = (
@@ -1358,14 +1583,30 @@ export default function MarketplaceClient({
           {activeTab === "post" && (
             <div className="max-w-4xl mx-auto rounded-2xl border border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 sm:p-8 shadow-sm">
               <div className="space-y-1 pb-5 border-b border-blue-100 dark:border-zinc-800 mb-6">
-                <h2 className="font-display text-2xl font-bold text-[#0B1F3A] dark:text-white">
-                  Submit a Global Shipping Inquiry
-                </h2>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="font-display text-2xl font-bold text-[#0B1F3A] dark:text-white">
+                    Submit a Global Shipping Inquiry
+                  </h2>
+                  <span
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold ${
+                      isAuthenticated
+                        ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/70"
+                        : "bg-blue-50 dark:bg-blue-950/40 text-[#0057FF] dark:text-sky-300 border border-blue-200 dark:border-blue-800/70"
+                    }`}
+                  >
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    {isAuthenticated
+                      ? "PSS SaaS Verified — Publishes Instantly"
+                      : "New Customer — Quick Email Verification Required"}
+                  </span>
+                </div>
                 <p className="text-sm text-[#475569] dark:text-slate-400">
                   Describe your courier parcel, air cargo, or ocean freight requirement.
                   Registered providers across matching regions will submit competitive quotes.
                 </p>
               </div>
+
+              {renderVerificationCard("inquiry")}
 
               <form onSubmit={handleSubmitInquiry} className="space-y-5">
                 {/* B2B / B2C Switch */}
@@ -1795,14 +2036,30 @@ export default function MarketplaceClient({
           {activeTab === "register" && (
             <div className="max-w-4xl mx-auto rounded-2xl border border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 sm:p-8 shadow-sm">
               <div className="space-y-1 pb-5 border-b border-blue-100 dark:border-zinc-800 mb-6">
-                <h2 className="font-display text-2xl font-bold text-[#0B1F3A] dark:text-white">
-                  Register Your Logistics Company on PSS Marketplace
-                </h2>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="font-display text-2xl font-bold text-[#0B1F3A] dark:text-white">
+                    Register Your Logistics Company on PSS Marketplace
+                  </h2>
+                  <span
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold ${
+                      isAuthenticated
+                        ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/70"
+                        : "bg-blue-50 dark:bg-blue-950/40 text-[#0057FF] dark:text-sky-300 border border-blue-200 dark:border-blue-800/70"
+                    }`}
+                  >
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    {isAuthenticated
+                      ? "PSS SaaS Verified — Activates Instantly"
+                      : "New Vendor — Quick Email Verification Required"}
+                  </span>
+                </div>
                 <p className="text-sm text-[#475569] dark:text-slate-400">
                   Courier companies, freight forwarders, cargo agents, shipping lines,
                   and 3PL providers can register below to review global RFQs and submit bids.
                 </p>
               </div>
+
+              {renderVerificationCard("vendor")}
 
               <form onSubmit={handleRegisterVendor} className="space-y-5">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

@@ -6,9 +6,12 @@ import { getSession } from "@/lib/auth/session";
 import { getClientIp, rateLimit, rateLimitResponse } from "@/lib/rateLimit";
 import {
   ensureMarketplaceReady,
+  generateVerificationCode,
+  generateVerificationToken,
   getMarketplaceSnapshot,
   parseOwnedRfqCookie,
   RFQ_COOKIE_NAME,
+  sendMarketplaceVerificationEmail,
   VENDOR_COOKIE_NAME,
 } from "@/lib/marketplace/store";
 
@@ -71,6 +74,7 @@ export async function POST(req: NextRequest) {
     ]);
 
     const input = parsed.data;
+    const isRegisteredSaasUser = Boolean(session?.userId);
     const normalizedWebsite = input.website
       ? /^https?:\/\//i.test(input.website)
         ? input.website
@@ -84,10 +88,30 @@ export async function POST(req: NextRequest) {
       });
     }
     if (!vendor) {
-      vendor = await prisma.marketplaceVendor.findFirst({
+      const existingByEmail = await prisma.marketplaceVendor.findFirst({
         where: { contactEmail: input.contactEmail },
       });
+      if (existingByEmail) {
+        if (!isRegisteredSaasUser && existingByEmail.emailVerified && existingByEmail.isActive) {
+          return NextResponse.json(
+            {
+              error:
+                "A verified provider profile with this email already exists. Sign in with your PSS SaaS account to manage it, or use a different business email.",
+            },
+            { status: 409 }
+          );
+        }
+        vendor = existingByEmail;
+      }
     }
+
+    const verificationCode = isRegisteredSaasUser ? null : generateVerificationCode();
+    const verificationToken = isRegisteredSaasUser ? null : generateVerificationToken();
+    const verificationExpires = isRegisteredSaasUser
+      ? null
+      : new Date(Date.now() + 30 * 60 * 1000);
+
+    const createdFreshPendingVendor = !vendor && !isRegisteredSaasUser;
 
     if (vendor) {
       vendor = await prisma.marketplaceVendor.update({
@@ -104,7 +128,12 @@ export async function POST(req: NextRequest) {
           contactPhone: input.contactPhone || null,
           website: normalizedWebsite,
           description: input.description,
-          verified: vendor.verified || Boolean(session?.organizationId),
+          verified: vendor.verified || isRegisteredSaasUser,
+          emailVerified: isRegisteredSaasUser,
+          isActive: isRegisteredSaasUser,
+          emailVerificationCode: verificationCode,
+          emailVerificationToken: verificationToken,
+          emailVerificationExpires: verificationExpires,
         },
       });
     } else {
@@ -123,11 +152,52 @@ export async function POST(req: NextRequest) {
           contactPhone: input.contactPhone || null,
           website: normalizedWebsite,
           description: input.description,
-          verified: Boolean(session?.organizationId),
+          verified: isRegisteredSaasUser,
+          emailVerified: isRegisteredSaasUser,
+          isActive: isRegisteredSaasUser,
+          emailVerificationCode: verificationCode,
+          emailVerificationToken: verificationToken,
+          emailVerificationExpires: verificationExpires,
           rating: 4.8,
           completedShipments: 0,
         },
       });
+    }
+
+    if (!isRegisteredSaasUser && verificationCode && verificationToken) {
+      try {
+        await sendMarketplaceVerificationEmail({
+          to: input.contactEmail,
+          target: "vendor",
+          label: input.companyName,
+          code: verificationCode,
+          token: verificationToken,
+        });
+      } catch (emailError) {
+        console.error("Vendor verification email failed:", emailError);
+        if (createdFreshPendingVendor) {
+          await prisma.marketplaceVendor.delete({ where: { id: vendor.id } }).catch(() => null);
+        }
+        return NextResponse.json(
+          {
+            error:
+              "We could not send the verification email to that address. Please check the email and try again.",
+          },
+          { status: 502 }
+        );
+      }
+
+      return NextResponse.json(
+        {
+          success: true,
+          requiresVerification: true,
+          verificationTarget: "vendor",
+          id: vendor.id,
+          companyName: vendor.companyName,
+          email: input.contactEmail,
+        },
+        { status: 202 }
+      );
     }
 
     const ownedTokens = parseOwnedRfqCookie(
@@ -143,6 +213,7 @@ export async function POST(req: NextRequest) {
 
     const res = NextResponse.json({
       success: true,
+      requiresVerification: false,
       vendorId: vendor.id,
       snapshot,
     });

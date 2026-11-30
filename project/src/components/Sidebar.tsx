@@ -136,11 +136,6 @@ const Sidebar = ({ isOpen }: { isOpen: boolean }) => {
       label: "Rate Calculator",
       icon: DollarSign,
     },
-    {
-      href: "/marketplace",
-      label: "Global Marketplace",
-      icon: Globe,
-    },
   ];
   const subLinksSettings = [
     {

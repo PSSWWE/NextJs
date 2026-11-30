@@ -8,9 +8,12 @@ import {
   ensureMarketplaceReady,
   generateAccessToken,
   generateReferenceCode,
+  generateVerificationCode,
+  generateVerificationToken,
   getMarketplaceSnapshot,
   parseOwnedRfqCookie,
   RFQ_COOKIE_NAME,
+  sendMarketplaceVerificationEmail,
   VENDOR_COOKIE_NAME,
 } from "@/lib/marketplace/store";
 
@@ -83,6 +86,12 @@ export async function POST(req: NextRequest) {
 
     const input = parsed.data;
     const accessToken = generateAccessToken();
+    const isRegisteredSaasUser = Boolean(session?.userId);
+    const verificationCode = isRegisteredSaasUser ? null : generateVerificationCode();
+    const verificationToken = isRegisteredSaasUser ? null : generateVerificationToken();
+    const verificationExpires = isRegisteredSaasUser
+      ? null
+      : new Date(Date.now() + 30 * 60 * 1000);
 
     let createdInquiry = null;
     for (let attempt = 0; attempt < 3; attempt++) {
@@ -112,7 +121,11 @@ export async function POST(req: NextRequest) {
             budgetMax: input.budgetMax ?? null,
             currency: input.currency,
             notes: input.notes,
-            status: "OPEN",
+            status: isRegisteredSaasUser ? "OPEN" : "PENDING_VERIFICATION",
+            emailVerified: isRegisteredSaasUser,
+            emailVerificationCode: verificationCode,
+            emailVerificationToken: verificationToken,
+            emailVerificationExpires: verificationExpires,
           },
         });
         break;
@@ -125,6 +138,40 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         { error: "Unable to create shipping inquiry." },
         { status: 500 }
+      );
+    }
+
+    if (!isRegisteredSaasUser && verificationCode && verificationToken) {
+      try {
+        await sendMarketplaceVerificationEmail({
+          to: input.customerEmail,
+          target: "inquiry",
+          label: `${createdInquiry.referenceCode} (${input.originCity} -> ${input.destinationCity})`,
+          code: verificationCode,
+          token: verificationToken,
+        });
+      } catch (emailError) {
+        console.error("Inquiry verification email failed:", emailError);
+        await prisma.marketplaceInquiry.delete({ where: { id: createdInquiry.id } }).catch(() => null);
+        return NextResponse.json(
+          {
+            error:
+              "We could not send the verification email to that address. Please check your email and try again.",
+          },
+          { status: 502 }
+        );
+      }
+
+      return NextResponse.json(
+        {
+          success: true,
+          requiresVerification: true,
+          verificationTarget: "inquiry",
+          id: createdInquiry.id,
+          referenceCode: createdInquiry.referenceCode,
+          email: input.customerEmail,
+        },
+        { status: 202 }
       );
     }
 
@@ -148,6 +195,7 @@ export async function POST(req: NextRequest) {
 
     const res = NextResponse.json({
       success: true,
+      requiresVerification: false,
       inquiryId: createdInquiry.id,
       referenceCode: createdInquiry.referenceCode,
       snapshot,

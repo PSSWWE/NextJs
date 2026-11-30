@@ -52,8 +52,8 @@ export async function POST(
     const [session, cookieStore, inquiry] = await Promise.all([
       getSession(req).catch(() => null),
       cookies(),
-      prisma.marketplaceInquiry.findUnique({
-        where: { id: inquiryId },
+      prisma.marketplaceInquiry.findFirst({
+        where: { id: inquiryId, emailVerified: true },
         include: {
           quotes: { include: { vendor: true } },
         },
@@ -76,12 +76,12 @@ export async function POST(
     let vendor = null;
     if (session?.organizationId) {
       vendor = await prisma.marketplaceVendor.findFirst({
-        where: { organizationId: session.organizationId, isActive: true },
+        where: { organizationId: session.organizationId, isActive: true, emailVerified: true },
       });
     }
     if (!vendor && vendorCookieId) {
       vendor = await prisma.marketplaceVendor.findFirst({
-        where: { id: vendorCookieId, isActive: true },
+        where: { id: vendorCookieId, isActive: true, emailVerified: true },
       });
     }
 

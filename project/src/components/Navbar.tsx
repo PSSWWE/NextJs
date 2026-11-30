@@ -5,8 +5,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  Menu, Bell, Maximize2, Minimize2, Search, Package,
-  User, Settings, LogOut
+  Menu, Bell, Maximize2, Minimize2, Search, Package, Globe,
+  User, Settings, LogOut, ArrowRight
 } from "lucide-react";
 import BulkUploadModal from "./BulkUploadModal";
 import {
@@ -40,6 +40,18 @@ const Navbar = ({
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
   const [companyName, setCompanyName] = useState("");
+  const [mktNotifications, setMktNotifications] = useState<{
+    unreadCount: number;
+    openInquiriesCount: number;
+    items: Array<{
+      id: string;
+      kind: "rfq" | "quote" | "message";
+      title: string;
+      subtitle: string;
+      createdAt: string;
+      href: string;
+    }>;
+  }>({ unreadCount: 0, openInquiriesCount: 0, items: [] });
 
   // Check if fullscreen is supported
   const isFullscreenSupported = typeof document !== 'undefined' && 
@@ -157,6 +169,42 @@ const Navbar = ({
     router.push("/auth/login");
   };
 
+  // Load integrated Marketplace notifications for top bar button & bell dropdown
+  useEffect(() => {
+    let active = true;
+    const loadMarketplaceNotifications = async () => {
+      try {
+        const res = await fetch("/api/marketplace/notifications", {
+          cache: "no-store",
+          credentials: "include",
+        });
+        if (!res.ok || !active) return;
+        const data = await res.json();
+        if (active && data) {
+          setMktNotifications({
+            unreadCount: Number(data.unreadCount ?? 0),
+            openInquiriesCount: Number(data.openInquiriesCount ?? 0),
+            items: Array.isArray(data.items) ? data.items : [],
+          });
+        }
+      } catch {
+        // Ignore transient network errors for background notifications
+      }
+    };
+
+    void loadMarketplaceNotifications();
+    const intervalId = setInterval(() => {
+      if (document.visibilityState === "visible") {
+        void loadMarketplaceNotifications();
+      }
+    }, 60000);
+
+    return () => {
+      active = false;
+      clearInterval(intervalId);
+    };
+  }, []);
+
   // Load public tools toggle from server (global for all users)
   useEffect(() => {
     const loadFlag = async () => {
@@ -249,7 +297,7 @@ const Navbar = ({
       </div>
 
       {/* Right section */}
-      <div className="flex items-center gap-6">
+      <div className="flex items-center gap-4 lg:gap-5">
         {/* Tracking Page */}
         <Link
           href="/tracking"
@@ -258,6 +306,21 @@ const Navbar = ({
         >
           <Package className="w-5 h-5" />
           <span className="text-sm font-medium">Tracking</span>
+        </Link>
+
+        {/* Global Marketplace (placed between Tracking & Remote Area Lookup with integrated live notifications) */}
+        <Link
+          href="/marketplace"
+          className="relative flex items-center gap-2 px-3 py-2 rounded-lg transition-colors duration-200 bg-linear-to-r from-[#0057FF] to-indigo-600 text-white hover:from-[#0046D5] hover:to-indigo-700 shadow-xs"
+          title="Global Courier, Cargo & Freight Marketplace"
+        >
+          <Globe className="w-5 h-5" />
+          <span className="text-sm font-medium">Marketplace</span>
+          {mktNotifications.unreadCount > 0 && (
+            <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-amber-400 text-[#0B1F3A] text-[11px] font-extrabold tabular-nums">
+              {mktNotifications.unreadCount > 99 ? "99+" : mktNotifications.unreadCount}
+            </span>
+          )}
         </Link>
 
         {/* Remote Area Lookup */}
@@ -306,13 +369,69 @@ const Navbar = ({
           </button>
         )}
 
-        {/* Notification button */}
-        <button className="relative text-gray-500 dark:text-gray-300 hover:text-gray-700 transition">
-          <Bell className="w-6 h-6" />
-          <span className="absolute -top-2 -right-2 bg-red-500 text-white text-xs font-bold px-1.5 py-0.5 rounded-full">
-            1
-          </span>
-        </button>
+        {/* Integrated Marketplace Notifications Bell */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              aria-label="Marketplace & Platform Notifications"
+              className="relative text-gray-500 dark:text-gray-300 hover:text-gray-700 dark:hover:text-white transition cursor-pointer focus:outline-none"
+            >
+              <Bell className="w-6 h-6" />
+              {mktNotifications.unreadCount > 0 && (
+                <span className="absolute -top-2 -right-2 bg-red-500 text-white text-[10px] font-bold min-w-[18px] h-[18px] px-1 flex items-center justify-center rounded-full tabular-nums">
+                  {mktNotifications.unreadCount > 99 ? "99+" : mktNotifications.unreadCount}
+                </span>
+              )}
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            align="end"
+            className="w-80 mt-2 bg-white dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-xl shadow-lg p-2 text-foreground"
+          >
+            <div className="flex items-center justify-between px-2.5 py-2 border-b border-slate-100 dark:border-zinc-800">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-100">
+                  Marketplace Activity
+                </p>
+                <p className="text-[11px] text-muted-foreground">
+                  {mktNotifications.openInquiriesCount} open shipping RFQs live
+                </p>
+              </div>
+              <Link
+                href="/marketplace"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#0057FF] hover:underline"
+              >
+                Open
+                <ArrowRight className="w-3 h-3" />
+              </Link>
+            </div>
+
+            <div className="max-h-72 overflow-y-auto py-1 space-y-1">
+              {mktNotifications.items.length === 0 ? (
+                <p className="px-3 py-4 text-xs text-center text-muted-foreground">
+                  No recent marketplace notifications yet.
+                </p>
+              ) : (
+                mktNotifications.items.map((item) => (
+                  <DropdownMenuItem key={item.id} asChild>
+                    <Link
+                      href={item.href}
+                      className="flex flex-col items-start gap-0.5 px-2.5 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-zinc-900 cursor-pointer"
+                    >
+                      <span className="text-xs font-semibold text-slate-800 dark:text-slate-100 line-clamp-1">
+                        {item.title}
+                      </span>
+                      <span className="text-[11px] text-muted-foreground line-clamp-1">
+                        {item.subtitle}
+                      </span>
+                    </Link>
+                  </DropdownMenuItem>
+                ))
+              )}
+            </div>
+          </DropdownMenuContent>
+        </DropdownMenu>
 
         {/* Theme toggle removed from navbar and placed in configuration/branding page */}
 

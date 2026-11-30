@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { sendEmail } from "@/lib/email";
+import { absoluteUrl } from "@/lib/seo";
 import type {
   MarketplaceSnapshot,
   PublicInquiry,
@@ -512,6 +513,24 @@ async function seedMarketplaceIfEmpty() {
   }
 }
 
+async function ensureColumnExists(
+  table: "MarketplaceVendor" | "MarketplaceInquiry",
+  column: string,
+  definition: string
+): Promise<void> {
+  const rows = await prisma.$queryRawUnsafe<Array<{ cnt: bigint | number }>>(
+    `SELECT COUNT(*) AS cnt FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?`,
+    table,
+    column
+  );
+  const exists = Number(rows?.[0]?.cnt ?? 0) > 0;
+  if (!exists) {
+    await prisma.$executeRawUnsafe(
+      `ALTER TABLE \`${table}\` ADD COLUMN \`${column}\` ${definition}`
+    );
+  }
+}
+
 export async function ensureMarketplaceReady(): Promise<void> {
   if (tablesBootstrapped) return;
   if (bootstrapPromise) return bootstrapPromise;
@@ -534,6 +553,10 @@ export async function ensureMarketplaceReady(): Promise<void> {
         \`website\` VARCHAR(191) NULL,
         \`description\` TEXT NOT NULL,
         \`verified\` BOOLEAN NOT NULL DEFAULT false,
+        \`emailVerified\` BOOLEAN NOT NULL DEFAULT true,
+        \`emailVerificationCode\` VARCHAR(191) NULL,
+        \`emailVerificationToken\` VARCHAR(191) NULL,
+        \`emailVerificationExpires\` DATETIME(3) NULL,
         \`rating\` DOUBLE NOT NULL DEFAULT 4.8,
         \`completedShipments\` INTEGER NOT NULL DEFAULT 0,
         \`isActive\` BOOLEAN NOT NULL DEFAULT true,
@@ -572,6 +595,10 @@ export async function ensureMarketplaceReady(): Promise<void> {
         \`currency\` VARCHAR(191) NOT NULL DEFAULT 'USD',
         \`notes\` TEXT NOT NULL,
         \`status\` VARCHAR(191) NOT NULL DEFAULT 'OPEN',
+        \`emailVerified\` BOOLEAN NOT NULL DEFAULT true,
+        \`emailVerificationCode\` VARCHAR(191) NULL,
+        \`emailVerificationToken\` VARCHAR(191) NULL,
+        \`emailVerificationExpires\` DATETIME(3) NULL,
         \`awardedQuoteId\` INTEGER NULL,
         \`createdAt\` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
         \`updatedAt\` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
@@ -582,6 +609,16 @@ export async function ensureMarketplaceReady(): Promise<void> {
         PRIMARY KEY (\`id\`)
       ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
     `);
+
+    await ensureColumnExists("MarketplaceVendor", "emailVerified", "BOOLEAN NOT NULL DEFAULT true");
+    await ensureColumnExists("MarketplaceVendor", "emailVerificationCode", "VARCHAR(191) NULL");
+    await ensureColumnExists("MarketplaceVendor", "emailVerificationToken", "VARCHAR(191) NULL");
+    await ensureColumnExists("MarketplaceVendor", "emailVerificationExpires", "DATETIME(3) NULL");
+
+    await ensureColumnExists("MarketplaceInquiry", "emailVerified", "BOOLEAN NOT NULL DEFAULT true");
+    await ensureColumnExists("MarketplaceInquiry", "emailVerificationCode", "VARCHAR(191) NULL");
+    await ensureColumnExists("MarketplaceInquiry", "emailVerificationToken", "VARCHAR(191) NULL");
+    await ensureColumnExists("MarketplaceInquiry", "emailVerificationExpires", "DATETIME(3) NULL");
 
     await prisma.$executeRawUnsafe(`
       CREATE TABLE IF NOT EXISTS \`MarketplaceQuote\` (
@@ -642,6 +679,62 @@ export function escapeHtml(value: string): string {
     .replace(/'/g, "&#39;");
 }
 
+export function generateVerificationCode(): string {
+  return String(crypto.randomInt(100000, 1000000));
+}
+
+export function generateVerificationToken(): string {
+  return crypto.randomBytes(24).toString("hex");
+}
+
+export async function sendMarketplaceVerificationEmail(opts: {
+  to: string;
+  target: "inquiry" | "vendor";
+  label: string;
+  code: string;
+  token: string;
+}): Promise<void> {
+  const verifyUrl = absoluteUrl(
+    `/marketplace?verifyType=${opts.target}&token=${encodeURIComponent(opts.token)}`
+  );
+  const title =
+    opts.target === "inquiry"
+      ? `Verify your email to publish inquiry ${opts.label}`
+      : `Verify your email to activate vendor profile (${opts.label})`;
+
+  await sendEmail({
+    to: opts.to,
+    subject: `[PSS Marketplace] ${title}`,
+    html: `
+      <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#0B1F3A;">
+        <h2 style="margin-bottom:8px;">Verify Your Email Address</h2>
+        <p style="color:#475569;line-height:1.6;">
+          Thank you for using the PSS Global Courier, Cargo &amp; Freight Marketplace.
+          To publish <strong>${escapeHtml(opts.label)}</strong> live on the site, enter the
+          verification code below or click the confirmation button (valid for 30 minutes).
+        </p>
+        <div style="background:#F0F6FF;border:1px solid #BFDBFE;border-radius:10px;padding:18px;text-align:center;margin:20px 0;">
+          <div style="font-size:12px;text-transform:uppercase;letter-spacing:1.2px;color:#475569;margin-bottom:6px;">
+            Your 6-Digit Verification Code
+          </div>
+          <div style="font-size:32px;font-weight:800;letter-spacing:6px;color:#0057FF;">
+            ${escapeHtml(opts.code)}
+          </div>
+        </div>
+        <p style="text-align:center;margin:24px 0;">
+          <a href="${verifyUrl}" style="display:inline-block;background:#0057FF;color:#ffffff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:bold;">
+            Verify &amp; Publish Now
+          </a>
+        </p>
+        <p style="font-size:12px;color:#64748B;">
+          Note: Registered Proxima Smart Solutions SaaS members are verified automatically when signed in.
+        </p>
+      </div>
+    `,
+    text: `${title}\n\nVerification Code: ${opts.code}\nOr verify directly at: ${verifyUrl}\nThis code expires in 30 minutes.`,
+  });
+}
+
 export async function sendMarketplaceNotification(opts: {
   to: string | null | undefined;
   subject: string;
@@ -673,6 +766,7 @@ export async function getMarketplaceSnapshot(opts?: {
 
     const [rawInquiries, rawVendors] = await Promise.all([
       prisma.marketplaceInquiry.findMany({
+        where: { emailVerified: true },
         orderBy: { createdAt: "desc" },
         take: 60,
         include: {
@@ -689,7 +783,7 @@ export async function getMarketplaceSnapshot(opts?: {
         },
       }),
       prisma.marketplaceVendor.findMany({
-        where: { isActive: true },
+        where: { isActive: true, emailVerified: true },
         orderBy: [{ verified: "desc" }, { rating: "desc" }, { completedShipments: "desc" }],
         include: {
           _count: {

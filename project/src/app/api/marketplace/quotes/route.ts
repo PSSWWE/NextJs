@@ -72,12 +72,12 @@ export async function POST(req: NextRequest) {
     let vendor = null;
     if (session?.organizationId) {
       vendor = await prisma.marketplaceVendor.findFirst({
-        where: { organizationId: session.organizationId, isActive: true },
+        where: { organizationId: session.organizationId, isActive: true, emailVerified: true },
       });
     }
     if (!vendor && vendorCookieId) {
       vendor = await prisma.marketplaceVendor.findFirst({
-        where: { id: vendorCookieId, isActive: true },
+        where: { id: vendorCookieId, isActive: true, emailVerified: true },
       });
     }
 
@@ -85,15 +85,15 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         {
           error:
-            "Please register your company as a logistics provider in the Marketplace before submitting a quote.",
+            "Please register and verify your logistics provider profile in the Marketplace before submitting a quote.",
         },
         { status: 403 }
       );
     }
 
     const input = parsed.data;
-    const inquiry = await prisma.marketplaceInquiry.findUnique({
-      where: { id: input.inquiryId },
+    const inquiry = await prisma.marketplaceInquiry.findFirst({
+      where: { id: input.inquiryId, emailVerified: true },
     });
 
     if (!inquiry) {
