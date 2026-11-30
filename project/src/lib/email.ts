@@ -30,7 +30,7 @@ export async function sendEmail(data: EmailData) {
 
     if (error) {
       console.error("Error sending email:", error);
-      throw new Error("Failed to send email");
+      throw new Error(error.message || "Failed to send email");
     }
 
     return emailData;

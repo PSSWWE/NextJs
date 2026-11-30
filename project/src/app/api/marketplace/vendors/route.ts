@@ -55,7 +55,7 @@ const registerVendorSchema = z.object({
 export async function POST(req: NextRequest) {
   try {
     const ip = getClientIp(req);
-    const limit = rateLimit(`mkt-vendor:${ip}`, 5, 60 * 60 * 1000);
+    const limit = rateLimit(`mkt-vendor:${ip}`, 15, 60 * 60 * 1000);
     if (!limit.allowed) return rateLimitResponse(limit);
 
     await ensureMarketplaceReady();
@@ -82,10 +82,21 @@ export async function POST(req: NextRequest) {
         : `https://${input.website}`
       : null;
 
+    const vendorCookieRaw = cookieStore.get(VENDOR_COOKIE_NAME)?.value;
+    const vendorCookieId =
+      vendorCookieRaw && !Number.isNaN(Number(vendorCookieRaw))
+        ? Number(vendorCookieRaw)
+        : null;
+
     let vendor = null;
     if (session?.organizationId) {
       vendor = await prisma.marketplaceVendor.findFirst({
         where: { organizationId: session.organizationId },
+      });
+    }
+    if (!vendor && vendorCookieId) {
+      vendor = await prisma.marketplaceVendor.findUnique({
+        where: { id: vendorCookieId },
       });
     }
     if (!vendor) {
@@ -93,7 +104,12 @@ export async function POST(req: NextRequest) {
         where: { contactEmail: input.contactEmail },
       });
       if (existingByEmail) {
-        if (!isRegisteredSaasUser && existingByEmail.emailVerified && existingByEmail.isActive) {
+        if (
+          !isRegisteredSaasUser &&
+          existingByEmail.emailVerified &&
+          existingByEmail.isActive &&
+          existingByEmail.verified
+        ) {
           return NextResponse.json(
             {
               error:
@@ -106,15 +122,36 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const verificationCode = isRegisteredSaasUser ? null : generateVerificationCode();
-    const verificationToken = isRegisteredSaasUser ? null : generateVerificationToken();
-    const verificationExpires = isRegisteredSaasUser
-      ? null
-      : new Date(Date.now() + 30 * 60 * 1000);
+    const emailChanged = Boolean(
+      vendor && vendor.contactEmail.toLowerCase() !== input.contactEmail.toLowerCase()
+    );
+    const needsEmailVerification =
+      !isRegisteredSaasUser &&
+      (!vendor || !vendor.emailVerified || !vendor.verified || emailChanged);
+
+    const verificationCode = needsEmailVerification ? generateVerificationCode() : null;
+    const verificationToken = needsEmailVerification ? generateVerificationToken() : null;
+    const verificationExpires = needsEmailVerification
+      ? new Date(Date.now() + 30 * 60 * 1000)
+      : null;
 
     const createdFreshPendingVendor = !vendor && !isRegisteredSaasUser;
 
     if (vendor) {
+      const nextVerified = isRegisteredSaasUser
+        ? true
+        : emailChanged
+          ? false
+          : vendor.verified;
+      const nextEmailVerified = isRegisteredSaasUser
+        ? true
+        : emailChanged
+          ? false
+          : vendor.emailVerified;
+      const nextIsActive = isRegisteredSaasUser
+        ? true
+        : vendor.isActive && !emailChanged;
+
       vendor = await prisma.marketplaceVendor.update({
         where: { id: vendor.id },
         data: {
@@ -129,9 +166,9 @@ export async function POST(req: NextRequest) {
           contactPhone: input.contactPhone || null,
           website: normalizedWebsite,
           description: input.description,
-          verified: vendor.verified || isRegisteredSaasUser,
-          emailVerified: isRegisteredSaasUser,
-          isActive: isRegisteredSaasUser,
+          verified: nextVerified,
+          emailVerified: nextEmailVerified,
+          isActive: nextIsActive,
           emailVerificationCode: verificationCode,
           emailVerificationToken: verificationToken,
           emailVerificationExpires: verificationExpires,
@@ -165,7 +202,7 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    if (!isRegisteredSaasUser && verificationCode && verificationToken) {
+    if (needsEmailVerification && verificationCode && verificationToken) {
       try {
         await sendMarketplaceVerificationEmail({
           to: input.contactEmail,

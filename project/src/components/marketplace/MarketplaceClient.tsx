@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Anchor,
@@ -202,6 +202,7 @@ export default function MarketplaceClient({
   const [verificationCode, setVerificationCode] = useState("");
   const [verifyingCode, setVerifyingCode] = useState(false);
   const [resendingCode, setResendingCode] = useState(false);
+  const verificationCardRef = useRef<HTMLDivElement | null>(null);
 
   // Owner Inquiry Edit / Delete State
   const [editingInquiryId, setEditingInquiryId] = useState<number | null>(null);
@@ -278,6 +279,29 @@ export default function MarketplaceClient({
       };
     }
   }, [isSuperAdmin]);
+
+  useEffect(() => {
+    const cv = snapshot.currentVendor;
+    if (!cv) return;
+    setVCompany(cv.companyName);
+    setVType(cv.providerType);
+    setVCountry(cv.country);
+    setVCity(cv.city);
+    if (cv.serviceModes.length > 0) setVModes(cv.serviceModes);
+    if (cv.regionsServed.length > 0) setVRegions(cv.regionsServed);
+    setVWebsite(cv.website || "");
+    setVDescription(cv.description);
+  }, [snapshot.currentVendor]);
+
+  useEffect(() => {
+    if (!pendingVerification) return;
+    requestAnimationFrame(() => {
+      verificationCardRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "center",
+      });
+    });
+  }, [pendingVerification]);
 
   const filteredInquiries = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -733,7 +757,10 @@ export default function MarketplaceClient({
   const renderVerificationCard = (target: "inquiry" | "vendor") => {
     if (!pendingVerification || pendingVerification.target !== target) return null;
     return (
-      <div className="mb-6 rounded-2xl border-2 border-[#0057FF]/50 bg-[#F0F6FF] dark:bg-blue-950/30 p-5 sm:p-6 space-y-4">
+      <div
+        ref={verificationCardRef}
+        className="mb-6 rounded-2xl border-2 border-[#0057FF]/50 bg-[#F0F6FF] dark:bg-blue-950/30 p-5 sm:p-6 space-y-4"
+      >
         <div className="flex items-start gap-3">
           <div className="w-10 h-10 rounded-xl bg-[#0057FF] text-white flex items-center justify-center shrink-0">
             <Mail className="w-5 h-5" />

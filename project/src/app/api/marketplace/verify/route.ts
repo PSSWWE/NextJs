@@ -108,7 +108,7 @@ export async function POST(req: NextRequest) {
         if (!vendor) {
           return NextResponse.json({ error: "Pending provider profile not found." }, { status: 404 });
         }
-        if (vendor.emailVerified && vendor.isActive) {
+        if (vendor.emailVerified && vendor.isActive && vendor.verified) {
           return NextResponse.json({
             success: true,
             alreadyVerified: true,
@@ -220,7 +220,7 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      if (!vendor.emailVerified || !vendor.isActive) {
+      if (!vendor.emailVerified || !vendor.isActive || !vendor.verified) {
         if (
           vendor.emailVerificationExpires &&
           vendor.emailVerificationExpires < now
@@ -234,6 +234,7 @@ export async function POST(req: NextRequest) {
         await prisma.marketplaceVendor.update({
           where: { id: vendor.id },
           data: {
+            verified: true,
             emailVerified: true,
             isActive: true,
             emailVerificationCode: null,
