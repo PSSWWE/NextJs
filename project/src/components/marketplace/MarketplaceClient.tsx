@@ -57,8 +57,9 @@ import {
   type PublicInquiry,
   type PublicQuote,
 } from "@/lib/marketplace/types";
+import MarketplaceAdminPanel from "@/components/marketplace/MarketplaceAdminPanel";
 
-type MarketplaceTab = "board" | "post" | "vendors" | "register";
+type MarketplaceTab = "board" | "post" | "vendors" | "register" | "admin";
 
 function ServiceModeIcon({ mode, className = "w-4 h-4" }: { mode: string; className?: string }) {
   switch (mode) {
@@ -98,12 +99,14 @@ function StatusBadge({ status }: { status: string }) {
 export default function MarketplaceClient({
   initialSnapshot,
   isAuthenticated = false,
+  isSuperAdmin = false,
   defaultCompanyName = "",
   defaultEmail = "",
   defaultName = "",
 }: {
   initialSnapshot: MarketplaceSnapshot;
   isAuthenticated?: boolean;
+  isSuperAdmin?: boolean;
   defaultCompanyName?: string;
   defaultEmail?: string;
   defaultName?: string;
@@ -200,9 +203,26 @@ export default function MarketplaceClient({
   const [editSaving, setEditSaving] = useState(false);
   const [deletingInquiryId, setDeletingInquiryId] = useState<number | null>(null);
 
+  const refreshSnapshot = async () => {
+    try {
+      const res = await fetch("/api/marketplace", { cache: "no-store" });
+      if (!res.ok) return;
+      const fresh = await res.json();
+      if (fresh?.inquiries) {
+        setSnapshot(fresh);
+      }
+    } catch {
+      // Ignore transient refresh failure
+    }
+  };
+
   useEffect(() => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
+    const tabParam = params.get("tab");
+    if (tabParam === "admin" && isSuperAdmin) {
+      setActiveTab("admin");
+    }
     const inquiryIdParam = params.get("inquiryId");
     if (inquiryIdParam && !Number.isNaN(Number(inquiryIdParam))) {
       setSelectedInquiryId(Number(inquiryIdParam));
@@ -246,7 +266,7 @@ export default function MarketplaceClient({
         active = false;
       };
     }
-  }, []);
+  }, [isSuperAdmin]);
 
   const filteredInquiries = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -904,6 +924,9 @@ export default function MarketplaceClient({
                   ? `Provider: ${snapshot.currentVendor.companyName}`
                   : "Register as Provider",
               },
+              ...(isSuperAdmin
+                ? [{ id: "admin" as const, label: "Admin Dashboard" }]
+                : []),
             ].map((tab) => {
               const active = activeTab === tab.id;
               return (
@@ -2519,6 +2542,11 @@ export default function MarketplaceClient({
                 </div>
               </form>
             </div>
+          )}
+
+          {/* TAB 5: SUPER ADMIN MARKETPLACE DASHBOARD (Integrated right inside /marketplace) */}
+          {activeTab === "admin" && isSuperAdmin && (
+            <MarketplaceAdminPanel onMutated={refreshSnapshot} />
           )}
         </div>
       </section>

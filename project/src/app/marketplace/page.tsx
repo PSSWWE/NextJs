@@ -76,6 +76,7 @@ export default async function MarketplacePage() {
       <MarketplaceClient
         initialSnapshot={snapshot}
         isAuthenticated={Boolean(session?.userId)}
+        isSuperAdmin={session?.platformRole === "SUPER_ADMIN"}
         defaultCompanyName={orgName}
         defaultEmail={session?.email ?? ""}
         defaultName={session?.name ?? ""}

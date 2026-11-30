@@ -1,14 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { toast } from "sonner";
 import {
-  ArrowLeft,
   Building2,
   CheckCircle2,
-  ExternalLink,
-  Globe,
   Mail,
   Pencil,
   Phone,
@@ -135,7 +131,11 @@ type AdminStats = {
   pendingVerificationVendors: number;
 };
 
-export default function SaasMarketplaceAdminPage() {
+export default function MarketplaceAdminPanel({
+  onMutated,
+}: {
+  onMutated?: () => Promise<void> | void;
+}) {
   const [view, setView] = useState<"inquiries" | "vendors">("inquiries");
   const [loading, setLoading] = useState(true);
   const [forbidden, setForbidden] = useState(false);
@@ -143,13 +143,11 @@ export default function SaasMarketplaceAdminPage() {
   const [inquiries, setInquiries] = useState<AdminInquiry[]>([]);
   const [vendors, setVendors] = useState<AdminVendor[]>([]);
 
-  // Filters
   const [search, setSearch] = useState("");
   const [sourceFilter, setSourceFilter] = useState<"ALL" | "SAAS" | "GUEST">("ALL");
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [busyKey, setBusyKey] = useState<string | null>(null);
 
-  // Edit / Review Modal State
   const [editingInquiry, setEditingInquiry] = useState<AdminInquiry | null>(null);
   const [editCustomerName, setEditCustomerName] = useState("");
   const [editCompanyName, setEditCompanyName] = useState("");
@@ -172,13 +170,13 @@ export default function SaasMarketplaceAdminPage() {
         return;
       }
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to load marketplace data");
+      if (!res.ok) throw new Error(data.error || "Failed to load marketplace admin data");
       setForbidden(false);
       setStats(data.stats);
       setInquiries(data.inquiries ?? []);
       setVendors(data.vendors ?? []);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to load data");
+      toast.error(err instanceof Error ? err.message : "Failed to load admin data");
     } finally {
       setLoading(false);
     }
@@ -236,6 +234,11 @@ export default function SaasMarketplaceAdminPage() {
     setEditNotes(inq.notes);
   };
 
+  const syncAfterMutation = async () => {
+    await loadData();
+    await onMutated?.();
+  };
+
   const handleSaveInquiry = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingInquiry) return;
@@ -262,7 +265,7 @@ export default function SaasMarketplaceAdminPage() {
       if (!res.ok) throw new Error(data.error || "Update failed");
       toast.success(`Inquiry ${editingInquiry.referenceCode} updated`);
       setEditingInquiry(null);
-      await loadData();
+      await syncAfterMutation();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to update inquiry");
     } finally {
@@ -284,7 +287,7 @@ export default function SaasMarketplaceAdminPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Approval failed");
       toast.success(`${inq.referenceCode} verified and published live`);
-      await loadData();
+      await syncAfterMutation();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to verify inquiry");
     } finally {
@@ -293,7 +296,11 @@ export default function SaasMarketplaceAdminPage() {
   };
 
   const handleDeleteInquiry = async (inq: AdminInquiry) => {
-    if (!window.confirm(`Delete inquiry ${inq.referenceCode} (${inq.customerEmail}) permanently?`)) {
+    if (
+      !window.confirm(
+        `Delete inquiry ${inq.referenceCode} (${inq.customerEmail}) permanently?`
+      )
+    ) {
       return;
     }
     setBusyKey(`del-inq-${inq.id}`);
@@ -304,7 +311,7 @@ export default function SaasMarketplaceAdminPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Delete failed");
       toast.success(`Inquiry ${inq.referenceCode} deleted`);
-      await loadData();
+      await syncAfterMutation();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to delete inquiry");
     } finally {
@@ -330,7 +337,7 @@ export default function SaasMarketplaceAdminPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Update failed");
       toast.success(`Updated ${vendor.companyName}`);
-      await loadData();
+      await syncAfterMutation();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to update vendor");
     } finally {
@@ -350,7 +357,7 @@ export default function SaasMarketplaceAdminPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Delete failed");
       toast.success(`${vendor.companyName} removed`);
-      await loadData();
+      await syncAfterMutation();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to delete vendor");
     } finally {
@@ -360,63 +367,26 @@ export default function SaasMarketplaceAdminPage() {
 
   if (forbidden) {
     return (
-      <div className="p-6">
-        <Card className="max-w-lg mx-auto mt-10">
-          <CardContent className="flex flex-col items-center gap-3 py-10 text-center">
-            <ShieldAlert className="h-10 w-10 text-destructive" />
-            <h2 className="text-lg font-semibold">Access denied</h2>
-            <p className="text-sm text-muted-foreground">
-              Marketplace moderation is restricted to platform super administrators.
-            </p>
-          </CardContent>
-        </Card>
-      </div>
+      <Card className="max-w-lg mx-auto border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900">
+        <CardContent className="flex flex-col items-center gap-3 py-10 text-center">
+          <ShieldAlert className="h-10 w-10 text-destructive" />
+          <h2 className="text-lg font-semibold">Super Admin Access Required</h2>
+          <p className="text-sm text-muted-foreground">
+            Only platform super administrators can view the Marketplace Admin Dashboard.
+          </p>
+        </CardContent>
+      </Card>
     );
   }
 
   return (
-    <div className="p-6 space-y-6 bg-slate-50/50 dark:bg-zinc-950/20 min-h-screen">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <Link
-              href="/dashboard/saas/organizations"
-              className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              SaaS Dashboard
-            </Link>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight flex items-center gap-2.5">
-            <Globe className="w-7 h-7 text-[#0057FF]" />
-            Marketplace Moderation &amp; Customer Registry
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Distinguish PSS SaaS customers from standalone Marketplace guests, verify emails, and edit or delete inquiries and vendors.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Link href="/marketplace">
-            <Button variant="outline" size="sm">
-              <ExternalLink className="w-4 h-4 mr-1.5" />
-              Open Marketplace
-            </Button>
-          </Link>
-          <Button variant="outline" size="sm" onClick={loadData} disabled={loading}>
-            <RefreshCw className={`w-4 h-4 mr-1.5 ${loading ? "animate-spin" : ""}`} />
-            Refresh
-          </Button>
-        </div>
-      </div>
-
-      {/* KPI Cards */}
+    <div className="space-y-6">
+      {/* Admin Summary KPIs */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card>
+        <Card className="border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900">
           <CardContent className="p-4 space-y-1">
             <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Total Shipping Inquiries
+              Total Inquiries (All)
             </p>
             <p className="text-2xl font-extrabold tabular-nums">
               {stats?.totalInquiries ?? 0}
@@ -427,12 +397,12 @@ export default function SaasMarketplaceAdminPage() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900">
           <CardContent className="p-4 space-y-1">
             <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Pending Email Verification
+              Pending Verification
             </p>
-            <p className="text-2xl font-extrabold tabular-nums text-amber-600">
+            <p className="text-2xl font-extrabold tabular-nums text-amber-600 dark:text-amber-400">
               {(stats?.pendingVerificationInquiries ?? 0) +
                 (stats?.pendingVerificationVendors ?? 0)}
             </p>
@@ -443,10 +413,10 @@ export default function SaasMarketplaceAdminPage() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900">
           <CardContent className="p-4 space-y-1">
             <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Registered Logistics Vendors
+              Registered Vendors (All)
             </p>
             <p className="text-2xl font-extrabold tabular-nums">
               {stats?.totalVendors ?? 0}
@@ -457,23 +427,25 @@ export default function SaasMarketplaceAdminPage() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900">
           <CardContent className="p-4 space-y-1">
             <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Monetization Status
+              Platform Fee Policy
             </p>
-            <p className="text-2xl font-extrabold text-emerald-600">0% Commission</p>
+            <p className="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">
+              0% Commission
+            </p>
             <p className="text-xs text-muted-foreground">
-              Free B2B/B2C introductions active
+              Free introductions (payment hook ready)
             </p>
           </CardContent>
         </Card>
       </div>
 
-      {/* Controls */}
-      <Card>
-        <CardContent className="p-4 flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
-          <div className="flex items-center gap-2">
+      {/* Filters & View Switcher */}
+      <Card className="border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900">
+        <CardContent className="p-4 flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
               size="sm"
@@ -482,7 +454,7 @@ export default function SaasMarketplaceAdminPage() {
               className="cursor-pointer"
             >
               <Users className="w-4 h-4 mr-1.5" />
-              Inquiries ({inquiries.length})
+              All Inquiries ({inquiries.length})
             </Button>
             <Button
               type="button"
@@ -492,18 +464,29 @@ export default function SaasMarketplaceAdminPage() {
               className="cursor-pointer"
             >
               <Building2 className="w-4 h-4 mr-1.5" />
-              Logistics Vendors ({vendors.length})
+              All Vendors ({vendors.length})
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={loadData}
+              disabled={loading}
+              className="cursor-pointer"
+            >
+              <RefreshCw className={`w-4 h-4 mr-1.5 ${loading ? "animate-spin" : ""}`} />
+              Refresh
             </Button>
           </div>
 
-          <div className="flex flex-col sm:flex-row gap-2.5 flex-1 md:max-w-2xl justify-end">
+          <div className="flex flex-col sm:flex-row gap-2.5 flex-1 lg:max-w-2xl justify-end">
             <div className="relative flex-1">
               <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search email, name, RFQ code, company, or route..."
-                className="pl-9 h-9"
+                className="pl-9 h-9 bg-[#F8FBFF] dark:bg-zinc-950 border-blue-200 dark:border-zinc-700"
               />
             </div>
 
@@ -511,10 +494,10 @@ export default function SaasMarketplaceAdminPage() {
               value={sourceFilter}
               onValueChange={(v) => setSourceFilter(v as "ALL" | "SAAS" | "GUEST")}
             >
-              <SelectTrigger className="w-full sm:w-44 h-9">
-                <SelectValue placeholder="Customer source" />
+              <SelectTrigger className="w-full sm:w-44 h-9 bg-[#F8FBFF] dark:bg-zinc-950 border-blue-200 dark:border-zinc-700">
+                <SelectValue placeholder="Account source" />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="bg-white dark:bg-zinc-900 border-blue-200 dark:border-zinc-700">
                 <SelectItem value="ALL">All Account Types</SelectItem>
                 <SelectItem value="SAAS">PSS SaaS Members</SelectItem>
                 <SelectItem value="GUEST">Marketplace Guests</SelectItem>
@@ -523,10 +506,10 @@ export default function SaasMarketplaceAdminPage() {
 
             {view === "inquiries" && (
               <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger className="w-full sm:w-44 h-9">
+                <SelectTrigger className="w-full sm:w-44 h-9 bg-[#F8FBFF] dark:bg-zinc-950 border-blue-200 dark:border-zinc-700">
                   <SelectValue placeholder="Status" />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="bg-white dark:bg-zinc-900 border-blue-200 dark:border-zinc-700">
                   <SelectItem value="ALL">All Statuses</SelectItem>
                   <SelectItem value="PENDING_VERIFICATION">Pending Verification</SelectItem>
                   <SelectItem value="OPEN">Open</SelectItem>
@@ -540,12 +523,12 @@ export default function SaasMarketplaceAdminPage() {
         </CardContent>
       </Card>
 
-      {/* Table Content */}
+      {/* Main Admin Registry Table */}
       {view === "inquiries" ? (
-        <Card>
+        <Card className="border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900">
           <CardHeader className="pb-3">
             <CardTitle className="text-base">
-              Marketplace Shipping Inquiries ({filteredInquiries.length})
+              All Marketplace Shipping Inquiries &amp; Customer Details ({filteredInquiries.length})
             </CardTitle>
           </CardHeader>
           <CardContent className="p-0 overflow-x-auto">
@@ -557,7 +540,7 @@ export default function SaasMarketplaceAdminPage() {
                   <TableHead>Customer &amp; Contact</TableHead>
                   <TableHead>Corridor &amp; Cargo</TableHead>
                   <TableHead>Verification &amp; Status</TableHead>
-                  <TableHead>Bids</TableHead>
+                  <TableHead>Bids / Chat</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
@@ -572,7 +555,7 @@ export default function SaasMarketplaceAdminPage() {
                   filteredInquiries.map((inq) => (
                     <TableRow key={inq.id}>
                       <TableCell className="align-top whitespace-nowrap">
-                        <div className="font-bold text-xs text-[#0057FF]">
+                        <div className="font-bold text-xs text-[#0057FF] dark:text-sky-400">
                           {inq.referenceCode}
                         </div>
                         <div className="text-[11px] text-muted-foreground">
@@ -632,18 +615,21 @@ export default function SaasMarketplaceAdminPage() {
 
                       <TableCell className="align-top space-y-1">
                         <div>
-                          <Badge variant={inq.emailVerified ? "default" : "secondary"} className="text-[10px]">
+                          <Badge
+                            variant={inq.emailVerified ? "default" : "secondary"}
+                            className="text-[10px]"
+                          >
                             {inq.status}
                           </Badge>
                         </div>
                         <div className="text-[11px]">
                           {inq.emailVerified ? (
-                            <span className="text-emerald-600 font-medium inline-flex items-center gap-1">
+                            <span className="text-emerald-600 dark:text-emerald-400 font-medium inline-flex items-center gap-1">
                               <CheckCircle2 className="w-3 h-3" />
                               Email Verified
                             </span>
                           ) : (
-                            <span className="text-amber-600 font-medium">
+                            <span className="text-amber-600 dark:text-amber-400 font-medium">
                               Awaiting Email OTP
                             </span>
                           )}
@@ -665,7 +651,7 @@ export default function SaasMarketplaceAdminPage() {
                               variant="outline"
                               disabled={busyKey === `approve-inq-${inq.id}`}
                               onClick={() => handleQuickApproveInquiry(inq)}
-                              className="h-7 px-2 text-xs text-emerald-700 border-emerald-200 cursor-pointer"
+                              className="h-7 px-2 text-xs text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800 cursor-pointer"
                               title="Verify & Publish Live"
                             >
                               <UserCheck className="w-3.5 h-3.5 mr-1" />
@@ -686,7 +672,7 @@ export default function SaasMarketplaceAdminPage() {
                             variant="outline"
                             disabled={busyKey === `del-inq-${inq.id}`}
                             onClick={() => handleDeleteInquiry(inq)}
-                            className="h-7 px-2 text-xs text-rose-600 border-rose-200 hover:bg-rose-50 cursor-pointer"
+                            className="h-7 px-2 text-xs text-rose-600 border-rose-200 hover:bg-rose-50 dark:border-rose-900/60 dark:hover:bg-rose-950/30 cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </Button>
@@ -700,10 +686,10 @@ export default function SaasMarketplaceAdminPage() {
           </CardContent>
         </Card>
       ) : (
-        <Card>
+        <Card className="border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900">
           <CardHeader className="pb-3">
             <CardTitle className="text-base">
-              Marketplace Logistics Providers ({filteredVendors.length})
+              All Logistics Vendors &amp; Account Sources ({filteredVendors.length})
             </CardTitle>
           </CardHeader>
           <CardContent className="p-0 overflow-x-auto">
@@ -769,7 +755,10 @@ export default function SaasMarketplaceAdminPage() {
 
                       <TableCell className="align-top space-y-1 text-[11px]">
                         <div className="flex flex-wrap gap-1">
-                          <Badge variant={v.isActive ? "default" : "destructive"} className="text-[10px]">
+                          <Badge
+                            variant={v.isActive ? "default" : "destructive"}
+                            className="text-[10px]"
+                          >
                             {v.isActive ? "Active" : "Suspended / Pending"}
                           </Badge>
                           {v.verified && (
@@ -848,13 +837,13 @@ export default function SaasMarketplaceAdminPage() {
           if (!open) setEditingInquiry(null);
         }}
       >
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto bg-white dark:bg-zinc-900">
           <DialogHeader>
             <DialogTitle>
               Review &amp; Edit Inquiry {editingInquiry?.referenceCode}
             </DialogTitle>
             <DialogDescription>
-              Source:{" "}
+              Account Source:{" "}
               {editingInquiry?.accountSource === "SAAS"
                 ? `PSS SaaS Account (${editingInquiry.saasUser?.organizationName || editingInquiry.saasUser?.name || "Member"})`
                 : "Marketplace Guest"}
@@ -973,7 +962,7 @@ export default function SaasMarketplaceAdminPage() {
               </div>
 
               {editingInquiry.quotes.length > 0 && (
-                <div className="rounded-lg border p-3 space-y-2 bg-slate-50 dark:bg-zinc-900/50">
+                <div className="rounded-lg border p-3 space-y-2 bg-slate-50 dark:bg-zinc-950/60">
                   <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
                     Submitted Quotes ({editingInquiry.quotes.length})
                   </p>
