@@ -2307,10 +2307,10 @@ export default function MarketplaceClient({
 
             {/* Origin & Destination — 4 fields in one equal row */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              <div className="space-y-1">
+              <div className="min-w-0 space-y-1">
                 <Label className="text-[11px] font-semibold">Origin Country *</Label>
                 <Select value={rfqOriginCountry} onValueChange={setRfqOriginCountry}>
-                  <SelectTrigger className="h-8 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs">
+                  <SelectTrigger className="w-full h-8 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="bg-white dark:bg-zinc-900 border-blue-200 dark:border-zinc-700">
@@ -2322,20 +2322,20 @@ export default function MarketplaceClient({
                   </SelectContent>
                 </Select>
               </div>
-              <div className="space-y-1">
+              <div className="min-w-0 space-y-1">
                 <Label className="text-[11px] font-semibold">Origin City *</Label>
                 <Input
                   required
                   value={rfqOriginCity}
                   onChange={(e) => setRfqOriginCity(e.target.value)}
                   placeholder="Lahore"
-                  className="h-8 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs"
+                  className="w-full h-8 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs"
                 />
               </div>
-              <div className="space-y-1">
+              <div className="min-w-0 space-y-1">
                 <Label className="text-[11px] font-semibold">Dest. Country *</Label>
                 <Select value={rfqDestCountry} onValueChange={setRfqDestCountry}>
-                  <SelectTrigger className="h-8 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs">
+                  <SelectTrigger className="w-full h-8 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="bg-white dark:bg-zinc-900 border-blue-200 dark:border-zinc-700">
@@ -2347,14 +2347,14 @@ export default function MarketplaceClient({
                   </SelectContent>
                 </Select>
               </div>
-              <div className="space-y-1">
+              <div className="min-w-0 space-y-1">
                 <Label className="text-[11px] font-semibold">Dest. City *</Label>
                 <Input
                   required
                   value={rfqDestCity}
                   onChange={(e) => setRfqDestCity(e.target.value)}
                   placeholder="London"
-                  className="h-8 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs"
+                  className="w-full h-8 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs"
                 />
               </div>
             </div>
