@@ -355,7 +355,6 @@ export default function MarketplaceClient({
     e.preventDefault();
     if (!selectedInquiry || !messageText.trim()) return;
     setMessageSubmitting(true);
-    setBanner(null);
     try {
       const res = await fetch(
         `/api/marketplace/inquiries/${selectedInquiry.id}/messages`,
@@ -365,25 +364,16 @@ export default function MarketplaceClient({
           body: JSON.stringify({ message: messageText.trim() }),
         }
       );
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setBanner({
-          type: "error",
-          text: data.error || "Could not post message.",
-        });
+        toast.error(data.error || "Could not post message.");
         return;
       }
-      setSnapshot(data.snapshot);
+      if (data.snapshot) setSnapshot(data.snapshot);
       setMessageText("");
-      setBanner({
-        type: "success",
-        text: "Message sent and counterparty notified.",
-      });
+      toast.success("Message sent and counterparty notified.");
     } catch {
-      setBanner({
-        type: "error",
-        text: "Network error while sending message.",
-      });
+      toast.error("Network error while sending message.");
     } finally {
       setMessageSubmitting(false);
     }
@@ -813,9 +803,9 @@ export default function MarketplaceClient({
                                 </p>
                               </div>
                               <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[#0B1F3A]">
-                                {selectedInquiry.customerContact.company && (
+                                {(selectedInquiry.companyName || selectedInquiry.customerName) && (
                                   <span className="font-semibold">
-                                    {selectedInquiry.customerContact.company}
+                                    {selectedInquiry.companyName || selectedInquiry.customerName}
                                   </span>
                                 )}
                                 <a
@@ -1276,7 +1266,7 @@ export default function MarketplaceClient({
                                       </span>
                                     </div>
                                     <span className="text-[10px] text-[#64748B] shrink-0">
-                                      {formatDateTime(msg.createdAt)}
+                                      {new Date(msg.createdAt).toLocaleString()}
                                     </span>
                                   </div>
                                   <p className="text-xs text-[#334155] leading-relaxed whitespace-pre-wrap">
@@ -1298,7 +1288,7 @@ export default function MarketplaceClient({
                                   ? "Reply to providers or clarify cargo details..."
                                   : `Ask shipper a question as ${snapshot.currentVendor?.companyName}...`
                               }
-                              maxLength={1000}
+                              maxLength={600}
                               required
                               className="h-10 rounded-xl border-blue-200 bg-[#F8FBFF] text-sm flex-1"
                             />
