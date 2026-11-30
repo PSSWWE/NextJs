@@ -2305,8 +2305,8 @@ export default function MarketplaceClient({
               ))}
             </div>
 
-            {/* Origin & Destination */}
-            <div className="grid grid-cols-2 gap-2">
+            {/* Origin & Destination — 4 fields in one equal row */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               <div className="space-y-1">
                 <Label className="text-[11px] font-semibold">Origin Country *</Label>
                 <Select value={rfqOriginCountry} onValueChange={setRfqOriginCountry}>
