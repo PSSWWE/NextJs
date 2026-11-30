@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import {
   Anchor,
   ArrowRight,
@@ -26,6 +27,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
+import { BackCloseButton } from "@/components/ui/back-close-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -69,10 +72,13 @@ function ServiceModeIcon({ mode, className = "w-4 h-4" }: { mode: string; classN
 
 function StatusBadge({ status }: { status: string }) {
   const styles: Record<string, string> = {
-    OPEN: "bg-sky-50 text-sky-700 border-sky-200",
-    QUOTED: "bg-blue-50 text-[#0057FF] border-blue-200",
-    AWARDED: "bg-emerald-50 text-emerald-700 border-emerald-200",
-    CLOSED: "bg-slate-100 text-slate-600 border-slate-200",
+    OPEN: "bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-800/70",
+    QUOTED:
+      "bg-blue-50 text-[#0057FF] border-blue-200 dark:bg-blue-950/50 dark:text-sky-300 dark:border-blue-800/70",
+    AWARDED:
+      "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/70",
+    CLOSED:
+      "bg-slate-100 text-slate-600 border-slate-200 dark:bg-zinc-800 dark:text-zinc-300 dark:border-zinc-700",
   };
   return (
     <span
@@ -430,21 +436,44 @@ export default function MarketplaceClient({
   };
 
   return (
-    <div className="min-h-screen bg-[#F5F9FF] text-[#0B1F3A]">
+    <div className="min-h-screen flex flex-col bg-[#F5F9FF] dark:bg-zinc-950 text-[#0B1F3A] dark:text-slate-100 transition-colors duration-500">
+      {/* ──────────────── STANDALONE TOP BAR (LOGO + THEME + CLOSE) ──────────────── */}
+      <header className="w-full border-b border-blue-200/70 dark:border-zinc-800/90 bg-white/90 dark:bg-zinc-950/90 backdrop-blur-md sticky top-0 z-40 transition-colors">
+        <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12 h-20 flex items-center justify-between gap-4">
+          <Link
+            href="/"
+            aria-label="Proxima Smart Solutions Home"
+            className="flex items-center gap-3 shrink-0"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/SaaS-Logo.png"
+              alt="Proxima Smart Solutions (PSS) Logo"
+              className="h-12 sm:h-14 w-auto object-contain rounded-lg dark:bg-white/95 dark:px-2 dark:py-1"
+            />
+          </Link>
+
+          <div className="flex items-center gap-2.5">
+            <ThemeToggle />
+            <BackCloseButton fallbackHref="/" />
+          </div>
+        </div>
+      </header>
+
       {/* ──────────────── HERO COMMAND HEADER ──────────────── */}
-      <section className="bg-gradient-to-br from-[#FFFFFF] via-[#F0F6FF] to-[#DFECFF] border-b border-blue-200/70 pt-10 pb-12 sm:pt-14 sm:pb-14">
+      <section className="bg-gradient-to-br from-[#FFFFFF] via-[#F0F6FF] to-[#DFECFF] dark:from-zinc-950 dark:via-zinc-900 dark:to-slate-900/90 border-b border-blue-200/70 dark:border-zinc-800 pt-8 pb-10 sm:pt-10 sm:pb-12 transition-colors">
         <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12 space-y-8">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
             <div className="space-y-3 max-w-3xl">
-              <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-white/95 px-3.5 py-1.5 text-xs font-bold uppercase tracking-[0.12em] text-[#0057FF] shadow-xs">
+              <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 dark:border-sky-800/70 bg-white/95 dark:bg-zinc-900/90 px-3.5 py-1.5 text-xs font-bold uppercase tracking-[0.12em] text-[#0057FF] dark:text-sky-400 shadow-xs">
                 <Globe2 className="w-3.5 h-3.5" />
                 <span>Global B2B &amp; B2C Freight Quotation Marketplace</span>
               </div>
-              <h1 className="font-display font-extrabold text-[#0B1F3A] text-[clamp(2rem,4.2vw,3.5rem)] leading-[1.03] tracking-[-0.03em]">
+              <h1 className="font-display font-extrabold text-[#0B1F3A] dark:text-white text-[clamp(2rem,4.2vw,3.5rem)] leading-[1.03] tracking-[-0.03em]">
                 Compare global courier, cargo &amp;{" "}
-                <span className="text-[#0057FF]">freight quotes</span> in one place.
+                <span className="text-[#0057FF] dark:text-sky-400">freight quotes</span> in one place.
               </h1>
-              <p className="text-sm sm:text-base text-[#475569] leading-[1.6] max-w-[62ch]">
+              <p className="text-sm sm:text-base text-[#475569] dark:text-slate-300 leading-[1.6] max-w-[62ch]">
                 Submit international courier, air freight, sea FCL/LCL, or road cargo
                 inquiries and receive competitive bids directly from registered
                 couriers, freight forwarders, cargo agents, and shipping lines worldwide.
@@ -464,9 +493,9 @@ export default function MarketplaceClient({
                 type="button"
                 variant="outline"
                 onClick={() => setActiveTab("register")}
-                className="h-11 rounded-xl border-blue-200 bg-white hover:bg-blue-50 px-5 text-sm font-semibold text-[#0B1F3A] cursor-pointer"
+                className="h-11 rounded-xl border-blue-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:bg-blue-50 dark:hover:bg-zinc-800 px-5 text-sm font-semibold text-[#0B1F3A] dark:text-slate-100 cursor-pointer"
               >
-                <Building2 className="w-4 h-4 mr-2 text-[#0057FF]" />
+                <Building2 className="w-4 h-4 mr-2 text-[#0057FF] dark:text-sky-400" />
                 {snapshot.currentVendor ? "Update Provider Profile" : "Join as Logistics Vendor"}
               </Button>
             </div>
@@ -474,50 +503,50 @@ export default function MarketplaceClient({
 
           {/* Live Marketplace KPI Strip */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <div className="rounded-2xl border border-blue-200/80 bg-white/95 p-4 sm:p-5 shadow-xs">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#475569]">
+            <div className="rounded-2xl border border-blue-200/80 dark:border-zinc-800 bg-white/95 dark:bg-zinc-900/90 p-4 sm:p-5 shadow-xs">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#475569] dark:text-slate-400">
                 Open Shipping RFQs
               </p>
-              <p className="font-display text-2xl sm:text-3xl font-extrabold text-[#0B1F3A] tabular-nums mt-1">
+              <p className="font-display text-2xl sm:text-3xl font-extrabold text-[#0B1F3A] dark:text-white tabular-nums mt-1">
                 {snapshot.stats.openInquiries}
               </p>
-              <p className="text-xs text-[#0057FF] font-medium mt-0.5">
+              <p className="text-xs text-[#0057FF] dark:text-sky-400 font-medium mt-0.5">
                 B2B &amp; B2C active lanes
               </p>
             </div>
 
-            <div className="rounded-2xl border border-blue-200/80 bg-white/95 p-4 sm:p-5 shadow-xs">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#475569]">
+            <div className="rounded-2xl border border-blue-200/80 dark:border-zinc-800 bg-white/95 dark:bg-zinc-900/90 p-4 sm:p-5 shadow-xs">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#475569] dark:text-slate-400">
                 Registered Providers
               </p>
-              <p className="font-display text-2xl sm:text-3xl font-extrabold text-[#0B1F3A] tabular-nums mt-1">
+              <p className="font-display text-2xl sm:text-3xl font-extrabold text-[#0B1F3A] dark:text-white tabular-nums mt-1">
                 {snapshot.stats.totalVendors}
               </p>
-              <p className="text-xs text-[#475569] mt-0.5">
+              <p className="text-xs text-[#475569] dark:text-slate-400 mt-0.5">
                 Couriers, forwarders &amp; lines
               </p>
             </div>
 
-            <div className="rounded-2xl border border-blue-200/80 bg-white/95 p-4 sm:p-5 shadow-xs">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#475569]">
+            <div className="rounded-2xl border border-blue-200/80 dark:border-zinc-800 bg-white/95 dark:bg-zinc-900/90 p-4 sm:p-5 shadow-xs">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#475569] dark:text-slate-400">
                 Countries Connected
               </p>
-              <p className="font-display text-2xl sm:text-3xl font-extrabold text-[#0B1F3A] tabular-nums mt-1">
+              <p className="font-display text-2xl sm:text-3xl font-extrabold text-[#0B1F3A] dark:text-white tabular-nums mt-1">
                 {snapshot.stats.countriesCovered}
               </p>
-              <p className="text-xs text-[#475569] mt-0.5">
+              <p className="text-xs text-[#475569] dark:text-slate-400 mt-0.5">
                 Cross-border trade hubs
               </p>
             </div>
 
-            <div className="rounded-2xl border border-blue-200/80 bg-white/95 p-4 sm:p-5 shadow-xs">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#475569]">
+            <div className="rounded-2xl border border-blue-200/80 dark:border-zinc-800 bg-white/95 dark:bg-zinc-900/90 p-4 sm:p-5 shadow-xs">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#475569] dark:text-slate-400">
                 Competitive Bids
               </p>
-              <p className="font-display text-2xl sm:text-3xl font-extrabold text-[#0057FF] tabular-nums mt-1">
+              <p className="font-display text-2xl sm:text-3xl font-extrabold text-[#0057FF] dark:text-sky-400 tabular-nums mt-1">
                 {snapshot.stats.totalQuotes}
               </p>
-              <p className="text-xs text-[#475569] mt-0.5">
+              <p className="text-xs text-[#475569] dark:text-slate-400 mt-0.5">
                 Live transparent quotes
               </p>
             </div>
@@ -550,15 +579,17 @@ export default function MarketplaceClient({
                   onClick={() => setActiveTab(tab.id)}
                   className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
                     active
-                      ? "bg-[#0B1F3A] text-white shadow-sm"
-                      : "bg-white border border-blue-200/80 text-[#475569] hover:text-[#0B1F3A] hover:border-blue-300"
+                      ? "bg-[#0B1F3A] dark:bg-[#0057FF] text-white shadow-sm"
+                      : "bg-white dark:bg-zinc-900 border border-blue-200/80 dark:border-zinc-800 text-[#475569] dark:text-slate-300 hover:text-[#0B1F3A] dark:hover:text-white hover:border-blue-300 dark:hover:border-zinc-700"
                   }`}
                 >
                   <span>{tab.label}</span>
                   {tab.count !== undefined && (
                     <span
                       className={`rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ${
-                        active ? "bg-white/20 text-white" : "bg-blue-50 text-[#0057FF]"
+                        active
+                          ? "bg-white/20 text-white"
+                          : "bg-blue-50 dark:bg-zinc-800 text-[#0057FF] dark:text-sky-400"
                       }`}
                     >
                       {tab.count}
@@ -572,29 +603,29 @@ export default function MarketplaceClient({
       </section>
 
       {/* ──────────────── TAB CONTENT ──────────────── */}
-      <section className="py-10 sm:py-12">
+      <section className="py-10 sm:py-12 flex-1">
         <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12">
           {/* TAB 1: LIVE RFQ BOARD & QUOTE COMPARISON */}
           {activeTab === "board" && (
             <div className="space-y-6">
               {/* Filter Controls */}
-              <div className="rounded-2xl border border-blue-200/80 bg-white p-4 sm:p-5 shadow-xs grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+              <div className="rounded-2xl border border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 sm:p-5 shadow-xs grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
                 <div className="md:col-span-5 relative">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <Input
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search corridor, city, country, cargo, or RFQ ID..."
-                    className="pl-9 h-10 rounded-xl border-blue-200 bg-[#F8FBFF] text-sm"
+                    className="pl-9 h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100 text-sm"
                   />
                 </div>
 
                 <div className="md:col-span-3">
                   <Select value={modeFilter} onValueChange={setModeFilter}>
-                    <SelectTrigger className="w-full h-10 rounded-xl border-blue-200 bg-[#F8FBFF] text-sm">
+                    <SelectTrigger className="w-full h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100 text-sm">
                       <SelectValue placeholder="All modes" />
                     </SelectTrigger>
-                    <SelectContent className="bg-white border-blue-200">
+                    <SelectContent className="bg-white dark:bg-zinc-900 border-blue-200 dark:border-zinc-700">
                       <SelectItem value="ALL">All Service Modes</SelectItem>
                       {SERVICE_MODES.map((m) => (
                         <SelectItem key={m.value} value={m.value}>
@@ -607,10 +638,10 @@ export default function MarketplaceClient({
 
                 <div className="md:col-span-2">
                   <Select value={customerTypeFilter} onValueChange={setCustomerTypeFilter}>
-                    <SelectTrigger className="w-full h-10 rounded-xl border-blue-200 bg-[#F8FBFF] text-sm">
+                    <SelectTrigger className="w-full h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100 text-sm">
                       <SelectValue placeholder="B2B / B2C" />
                     </SelectTrigger>
-                    <SelectContent className="bg-white border-blue-200">
+                    <SelectContent className="bg-white dark:bg-zinc-900 border-blue-200 dark:border-zinc-700">
                       <SelectItem value="ALL">B2B &amp; B2C</SelectItem>
                       <SelectItem value="B2B">B2B Commercial</SelectItem>
                       <SelectItem value="B2C">B2C Personal</SelectItem>
@@ -620,10 +651,10 @@ export default function MarketplaceClient({
 
                 <div className="md:col-span-2">
                   <Select value={statusFilter} onValueChange={setStatusFilter}>
-                    <SelectTrigger className="w-full h-10 rounded-xl border-blue-200 bg-[#F8FBFF] text-sm">
+                    <SelectTrigger className="w-full h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100 text-sm">
                       <SelectValue placeholder="Status" />
                     </SelectTrigger>
-                    <SelectContent className="bg-white border-blue-200">
+                    <SelectContent className="bg-white dark:bg-zinc-900 border-blue-200 dark:border-zinc-700">
                       <SelectItem value="ALL">All Statuses</SelectItem>
                       <SelectItem value="OPEN">Open (No Bids)</SelectItem>
                       <SelectItem value="QUOTED">Quoted</SelectItem>
@@ -638,12 +669,12 @@ export default function MarketplaceClient({
                 {/* Left Column: Inquiries Feed */}
                 <div className="lg:col-span-5 space-y-3">
                   {filteredInquiries.length === 0 ? (
-                    <div className="rounded-2xl border border-blue-200/80 bg-white p-8 text-center space-y-3">
-                      <Package className="w-10 h-10 text-blue-300 mx-auto" />
-                      <p className="font-semibold text-[#0B1F3A]">
+                    <div className="rounded-2xl border border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-8 text-center space-y-3">
+                      <Package className="w-10 h-10 text-blue-300 dark:text-slate-600 mx-auto" />
+                      <p className="font-semibold text-[#0B1F3A] dark:text-white">
                         No matching shipping inquiries
                       </p>
-                      <p className="text-sm text-[#475569]">
+                      <p className="text-sm text-[#475569] dark:text-slate-400">
                         Clear filters or post a new B2B/B2C inquiry to receive global quotes.
                       </p>
                     </div>
@@ -657,20 +688,20 @@ export default function MarketplaceClient({
                           onClick={() => setSelectedInquiryId(inq.id)}
                           className={`w-full text-left rounded-2xl border p-4 sm:p-5 transition-all cursor-pointer ${
                             active
-                              ? "border-2 border-[#0057FF] bg-white shadow-[0_14px_34px_-14px_rgba(0,87,255,0.2)]"
-                              : "border-blue-200/80 bg-white/95 hover:border-blue-300 hover:bg-white shadow-2xs"
+                              ? "border-2 border-[#0057FF] bg-white dark:bg-zinc-900 shadow-[0_14px_34px_-14px_rgba(0,87,255,0.2)]"
+                              : "border-blue-200/80 dark:border-zinc-800 bg-white/95 dark:bg-zinc-900/70 hover:border-blue-300 dark:hover:border-zinc-700 hover:bg-white dark:hover:bg-zinc-900 shadow-2xs"
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2 mb-2">
                             <div className="flex items-center gap-2">
-                              <span className="text-xs font-bold text-[#0057FF] tabular-nums">
+                              <span className="text-xs font-bold text-[#0057FF] dark:text-sky-400 tabular-nums">
                                 {inq.referenceCode}
                               </span>
-                              <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-[#0B1F3A]">
+                              <span className="rounded-md bg-slate-100 dark:bg-zinc-800 px-2 py-0.5 text-[10px] font-bold text-[#0B1F3A] dark:text-slate-200">
                                 {inq.customerType}
                               </span>
                               {inq.canManage && (
-                                <span className="rounded-md bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                                <span className="rounded-md bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/70 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
                                   Your RFQ
                                 </span>
                               )}
@@ -678,19 +709,19 @@ export default function MarketplaceClient({
                             <StatusBadge status={inq.status} />
                           </div>
 
-                          <div className="flex items-center gap-2 text-base font-bold text-[#0B1F3A]">
+                          <div className="flex items-center gap-2 text-base font-bold text-[#0B1F3A] dark:text-white">
                             <span>
                               {inq.originCity}, {inq.originCountry}
                             </span>
-                            <ArrowRight className="w-4 h-4 text-[#0057FF] shrink-0" />
+                            <ArrowRight className="w-4 h-4 text-[#0057FF] dark:text-sky-400 shrink-0" />
                             <span>
                               {inq.destinationCity}, {inq.destinationCountry}
                             </span>
                           </div>
 
-                          <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#475569]">
-                            <span className="inline-flex items-center gap-1 font-medium text-[#0B1F3A]">
-                              <ServiceModeIcon mode={inq.serviceMode} className="w-3.5 h-3.5 text-[#0057FF]" />
+                          <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#475569] dark:text-slate-400">
+                            <span className="inline-flex items-center gap-1 font-medium text-[#0B1F3A] dark:text-slate-200">
+                              <ServiceModeIcon mode={inq.serviceMode} className="w-3.5 h-3.5 text-[#0057FF] dark:text-sky-400" />
                               {getServiceModeLabel(inq.serviceMode)}
                             </span>
                             <span className="tabular-nums">{inq.weightKg} kg</span>
@@ -700,11 +731,11 @@ export default function MarketplaceClient({
                             <span>{inq.incoterm}</span>
                           </div>
 
-                          <div className="mt-3 pt-2.5 border-t border-blue-100 flex items-center justify-between text-xs">
-                            <span className="text-[#475569] truncate max-w-[200px]">
+                          <div className="mt-3 pt-2.5 border-t border-blue-100 dark:border-zinc-800 flex items-center justify-between text-xs">
+                            <span className="text-[#475569] dark:text-slate-400 truncate max-w-[200px]">
                               {inq.cargoType}
                             </span>
-                            <span className="font-bold text-[#0057FF] tabular-nums">
+                            <span className="font-bold text-[#0057FF] dark:text-sky-400 tabular-nums">
                               {inq.quotes.length}{" "}
                               {inq.quotes.length === 1 ? "Quote" : "Quotes"}
                             </span>
@@ -718,75 +749,75 @@ export default function MarketplaceClient({
                 {/* Right Column: Selected Inquiry + Quotes + Vendor Bid Box */}
                 <div className="lg:col-span-7">
                   {selectedInquiry ? (
-                    <div className="rounded-2xl border border-blue-200/80 bg-white p-5 sm:p-7 shadow-sm space-y-6">
+                    <div className="rounded-2xl border border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 sm:p-7 shadow-sm space-y-6">
                       {/* Inquiry Header */}
-                      <div className="border-b border-blue-100 pb-5 space-y-3">
+                      <div className="border-b border-blue-100 dark:border-zinc-800 pb-5 space-y-3">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2.5">
-                            <span className="rounded-lg bg-blue-50 border border-blue-200 px-2.5 py-1 text-xs font-bold text-[#0057FF] tabular-nums">
+                            <span className="rounded-lg bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800/70 px-2.5 py-1 text-xs font-bold text-[#0057FF] dark:text-sky-400 tabular-nums">
                               {selectedInquiry.referenceCode}
                             </span>
-                            <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold text-[#0B1F3A]">
+                            <span className="rounded-lg bg-slate-100 dark:bg-zinc-800 px-2.5 py-1 text-xs font-bold text-[#0B1F3A] dark:text-slate-200">
                               {selectedInquiry.customerType} Inquiry
                             </span>
                             <StatusBadge status={selectedInquiry.status} />
                           </div>
                           {selectedInquiry.budgetMax && (
-                            <span className="text-xs font-semibold text-[#475569] tabular-nums">
+                            <span className="text-xs font-semibold text-[#475569] dark:text-slate-400 tabular-nums">
                               Target Budget: {selectedInquiry.currency}{" "}
                               {selectedInquiry.budgetMax.toLocaleString()}
                             </span>
                           )}
                         </div>
 
-                        <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0B1F3A] flex flex-wrap items-center gap-2">
+                        <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0B1F3A] dark:text-white flex flex-wrap items-center gap-2">
                           <span>
                             {selectedInquiry.originCity}, {selectedInquiry.originCountry}
                           </span>
-                          <ArrowRight className="w-5 h-5 text-[#0057FF]" />
+                          <ArrowRight className="w-5 h-5 text-[#0057FF] dark:text-sky-400" />
                           <span>
                             {selectedInquiry.destinationCity},{" "}
                             {selectedInquiry.destinationCountry}
                           </span>
                         </h2>
 
-                        <p className="text-sm text-[#475569] leading-relaxed">
+                        <p className="text-sm text-[#475569] dark:text-slate-300 leading-relaxed">
                           {selectedInquiry.notes}
                         </p>
 
                         <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
-                          <div className="rounded-xl bg-[#F5F9FF] p-3">
-                            <dt className="text-[11px] font-semibold uppercase text-[#475569]">
+                          <div className="rounded-xl bg-[#F5F9FF] dark:bg-zinc-950/70 p-3">
+                            <dt className="text-[11px] font-semibold uppercase text-[#475569] dark:text-slate-400">
                               Mode &amp; Term
                             </dt>
-                            <dd className="text-xs sm:text-sm font-bold text-[#0B1F3A] mt-0.5">
+                            <dd className="text-xs sm:text-sm font-bold text-[#0B1F3A] dark:text-white mt-0.5">
                               {getServiceModeLabel(selectedInquiry.serviceMode)} ({selectedInquiry.incoterm})
                             </dd>
                           </div>
-                          <div className="rounded-xl bg-[#F5F9FF] p-3">
-                            <dt className="text-[11px] font-semibold uppercase text-[#475569]">
+                          <div className="rounded-xl bg-[#F5F9FF] dark:bg-zinc-950/70 p-3">
+                            <dt className="text-[11px] font-semibold uppercase text-[#475569] dark:text-slate-400">
                               Cargo &amp; Pieces
                             </dt>
-                            <dd className="text-xs sm:text-sm font-bold text-[#0B1F3A] mt-0.5">
+                            <dd className="text-xs sm:text-sm font-bold text-[#0B1F3A] dark:text-white mt-0.5">
                               {selectedInquiry.pieces} pcs · {selectedInquiry.cargoType}
                             </dd>
                           </div>
-                          <div className="rounded-xl bg-[#F5F9FF] p-3">
-                            <dt className="text-[11px] font-semibold uppercase text-[#475569]">
+                          <div className="rounded-xl bg-[#F5F9FF] dark:bg-zinc-950/70 p-3">
+                            <dt className="text-[11px] font-semibold uppercase text-[#475569] dark:text-slate-400">
                               Weight / Volume
                             </dt>
-                            <dd className="text-xs sm:text-sm font-bold text-[#0B1F3A] tabular-nums mt-0.5">
+                            <dd className="text-xs sm:text-sm font-bold text-[#0B1F3A] dark:text-white tabular-nums mt-0.5">
                               {selectedInquiry.weightKg} kg
                               {selectedInquiry.volumeCbm
                                 ? ` / ${selectedInquiry.volumeCbm} CBM`
                                 : ""}
                             </dd>
                           </div>
-                          <div className="rounded-xl bg-[#F5F9FF] p-3">
-                            <dt className="text-[11px] font-semibold uppercase text-[#475569]">
+                          <div className="rounded-xl bg-[#F5F9FF] dark:bg-zinc-950/70 p-3">
+                            <dt className="text-[11px] font-semibold uppercase text-[#475569] dark:text-slate-400">
                               Shipper
                             </dt>
-                            <dd className="text-xs sm:text-sm font-bold text-[#0B1F3A] mt-0.5 truncate">
+                            <dd className="text-xs sm:text-sm font-bold text-[#0B1F3A] dark:text-white mt-0.5 truncate">
                               {selectedInquiry.companyName || selectedInquiry.customerName}
                             </dd>
                           </div>
@@ -795,14 +826,14 @@ export default function MarketplaceClient({
                         {selectedInquiry.status === "AWARDED" &&
                           selectedInquiry.customerContact &&
                           !selectedInquiry.canManage && (
-                            <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4">
+                            <div className="mt-4 rounded-xl border border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/70 dark:bg-emerald-950/30 p-4">
                               <div className="flex items-center gap-2 mb-2">
-                                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                                <p className="text-xs font-bold uppercase tracking-wide text-emerald-800">
+                                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                                <p className="text-xs font-bold uppercase tracking-wide text-emerald-800 dark:text-emerald-300">
                                   Direct Contact Unlocked — Shipper Details
                                 </p>
                               </div>
-                              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[#0B1F3A]">
+                              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[#0B1F3A] dark:text-slate-100">
                                 {(selectedInquiry.companyName || selectedInquiry.customerName) && (
                                   <span className="font-semibold">
                                     {selectedInquiry.companyName || selectedInquiry.customerName}
@@ -810,7 +841,7 @@ export default function MarketplaceClient({
                                 )}
                                 <a
                                   href={`mailto:${selectedInquiry.customerContact.email}`}
-                                  className="inline-flex items-center gap-1.5 font-medium text-[#0057FF] hover:underline"
+                                  className="inline-flex items-center gap-1.5 font-medium text-[#0057FF] dark:text-sky-400 hover:underline"
                                 >
                                   <Mail className="w-3.5 h-3.5" />
                                   {selectedInquiry.customerContact.email}
@@ -819,7 +850,7 @@ export default function MarketplaceClient({
                                   <>
                                     <a
                                       href={`tel:${selectedInquiry.customerContact.phone}`}
-                                      className="inline-flex items-center gap-1.5 font-medium text-[#0B1F3A] hover:text-[#0057FF]"
+                                      className="inline-flex items-center gap-1.5 font-medium text-[#0B1F3A] dark:text-slate-200 hover:text-[#0057FF] dark:hover:text-sky-400"
                                     >
                                       <Phone className="w-3.5 h-3.5" />
                                       {selectedInquiry.customerContact.phone}
@@ -850,18 +881,18 @@ export default function MarketplaceClient({
                       {/* Competitive Quotes Comparison */}
                       <div className="space-y-3">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <h3 className="text-base font-bold text-[#0B1F3A]">
+                          <h3 className="text-base font-bold text-[#0B1F3A] dark:text-white">
                             Competitive Vendor Quotations ({sortedQuotes.length})
                           </h3>
                           {sortedQuotes.length > 1 && (
-                            <div className="inline-flex rounded-full border border-blue-200 bg-[#F0F6FF] p-0.5 text-xs">
+                            <div className="inline-flex rounded-full border border-blue-200 dark:border-zinc-700 bg-[#F0F6FF] dark:bg-zinc-950 p-0.5 text-xs">
                               <button
                                 type="button"
                                 onClick={() => setQuoteSort("price")}
                                 className={`rounded-full px-3 py-1 font-semibold cursor-pointer ${
                                   quoteSort === "price"
                                     ? "bg-[#0057FF] text-white"
-                                    : "text-[#475569]"
+                                    : "text-[#475569] dark:text-slate-400"
                                 }`}
                               >
                                 Lowest Price
@@ -872,7 +903,7 @@ export default function MarketplaceClient({
                                 className={`rounded-full px-3 py-1 font-semibold cursor-pointer ${
                                   quoteSort === "speed"
                                     ? "bg-[#0057FF] text-white"
-                                    : "text-[#475569]"
+                                    : "text-[#475569] dark:text-slate-400"
                                 }`}
                               >
                                 Fastest Transit
@@ -882,7 +913,7 @@ export default function MarketplaceClient({
                         </div>
 
                         {sortedQuotes.length === 0 ? (
-                          <div className="rounded-xl border border-dashed border-blue-200 bg-[#F8FBFF] p-6 text-center text-sm text-[#475569]">
+                          <div className="rounded-xl border border-dashed border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950/60 p-6 text-center text-sm text-[#475569] dark:text-slate-400">
                             No vendor quotes submitted yet. Registered logistics providers can
                             submit the first competitive quote below.
                           </div>
@@ -898,18 +929,18 @@ export default function MarketplaceClient({
                                   key={quote.id}
                                   className={`rounded-xl border p-4 transition-all ${
                                     isAwarded
-                                      ? "border-2 border-emerald-500 bg-emerald-50/40"
-                                      : "border-blue-200/80 bg-[#F8FBFF]/60 hover:bg-white"
+                                      ? "border-2 border-emerald-500 bg-emerald-50/40 dark:bg-emerald-950/20"
+                                      : "border-blue-200/80 dark:border-zinc-800 bg-[#F8FBFF]/60 dark:bg-zinc-950/60 hover:bg-white dark:hover:bg-zinc-900"
                                   }`}
                                 >
                                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                                     <div className="space-y-1">
                                       <div className="flex flex-wrap items-center gap-2">
-                                        <span className="font-bold text-[#0B1F3A]">
+                                        <span className="font-bold text-[#0B1F3A] dark:text-white">
                                           {quote.vendor.companyName}
                                         </span>
                                         {quote.vendor.verified && (
-                                          <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 border border-blue-200 px-2 py-0.5 text-[10px] font-bold text-[#0057FF]">
+                                          <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800/70 px-2 py-0.5 text-[10px] font-bold text-[#0057FF] dark:text-sky-400">
                                             <ShieldCheck className="w-3 h-3" />
                                             Verified
                                           </span>
@@ -921,36 +952,36 @@ export default function MarketplaceClient({
                                           </span>
                                         )}
                                         {!isAwarded && isLowest && (
-                                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 text-[10px] font-bold text-amber-700">
+                                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/70 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
                                             <Sparkles className="w-3 h-3" />
                                             Best Price
                                           </span>
                                         )}
                                         {!isAwarded && isFastest && (
-                                          <span className="rounded-full bg-sky-50 border border-sky-200 px-2 py-0.5 text-[10px] font-bold text-sky-700">
+                                          <span className="rounded-full bg-sky-50 dark:bg-sky-950/50 border border-sky-200 dark:border-sky-800/70 px-2 py-0.5 text-[10px] font-bold text-sky-700 dark:text-sky-300">
                                             Fastest
                                           </span>
                                         )}
                                       </div>
 
-                                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#475569]">
+                                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#475569] dark:text-slate-400">
                                         <span>
                                           {getProviderTypeLabel(quote.vendor.providerType)} ·{" "}
                                           {quote.vendor.city}, {quote.vendor.country}
                                         </span>
-                                        <span className="inline-flex items-center gap-1 text-amber-600 font-semibold">
+                                        <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400 font-semibold">
                                           <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
                                           {quote.vendor.rating.toFixed(1)}
                                         </span>
-                                        <span className="inline-flex items-center gap-1 font-medium text-[#0B1F3A]">
-                                          <Clock className="w-3 h-3 text-[#0057FF]" />
+                                        <span className="inline-flex items-center gap-1 font-medium text-[#0B1F3A] dark:text-slate-200">
+                                          <Clock className="w-3 h-3 text-[#0057FF] dark:text-sky-400" />
                                           {quote.transitDaysMin}–{quote.transitDaysMax} days
                                         </span>
                                       </div>
                                     </div>
 
                                     <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0">
-                                      <p className="font-display text-2xl font-extrabold text-[#0057FF] tabular-nums">
+                                      <p className="font-display text-2xl font-extrabold text-[#0057FF] dark:text-sky-400 tabular-nums">
                                         {quote.currency} {quote.price.toLocaleString()}
                                       </p>
                                       {selectedInquiry.canManage &&
@@ -974,37 +1005,37 @@ export default function MarketplaceClient({
                                     </div>
                                   </div>
 
-                                  <div className="mt-3 pt-2.5 border-t border-blue-100 space-y-1.5">
+                                  <div className="mt-3 pt-2.5 border-t border-blue-100 dark:border-zinc-800 space-y-1.5">
                                     <div className="flex flex-wrap items-center gap-2 text-xs">
-                                      <span className="font-semibold text-[#0B1F3A]">
+                                      <span className="font-semibold text-[#0B1F3A] dark:text-slate-200">
                                         {quote.serviceIncluded}
                                       </span>
                                       {quote.customsIncluded && (
-                                        <span className="inline-flex items-center gap-1 text-emerald-700 font-medium">
+                                        <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400 font-medium">
                                           <CheckCircle2 className="w-3 h-3" />
                                           Customs Included
                                         </span>
                                       )}
                                       {quote.insuranceIncluded && (
-                                        <span className="inline-flex items-center gap-1 text-emerald-700 font-medium">
+                                        <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400 font-medium">
                                           <CheckCircle2 className="w-3 h-3" />
                                           Insured
                                         </span>
                                       )}
                                     </div>
-                                    <p className="text-xs text-[#475569] leading-relaxed">
+                                    <p className="text-xs text-[#475569] dark:text-slate-300 leading-relaxed">
                                       {quote.notes}
                                     </p>
 
                                     {quote.vendorContact && (
-                                      <div className="mt-3 rounded-lg border border-emerald-200 bg-white/90 p-3">
-                                        <p className="text-[11px] font-bold uppercase tracking-wide text-emerald-700 mb-1.5">
+                                      <div className="mt-3 rounded-lg border border-emerald-200 dark:border-emerald-800/70 bg-white/90 dark:bg-zinc-900/90 p-3">
+                                        <p className="text-[11px] font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-400 mb-1.5">
                                           Direct Contact Unlocked — Winning Provider
                                         </p>
                                         <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
                                           <a
                                             href={`mailto:${quote.vendorContact.email}`}
-                                            className="inline-flex items-center gap-1.5 font-medium text-[#0057FF] hover:underline"
+                                            className="inline-flex items-center gap-1.5 font-medium text-[#0057FF] dark:text-sky-400 hover:underline"
                                           >
                                             <Mail className="w-3.5 h-3.5" />
                                             {quote.vendorContact.email}
@@ -1013,7 +1044,7 @@ export default function MarketplaceClient({
                                             <>
                                               <a
                                                 href={`tel:${quote.vendorContact.phone}`}
-                                                className="inline-flex items-center gap-1.5 font-medium text-[#0B1F3A] hover:text-[#0057FF]"
+                                                className="inline-flex items-center gap-1.5 font-medium text-[#0B1F3A] dark:text-slate-200 hover:text-[#0057FF] dark:hover:text-sky-400"
                                               >
                                                 <Phone className="w-3.5 h-3.5" />
                                                 {quote.vendorContact.phone}
@@ -1041,7 +1072,7 @@ export default function MarketplaceClient({
                                               href={quote.vendorContact.website}
                                               target="_blank"
                                               rel="noopener noreferrer"
-                                              className="inline-flex items-center gap-1 text-[#475569] hover:text-[#0057FF] hover:underline"
+                                              className="inline-flex items-center gap-1 text-[#475569] dark:text-slate-300 hover:text-[#0057FF] dark:hover:text-sky-400 hover:underline"
                                             >
                                               <Globe2 className="w-3.5 h-3.5" />
                                               Website
@@ -1061,18 +1092,18 @@ export default function MarketplaceClient({
                       {/* Vendor Quote Submission Panel */}
                       {selectedInquiry.status !== "AWARDED" &&
                         selectedInquiry.status !== "CLOSED" && (
-                          <div className="border-t border-blue-100 pt-5">
+                          <div className="border-t border-blue-100 dark:border-zinc-800 pt-5">
                             {snapshot.currentVendor ? (
                               <form onSubmit={handleSubmitQuote} className="space-y-4">
                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                   <div>
-                                    <h3 className="text-sm font-bold text-[#0B1F3A]">
+                                    <h3 className="text-sm font-bold text-[#0B1F3A] dark:text-white">
                                       Submit Competitive Quote as{" "}
-                                      <span className="text-[#0057FF]">
+                                      <span className="text-[#0057FF] dark:text-sky-400">
                                         {snapshot.currentVendor.companyName}
                                       </span>
                                     </h3>
-                                    <p className="text-xs text-[#475569]">
+                                    <p className="text-xs text-[#475569] dark:text-slate-400">
                                       Your bid will appear immediately in the comparison table above.
                                     </p>
                                   </div>
@@ -1089,16 +1120,16 @@ export default function MarketplaceClient({
                                       value={quotePrice}
                                       onChange={(e) => setQuotePrice(e.target.value)}
                                       placeholder="1850"
-                                      className="h-9 rounded-lg border-blue-200 bg-[#F8FBFF] text-sm"
+                                      className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100 text-sm"
                                     />
                                   </div>
                                   <div className="space-y-1">
                                     <Label className="text-xs font-semibold">Currency</Label>
                                     <Select value={quoteCurrency} onValueChange={setQuoteCurrency}>
-                                      <SelectTrigger className="h-9 rounded-lg border-blue-200 bg-[#F8FBFF] text-sm">
+                                      <SelectTrigger className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100 text-sm">
                                         <SelectValue />
                                       </SelectTrigger>
-                                      <SelectContent className="bg-white border-blue-200">
+                                      <SelectContent className="bg-white dark:bg-zinc-900 border-blue-200 dark:border-zinc-700">
                                         {["USD", "PKR", "EUR", "GBP", "AED"].map((c) => (
                                           <SelectItem key={c} value={c}>
                                             {c}
@@ -1115,7 +1146,7 @@ export default function MarketplaceClient({
                                       required
                                       value={quoteDaysMin}
                                       onChange={(e) => setQuoteDaysMin(e.target.value)}
-                                      className="h-9 rounded-lg border-blue-200 bg-[#F8FBFF] text-sm"
+                                      className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100 text-sm"
                                     />
                                   </div>
                                   <div className="space-y-1">
@@ -1126,7 +1157,7 @@ export default function MarketplaceClient({
                                       required
                                       value={quoteDaysMax}
                                       onChange={(e) => setQuoteDaysMax(e.target.value)}
-                                      className="h-9 rounded-lg border-blue-200 bg-[#F8FBFF] text-sm"
+                                      className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100 text-sm"
                                     />
                                   </div>
                                 </div>
@@ -1139,7 +1170,7 @@ export default function MarketplaceClient({
                                       value={quoteServiceIncluded}
                                       onChange={(e) => setQuoteServiceIncluded(e.target.value)}
                                       placeholder="Door-to-Door DDP + Customs"
-                                      className="h-9 rounded-lg border-blue-200 bg-[#F8FBFF] text-sm"
+                                      className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100 text-sm"
                                     />
                                   </div>
                                   <div className="space-y-1">
@@ -1148,7 +1179,7 @@ export default function MarketplaceClient({
                                       type="date"
                                       value={quoteValidUntil}
                                       onChange={(e) => setQuoteValidUntil(e.target.value)}
-                                      className="h-9 rounded-lg border-blue-200 bg-[#F8FBFF] text-sm"
+                                      className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100 text-sm"
                                     />
                                   </div>
                                 </div>
@@ -1180,7 +1211,7 @@ export default function MarketplaceClient({
                                     value={quoteNotes}
                                     onChange={(e) => setQuoteNotes(e.target.value)}
                                     placeholder="Outline carrier routing, pickup window, and surcharge details..."
-                                    className="rounded-lg border-blue-200 bg-[#F8FBFF] text-sm"
+                                    className="rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100 text-sm"
                                   />
                                 </div>
 
@@ -1200,19 +1231,19 @@ export default function MarketplaceClient({
                                 </Button>
                               </form>
                             ) : (
-                              <div className="rounded-xl bg-[#F0F6FF] border border-blue-200/80 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                              <div className="rounded-xl bg-[#F0F6FF] dark:bg-zinc-950/70 border border-blue-200/80 dark:border-zinc-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                                 <div>
-                                  <p className="text-sm font-bold text-[#0B1F3A]">
+                                  <p className="text-sm font-bold text-[#0B1F3A] dark:text-white">
                                     Are you a courier company, freight forwarder, or cargo agent?
                                   </p>
-                                  <p className="text-xs text-[#475569]">
+                                  <p className="text-xs text-[#475569] dark:text-slate-400">
                                     Register your logistics profile in under a minute to quote on this inquiry.
                                   </p>
                                 </div>
                                 <Button
                                   type="button"
                                   onClick={() => setActiveTab("register")}
-                                  className="rounded-xl bg-[#0B1F3A] hover:bg-[#0057FF] text-white text-xs font-semibold shrink-0 cursor-pointer"
+                                  className="rounded-xl bg-[#0B1F3A] dark:bg-[#0057FF] hover:bg-[#0057FF] dark:hover:bg-[#0046D5] text-white text-xs font-semibold shrink-0 cursor-pointer"
                                 >
                                   Register &amp; Quote
                                 </Button>
@@ -1222,19 +1253,19 @@ export default function MarketplaceClient({
                         )}
 
                       {/* Inquiry Q&A / Discussion Thread */}
-                      <div className="pt-4 border-t border-blue-100 space-y-4">
+                      <div className="pt-4 border-t border-blue-100 dark:border-zinc-800 space-y-4">
                         <div className="flex items-center justify-between gap-2">
-                          <h4 className="font-display font-bold text-[#0B1F3A] flex items-center gap-2">
-                            <MessageSquare className="w-4 h-4 text-[#0057FF]" />
+                          <h4 className="font-display font-bold text-[#0B1F3A] dark:text-white flex items-center gap-2">
+                            <MessageSquare className="w-4 h-4 text-[#0057FF] dark:text-sky-400" />
                             Inquiry Discussion &amp; Q&amp;A ({selectedInquiry.messages.length})
                           </h4>
-                          <span className="text-[11px] text-[#64748B]">
+                          <span className="text-[11px] text-[#64748B] dark:text-slate-400">
                             Clarify HS codes, pickup timing, or customs scope before awarding
                           </span>
                         </div>
 
                         {selectedInquiry.messages.length === 0 ? (
-                          <div className="rounded-xl bg-[#F8FBFF] border border-blue-100 p-4 text-xs text-[#64748B]">
+                          <div className="rounded-xl bg-[#F8FBFF] dark:bg-zinc-950/60 border border-blue-100 dark:border-zinc-800 p-4 text-xs text-[#64748B] dark:text-slate-400">
                             No questions or messages yet. Shippers and registered logistics providers can ask or clarify shipment details here.
                           </div>
                         ) : (
@@ -1246,30 +1277,30 @@ export default function MarketplaceClient({
                                   key={msg.id}
                                   className={`rounded-xl border p-3 ${
                                     isCustomer
-                                      ? "border-blue-200 bg-[#F0F6FF]"
-                                      : "border-slate-200 bg-white"
+                                      ? "border-blue-200 dark:border-blue-800/70 bg-[#F0F6FF] dark:bg-blue-950/30"
+                                      : "border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-950/70"
                                   }`}
                                 >
                                   <div className="flex items-center justify-between gap-2 mb-1">
                                     <div className="flex items-center gap-2 min-w-0">
-                                      <span className="text-xs font-bold text-[#0B1F3A] truncate">
+                                      <span className="text-xs font-bold text-[#0B1F3A] dark:text-white truncate">
                                         {msg.senderName}
                                       </span>
                                       <span
                                         className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                                           isCustomer
-                                            ? "bg-blue-100 text-[#0057FF]"
-                                            : "bg-slate-100 text-slate-700"
+                                            ? "bg-blue-100 dark:bg-blue-900/60 text-[#0057FF] dark:text-sky-300"
+                                            : "bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-slate-300"
                                         }`}
                                       >
                                         {isCustomer ? "Shipper" : "Provider"}
                                       </span>
                                     </div>
-                                    <span className="text-[10px] text-[#64748B] shrink-0">
+                                    <span className="text-[10px] text-[#64748B] dark:text-slate-400 shrink-0">
                                       {new Date(msg.createdAt).toLocaleString()}
                                     </span>
                                   </div>
-                                  <p className="text-xs text-[#334155] leading-relaxed whitespace-pre-wrap">
+                                  <p className="text-xs text-[#334155] dark:text-slate-300 leading-relaxed whitespace-pre-wrap">
                                     {msg.message}
                                   </p>
                                 </div>
@@ -1290,12 +1321,12 @@ export default function MarketplaceClient({
                               }
                               maxLength={600}
                               required
-                              className="h-10 rounded-xl border-blue-200 bg-[#F8FBFF] text-sm flex-1"
+                              className="h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100 text-sm flex-1"
                             />
                             <Button
                               type="submit"
                               disabled={messageSubmitting || !messageText.trim()}
-                              className="h-10 rounded-xl bg-[#0B1F3A] hover:bg-[#0057FF] text-white text-xs font-semibold px-4 shrink-0 cursor-pointer"
+                              className="h-10 rounded-xl bg-[#0B1F3A] dark:bg-[#0057FF] hover:bg-[#0057FF] dark:hover:bg-[#0046D5] text-white text-xs font-semibold px-4 shrink-0 cursor-pointer"
                             >
                               {messageSubmitting ? (
                                 <>
@@ -1311,7 +1342,7 @@ export default function MarketplaceClient({
                             </Button>
                           </form>
                         ) : (
-                          <p className="text-xs text-[#64748B]">
+                          <p className="text-xs text-[#64748B] dark:text-slate-400">
                             Register a vendor profile or post from this browser session as the inquiry owner to join the Q&amp;A thread.
                           </p>
                         )}
@@ -1325,12 +1356,12 @@ export default function MarketplaceClient({
 
           {/* TAB 2: POST SHIPPING INQUIRY (B2B / B2C) */}
           {activeTab === "post" && (
-            <div className="max-w-4xl mx-auto rounded-2xl border border-blue-200/80 bg-white p-6 sm:p-8 shadow-sm">
-              <div className="space-y-1 pb-5 border-b border-blue-100 mb-6">
-                <h2 className="font-display text-2xl font-bold text-[#0B1F3A]">
+            <div className="max-w-4xl mx-auto rounded-2xl border border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 sm:p-8 shadow-sm">
+              <div className="space-y-1 pb-5 border-b border-blue-100 dark:border-zinc-800 mb-6">
+                <h2 className="font-display text-2xl font-bold text-[#0B1F3A] dark:text-white">
                   Submit a Global Shipping Inquiry
                 </h2>
-                <p className="text-sm text-[#475569]">
+                <p className="text-sm text-[#475569] dark:text-slate-400">
                   Describe your courier parcel, air cargo, or ocean freight requirement.
                   Registered providers across matching regions will submit competitive quotes.
                 </p>
@@ -1339,7 +1370,7 @@ export default function MarketplaceClient({
               <form onSubmit={handleSubmitInquiry} className="space-y-5">
                 {/* B2B / B2C Switch */}
                 <div className="space-y-2">
-                  <Label className="text-xs font-bold uppercase tracking-wider text-[#475569]">
+                  <Label className="text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-slate-400">
                     Customer Segment
                   </Label>
                   <div className="grid grid-cols-2 gap-3 max-w-md">
@@ -1350,14 +1381,14 @@ export default function MarketplaceClient({
                         onClick={() => setRfqCustomerType(type)}
                         className={`rounded-xl border px-4 py-2.5 text-left transition-all cursor-pointer ${
                           rfqCustomerType === type
-                            ? "border-[#0057FF] bg-blue-50/70 text-[#0057FF]"
-                            : "border-blue-200 bg-white text-[#0B1F3A]"
+                            ? "border-[#0057FF] bg-blue-50/70 dark:bg-blue-950/40 text-[#0057FF] dark:text-sky-400"
+                            : "border-blue-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-[#0B1F3A] dark:text-slate-100"
                         }`}
                       >
                         <p className="text-sm font-bold">
                           {type === "B2B" ? "B2B Business" : "B2C Personal"}
                         </p>
-                        <p className="text-[11px] text-[#475569]">
+                        <p className="text-[11px] text-[#475569] dark:text-slate-400">
                           {type === "B2B"
                             ? "Commercial cargo & trade"
                             : "Parcels & personal effects"}
@@ -1369,7 +1400,7 @@ export default function MarketplaceClient({
 
                 {/* Service Mode */}
                 <div className="space-y-2">
-                  <Label className="text-xs font-bold uppercase tracking-wider text-[#475569]">
+                  <Label className="text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-slate-400">
                     Shipping Service Mode
                   </Label>
                   <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
@@ -1381,7 +1412,7 @@ export default function MarketplaceClient({
                         className={`rounded-xl border p-3 text-left transition-all cursor-pointer flex flex-col gap-1.5 ${
                           rfqMode === m.value
                             ? "border-[#0057FF] bg-[#0057FF] text-white shadow-sm"
-                            : "border-blue-200 bg-[#F8FBFF] text-[#0B1F3A] hover:border-blue-300"
+                            : "border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-[#0B1F3A] dark:text-slate-200 hover:border-blue-300 dark:hover:border-zinc-600"
                         }`}
                       >
                         <ServiceModeIcon mode={m.value} className="w-4 h-4" />
@@ -1396,10 +1427,10 @@ export default function MarketplaceClient({
                   <div className="space-y-1.5">
                     <Label className="text-xs font-semibold">Origin Country *</Label>
                     <Select value={rfqOriginCountry} onValueChange={setRfqOriginCountry}>
-                      <SelectTrigger className="h-10 rounded-xl border-blue-200 bg-[#F8FBFF]">
+                      <SelectTrigger className="h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100">
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent className="bg-white border-blue-200">
+                      <SelectContent className="bg-white dark:bg-zinc-900 border-blue-200 dark:border-zinc-700">
                         {MARKETPLACE_COUNTRIES.map((c) => (
                           <SelectItem key={`orig-${c.code}`} value={c.name}>
                             {c.name}
@@ -1416,17 +1447,17 @@ export default function MarketplaceClient({
                       value={rfqOriginCity}
                       onChange={(e) => setRfqOriginCity(e.target.value)}
                       placeholder="e.g., Lahore"
-                      className="h-10 rounded-xl border-blue-200 bg-[#F8FBFF]"
+                      className="h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100"
                     />
                   </div>
 
                   <div className="space-y-1.5">
                     <Label className="text-xs font-semibold">Destination Country *</Label>
                     <Select value={rfqDestCountry} onValueChange={setRfqDestCountry}>
-                      <SelectTrigger className="h-10 rounded-xl border-blue-200 bg-[#F8FBFF]">
+                      <SelectTrigger className="h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100">
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent className="bg-white border-blue-200">
+                      <SelectContent className="bg-white dark:bg-zinc-900 border-blue-200 dark:border-zinc-700">
                         {MARKETPLACE_COUNTRIES.map((c) => (
                           <SelectItem key={`dest-${c.code}`} value={c.name}>
                             {c.name}
@@ -1443,7 +1474,7 @@ export default function MarketplaceClient({
                       value={rfqDestCity}
                       onChange={(e) => setRfqDestCity(e.target.value)}
                       placeholder="e.g., London"
-                      className="h-10 rounded-xl border-blue-200 bg-[#F8FBFF]"
+                      className="h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100"
                     />
                   </div>
                 </div>
@@ -1453,10 +1484,10 @@ export default function MarketplaceClient({
                   <div className="lg:col-span-2 space-y-1.5">
                     <Label className="text-xs font-semibold">Cargo Category *</Label>
                     <Select value={rfqCargoType} onValueChange={setRfqCargoType}>
-                      <SelectTrigger className="h-10 rounded-xl border-blue-200 bg-[#F8FBFF]">
+                      <SelectTrigger className="h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100">
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent className="bg-white border-blue-200">
+                      <SelectContent className="bg-white dark:bg-zinc-900 border-blue-200 dark:border-zinc-700">
                         {CARGO_TYPES.map((ct) => (
                           <SelectItem key={ct} value={ct}>
                             {ct}
@@ -1475,7 +1506,7 @@ export default function MarketplaceClient({
                       required
                       value={rfqWeight}
                       onChange={(e) => setRfqWeight(e.target.value)}
-                      className="h-10 rounded-xl border-blue-200 bg-[#F8FBFF]"
+                      className="h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100"
                     />
                   </div>
 
@@ -1488,17 +1519,17 @@ export default function MarketplaceClient({
                       value={rfqVolumeCbm}
                       onChange={(e) => setRfqVolumeCbm(e.target.value)}
                       placeholder="Optional"
-                      className="h-10 rounded-xl border-blue-200 bg-[#F8FBFF]"
+                      className="h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100"
                     />
                   </div>
 
                   <div className="space-y-1.5">
                     <Label className="text-xs font-semibold">Incoterm</Label>
                     <Select value={rfqIncoterm} onValueChange={setRfqIncoterm}>
-                      <SelectTrigger className="h-10 rounded-xl border-blue-200 bg-[#F8FBFF]">
+                      <SelectTrigger className="h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100">
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent className="bg-white border-blue-200">
+                      <SelectContent className="bg-white dark:bg-zinc-900 border-blue-200 dark:border-zinc-700">
                         {INCOTERMS.map((term) => (
                           <SelectItem key={term} value={term}>
                             {term}
@@ -1518,7 +1549,7 @@ export default function MarketplaceClient({
                       required
                       value={rfqPieces}
                       onChange={(e) => setRfqPieces(e.target.value)}
-                      className="h-10 rounded-xl border-blue-200 bg-[#F8FBFF]"
+                      className="h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100"
                     />
                   </div>
                   <div className="space-y-1.5">
@@ -1527,7 +1558,7 @@ export default function MarketplaceClient({
                       type="date"
                       value={rfqTargetDate}
                       onChange={(e) => setRfqTargetDate(e.target.value)}
-                      className="h-10 rounded-xl border-blue-200 bg-[#F8FBFF]"
+                      className="h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100"
                     />
                   </div>
                   <div className="space-y-1.5">
@@ -1538,16 +1569,16 @@ export default function MarketplaceClient({
                       value={rfqBudget}
                       onChange={(e) => setRfqBudget(e.target.value)}
                       placeholder="Optional"
-                      className="h-10 rounded-xl border-blue-200 bg-[#F8FBFF]"
+                      className="h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100"
                     />
                   </div>
                   <div className="space-y-1.5">
                     <Label className="text-xs font-semibold">Currency</Label>
                     <Select value={rfqCurrency} onValueChange={setRfqCurrency}>
-                      <SelectTrigger className="h-10 rounded-xl border-blue-200 bg-[#F8FBFF]">
+                      <SelectTrigger className="h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100">
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent className="bg-white border-blue-200">
+                      <SelectContent className="bg-white dark:bg-zinc-900 border-blue-200 dark:border-zinc-700">
                         {["USD", "PKR", "EUR", "GBP", "AED"].map((c) => (
                           <SelectItem key={c} value={c}>
                             {c}
@@ -1559,7 +1590,7 @@ export default function MarketplaceClient({
                 </div>
 
                 {/* Shipper Contact */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-2 border-t border-blue-100">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-2 border-t border-blue-100 dark:border-zinc-800">
                   <div className="space-y-1.5">
                     <Label className="text-xs font-semibold">Contact Name *</Label>
                     <Input
@@ -1567,7 +1598,7 @@ export default function MarketplaceClient({
                       value={rfqName}
                       onChange={(e) => setRfqName(e.target.value)}
                       placeholder="Full name"
-                      className="h-10 rounded-xl border-blue-200 bg-[#F8FBFF]"
+                      className="h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100"
                     />
                   </div>
                   <div className="space-y-1.5">
@@ -1576,7 +1607,7 @@ export default function MarketplaceClient({
                       value={rfqCompany}
                       onChange={(e) => setRfqCompany(e.target.value)}
                       placeholder={rfqCustomerType === "B2B" ? "Company name" : "Optional"}
-                      className="h-10 rounded-xl border-blue-200 bg-[#F8FBFF]"
+                      className="h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100"
                     />
                   </div>
                   <div className="space-y-1.5">
@@ -1587,7 +1618,7 @@ export default function MarketplaceClient({
                       value={rfqEmail}
                       onChange={(e) => setRfqEmail(e.target.value)}
                       placeholder="you@company.com"
-                      className="h-10 rounded-xl border-blue-200 bg-[#F8FBFF]"
+                      className="h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100"
                     />
                   </div>
                   <div className="space-y-1.5">
@@ -1597,7 +1628,7 @@ export default function MarketplaceClient({
                       value={rfqPhone}
                       onChange={(e) => setRfqPhone(e.target.value)}
                       placeholder="+92 300 0000000"
-                      className="h-10 rounded-xl border-blue-200 bg-[#F8FBFF]"
+                      className="h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100"
                     />
                   </div>
                 </div>
@@ -1612,7 +1643,7 @@ export default function MarketplaceClient({
                     value={rfqNotes}
                     onChange={(e) => setRfqNotes(e.target.value)}
                     placeholder="Include packaging type, pickup readiness, customs needs, or special handling instructions..."
-                    className="rounded-xl border-blue-200 bg-[#F8FBFF]"
+                    className="rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100"
                   />
                 </div>
 
@@ -1621,7 +1652,7 @@ export default function MarketplaceClient({
                     type="button"
                     variant="outline"
                     onClick={() => setActiveTab("board")}
-                    className="rounded-xl border-blue-200 cursor-pointer"
+                    className="rounded-xl border-blue-200 dark:border-zinc-700 dark:bg-zinc-950 dark:text-slate-200 cursor-pointer"
                   >
                     Back to RFQ Board
                   </Button>
@@ -1647,23 +1678,23 @@ export default function MarketplaceClient({
           {/* TAB 3: GLOBAL PROVIDER DIRECTORY */}
           {activeTab === "vendors" && (
             <div className="space-y-6">
-              <div className="rounded-2xl border border-blue-200/80 bg-white p-4 sm:p-5 shadow-xs grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+              <div className="rounded-2xl border border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 sm:p-5 shadow-xs grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
                 <div className="md:col-span-6 relative">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <Input
                     value={vendorSearch}
                     onChange={(e) => setVendorSearch(e.target.value)}
                     placeholder="Search providers by company, city, country, or capabilities..."
-                    className="pl-9 h-10 rounded-xl border-blue-200 bg-[#F8FBFF]"
+                    className="pl-9 h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100"
                   />
                 </div>
 
                 <div className="md:col-span-3">
                   <Select value={vendorTypeFilter} onValueChange={setVendorTypeFilter}>
-                    <SelectTrigger className="w-full h-10 rounded-xl border-blue-200 bg-[#F8FBFF]">
+                    <SelectTrigger className="w-full h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100">
                       <SelectValue placeholder="Provider type" />
                     </SelectTrigger>
-                    <SelectContent className="bg-white border-blue-200">
+                    <SelectContent className="bg-white dark:bg-zinc-900 border-blue-200 dark:border-zinc-700">
                       <SelectItem value="ALL">All Provider Types</SelectItem>
                       {PROVIDER_TYPES.map((pt) => (
                         <SelectItem key={pt.value} value={pt.value}>
@@ -1676,10 +1707,10 @@ export default function MarketplaceClient({
 
                 <div className="md:col-span-3">
                   <Select value={vendorRegionFilter} onValueChange={setVendorRegionFilter}>
-                    <SelectTrigger className="w-full h-10 rounded-xl border-blue-200 bg-[#F8FBFF]">
+                    <SelectTrigger className="w-full h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100">
                       <SelectValue placeholder="Region" />
                     </SelectTrigger>
-                    <SelectContent className="bg-white border-blue-200">
+                    <SelectContent className="bg-white dark:bg-zinc-900 border-blue-200 dark:border-zinc-700">
                       <SelectItem value="ALL">All Regions</SelectItem>
                       {GLOBAL_REGIONS.map((reg) => (
                         <SelectItem key={reg} value={reg}>
@@ -1695,31 +1726,31 @@ export default function MarketplaceClient({
                 {filteredVendors.map((vendor) => (
                   <div
                     key={vendor.id}
-                    className="rounded-2xl border border-blue-200/80 bg-white p-5 sm:p-6 flex flex-col justify-between gap-4 shadow-2xs hover:-translate-y-0.5 hover:border-[#0057FF]/45 hover:shadow-md transition-all"
+                    className="rounded-2xl border border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 sm:p-6 flex flex-col justify-between gap-4 shadow-2xs hover:-translate-y-0.5 hover:border-[#0057FF]/45 hover:shadow-md transition-all"
                   >
                     <div className="space-y-3">
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <span className="inline-block rounded-full bg-blue-50 border border-blue-200/70 px-2.5 py-0.5 text-[11px] font-bold text-[#0057FF]">
+                          <span className="inline-block rounded-full bg-blue-50 dark:bg-blue-950/60 border border-blue-200/70 dark:border-blue-800/70 px-2.5 py-0.5 text-[11px] font-bold text-[#0057FF] dark:text-sky-400">
                             {getProviderTypeLabel(vendor.providerType)}
                           </span>
-                          <h3 className="text-lg font-bold text-[#0B1F3A] mt-2">
+                          <h3 className="text-lg font-bold text-[#0B1F3A] dark:text-white mt-2">
                             {vendor.companyName}
                           </h3>
-                          <p className="text-xs font-medium text-[#475569]">
+                          <p className="text-xs font-medium text-[#475569] dark:text-slate-400">
                             {vendor.city}, {vendor.country}
                           </p>
                         </div>
 
                         {vendor.verified && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-[11px] font-bold text-emerald-700 shrink-0">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/70 px-2.5 py-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-300 shrink-0">
                             <ShieldCheck className="w-3.5 h-3.5" />
                             Verified
                           </span>
                         )}
                       </div>
 
-                      <p className="text-sm text-[#475569] leading-relaxed">
+                      <p className="text-sm text-[#475569] dark:text-slate-300 leading-relaxed">
                         {vendor.description}
                       </p>
 
@@ -1727,7 +1758,7 @@ export default function MarketplaceClient({
                         {vendor.serviceModes.map((mode) => (
                           <span
                             key={mode}
-                            className="rounded-md bg-[#F5F9FF] border border-blue-100 px-2 py-0.5 text-[11px] font-semibold text-[#0B1F3A]"
+                            className="rounded-md bg-[#F5F9FF] dark:bg-zinc-950 border border-blue-100 dark:border-zinc-800 px-2 py-0.5 text-[11px] font-semibold text-[#0B1F3A] dark:text-slate-200"
                           >
                             {getServiceModeLabel(mode)}
                           </span>
@@ -1735,21 +1766,21 @@ export default function MarketplaceClient({
                       </div>
                     </div>
 
-                    <div className="pt-4 border-t border-blue-100 flex items-center justify-between text-xs">
+                    <div className="pt-4 border-t border-blue-100 dark:border-zinc-800 flex items-center justify-between text-xs">
                       <div className="flex items-center gap-3">
-                        <span className="inline-flex items-center gap-1 font-bold text-[#0B1F3A]">
+                        <span className="inline-flex items-center gap-1 font-bold text-[#0B1F3A] dark:text-white">
                           <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
                           {vendor.rating.toFixed(1)}
                         </span>
-                        <span className="text-[#475569] inline-flex items-center gap-1">
-                          <Users className="w-3.5 h-3.5 text-[#0057FF]" />
+                        <span className="text-[#475569] dark:text-slate-400 inline-flex items-center gap-1">
+                          <Users className="w-3.5 h-3.5 text-[#0057FF] dark:text-sky-400" />
                           {vendor.completedShipments.toLocaleString()} shipments
                         </span>
                       </div>
                       <button
                         type="button"
                         onClick={() => setActiveTab("post")}
-                        className="font-bold text-[#0057FF] hover:underline cursor-pointer"
+                        className="font-bold text-[#0057FF] dark:text-sky-400 hover:underline cursor-pointer"
                       >
                         Request Quote →
                       </button>
@@ -1762,12 +1793,12 @@ export default function MarketplaceClient({
 
           {/* TAB 4: PROVIDER ONBOARDING */}
           {activeTab === "register" && (
-            <div className="max-w-4xl mx-auto rounded-2xl border border-blue-200/80 bg-white p-6 sm:p-8 shadow-sm">
-              <div className="space-y-1 pb-5 border-b border-blue-100 mb-6">
-                <h2 className="font-display text-2xl font-bold text-[#0B1F3A]">
+            <div className="max-w-4xl mx-auto rounded-2xl border border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 sm:p-8 shadow-sm">
+              <div className="space-y-1 pb-5 border-b border-blue-100 dark:border-zinc-800 mb-6">
+                <h2 className="font-display text-2xl font-bold text-[#0B1F3A] dark:text-white">
                   Register Your Logistics Company on PSS Marketplace
                 </h2>
-                <p className="text-sm text-[#475569]">
+                <p className="text-sm text-[#475569] dark:text-slate-400">
                   Courier companies, freight forwarders, cargo agents, shipping lines,
                   and 3PL providers can register below to review global RFQs and submit bids.
                 </p>
@@ -1782,16 +1813,16 @@ export default function MarketplaceClient({
                       value={vCompany}
                       onChange={(e) => setVCompany(e.target.value)}
                       placeholder="e.g., Horizon Global Cargo"
-                      className="h-10 rounded-xl border-blue-200 bg-[#F8FBFF]"
+                      className="h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100"
                     />
                   </div>
                   <div className="space-y-1.5">
                     <Label className="text-xs font-semibold">Provider Category *</Label>
                     <Select value={vType} onValueChange={setVType}>
-                      <SelectTrigger className="h-10 rounded-xl border-blue-200 bg-[#F8FBFF]">
+                      <SelectTrigger className="h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100">
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent className="bg-white border-blue-200">
+                      <SelectContent className="bg-white dark:bg-zinc-900 border-blue-200 dark:border-zinc-700">
                         {PROVIDER_TYPES.map((pt) => (
                           <SelectItem key={pt.value} value={pt.value}>
                             {pt.label}
@@ -1806,10 +1837,10 @@ export default function MarketplaceClient({
                   <div className="space-y-1.5">
                     <Label className="text-xs font-semibold">Headquarters Country *</Label>
                     <Select value={vCountry} onValueChange={setVCountry}>
-                      <SelectTrigger className="h-10 rounded-xl border-blue-200 bg-[#F8FBFF]">
+                      <SelectTrigger className="h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100">
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent className="bg-white border-blue-200">
+                      <SelectContent className="bg-white dark:bg-zinc-900 border-blue-200 dark:border-zinc-700">
                         {MARKETPLACE_COUNTRIES.map((c) => (
                           <SelectItem key={`vend-${c.code}`} value={c.name}>
                             {c.name}
@@ -1825,7 +1856,7 @@ export default function MarketplaceClient({
                       value={vCity}
                       onChange={(e) => setVCity(e.target.value)}
                       placeholder="e.g., Dubai"
-                      className="h-10 rounded-xl border-blue-200 bg-[#F8FBFF]"
+                      className="h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100"
                     />
                   </div>
                   <div className="space-y-1.5">
@@ -1836,7 +1867,7 @@ export default function MarketplaceClient({
                       value={vEmail}
                       onChange={(e) => setVEmail(e.target.value)}
                       placeholder="rfq@company.com"
-                      className="h-10 rounded-xl border-blue-200 bg-[#F8FBFF]"
+                      className="h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100"
                     />
                   </div>
                   <div className="space-y-1.5">
@@ -1846,7 +1877,7 @@ export default function MarketplaceClient({
                       value={vPhone}
                       onChange={(e) => setVPhone(e.target.value)}
                       placeholder="+971 4 000 0000"
-                      className="h-10 rounded-xl border-blue-200 bg-[#F8FBFF]"
+                      className="h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100"
                     />
                   </div>
                 </div>
@@ -1864,7 +1895,7 @@ export default function MarketplaceClient({
                           className={`rounded-full px-3.5 py-1.5 text-xs font-semibold border transition-all cursor-pointer ${
                             active
                               ? "bg-[#0057FF] border-[#0057FF] text-white"
-                              : "bg-[#F8FBFF] border-blue-200 text-[#0B1F3A]"
+                              : "bg-[#F8FBFF] dark:bg-zinc-950 border-blue-200 dark:border-zinc-700 text-[#0B1F3A] dark:text-slate-200"
                           }`}
                         >
                           {m.label}
@@ -1886,8 +1917,8 @@ export default function MarketplaceClient({
                           onClick={() => toggleSelection(vRegions, reg, setVRegions)}
                           className={`rounded-full px-3.5 py-1.5 text-xs font-semibold border transition-all cursor-pointer ${
                             active
-                              ? "bg-[#0B1F3A] border-[#0B1F3A] text-white"
-                              : "bg-[#F8FBFF] border-blue-200 text-[#0B1F3A]"
+                              ? "bg-[#0B1F3A] dark:bg-[#0057FF] border-[#0B1F3A] dark:border-[#0057FF] text-white"
+                              : "bg-[#F8FBFF] dark:bg-zinc-950 border-blue-200 dark:border-zinc-700 text-[#0B1F3A] dark:text-slate-200"
                           }`}
                         >
                           {reg}
@@ -1904,7 +1935,7 @@ export default function MarketplaceClient({
                       value={vWebsite}
                       onChange={(e) => setVWebsite(e.target.value)}
                       placeholder="https://yourcompany.com"
-                      className="h-10 rounded-xl border-blue-200 bg-[#F8FBFF]"
+                      className="h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100"
                     />
                   </div>
                 </div>
@@ -1919,7 +1950,7 @@ export default function MarketplaceClient({
                     value={vDescription}
                     onChange={(e) => setVDescription(e.target.value)}
                     placeholder="Describe your customs brokerage, ports/airports covered, express lanes, or warehousing strengths..."
-                    className="rounded-xl border-blue-200 bg-[#F8FBFF]"
+                    className="rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100"
                   />
                 </div>
 
@@ -1928,7 +1959,7 @@ export default function MarketplaceClient({
                     type="button"
                     variant="outline"
                     onClick={() => setActiveTab("board")}
-                    className="rounded-xl border-blue-200 cursor-pointer"
+                    className="rounded-xl border-blue-200 dark:border-zinc-700 dark:bg-zinc-950 dark:text-slate-200 cursor-pointer"
                   >
                     Cancel
                   </Button>
@@ -1952,6 +1983,16 @@ export default function MarketplaceClient({
           )}
         </div>
       </section>
+
+      {/* ──────────────── STANDALONE COPYRIGHT FOOTER ──────────────── */}
+      <footer className="mt-auto border-t border-blue-200/70 dark:border-zinc-800 bg-white/70 dark:bg-zinc-950/90 py-6 transition-colors">
+        <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-zinc-400">
+          <p>
+            © {new Date().getFullYear()} Proxima Smart Solutions (PSS). All rights reserved.
+          </p>
+          <p>Global Courier, Cargo &amp; Freight Quotation Marketplace</p>
+        </div>
+      </footer>
     </div>
   );
 }

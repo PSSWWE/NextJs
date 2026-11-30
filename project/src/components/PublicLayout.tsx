@@ -20,7 +20,8 @@ export default function PublicLayout({
   const showPublicChrome =
     !pathname.startsWith("/dashboard") &&
     !pathname.startsWith("/auth") &&
-    pathname !== "/tracking";
+    pathname !== "/tracking" &&
+    pathname !== "/marketplace";
 
   return (
     <div className="flex min-h-screen flex-col">
