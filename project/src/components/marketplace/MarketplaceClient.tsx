@@ -11,17 +11,21 @@ import {
   Clock,
   Globe2,
   Loader2,
+  Lock,
   Mail,
   MessageSquare,
   Package,
+  Pencil,
   Phone,
   Plane,
   PlusCircle,
+  RotateCcw,
   Search,
   Send,
   ShieldCheck,
   Sparkles,
   Star,
+  Trash2,
   Truck,
   Users,
 } from "lucide-react";
@@ -184,6 +188,17 @@ export default function MarketplaceClient({
   const [verificationCode, setVerificationCode] = useState("");
   const [verifyingCode, setVerifyingCode] = useState(false);
   const [resendingCode, setResendingCode] = useState(false);
+
+  // Owner Inquiry Edit / Delete State
+  const [editingInquiryId, setEditingInquiryId] = useState<number | null>(null);
+  const [editOriginCity, setEditOriginCity] = useState("");
+  const [editDestCity, setEditDestCity] = useState("");
+  const [editWeightKg, setEditWeightKg] = useState("");
+  const [editPieces, setEditPieces] = useState("");
+  const [editBudgetMax, setEditBudgetMax] = useState("");
+  const [editNotes, setEditNotes] = useState("");
+  const [editSaving, setEditSaving] = useState(false);
+  const [deletingInquiryId, setDeletingInquiryId] = useState<number | null>(null);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -586,6 +601,102 @@ export default function MarketplaceClient({
     }
   };
 
+  const startEditingInquiry = (inq: PublicInquiry) => {
+    setEditingInquiryId(inq.id);
+    setEditOriginCity(inq.originCity);
+    setEditDestCity(inq.destinationCity);
+    setEditWeightKg(String(inq.weightKg));
+    setEditPieces(String(inq.pieces));
+    setEditBudgetMax(inq.budgetMax ? String(inq.budgetMax) : "");
+    setEditNotes(inq.notes);
+  };
+
+  const handleSaveInquiryEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingInquiryId) return;
+    setEditSaving(true);
+    try {
+      const res = await fetch(`/api/marketplace/inquiries/${editingInquiryId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          originCity: editOriginCity,
+          destinationCity: editDestCity,
+          weightKg: Number(editWeightKg),
+          pieces: Number(editPieces) || 1,
+          budgetMax: editBudgetMax.trim() ? Number(editBudgetMax) : null,
+          notes: editNotes,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.error || "Unable to update inquiry.");
+        return;
+      }
+      if (data.snapshot) setSnapshot(data.snapshot);
+      setEditingInquiryId(null);
+      toast.success("Shipping inquiry updated.");
+    } catch {
+      toast.error("Failed to update inquiry.");
+    } finally {
+      setEditSaving(false);
+    }
+  };
+
+  const handleToggleInquiryStatus = async (inq: PublicInquiry) => {
+    const nextStatus = inq.status === "CLOSED" ? "OPEN" : "CLOSED";
+    try {
+      const res = await fetch(`/api/marketplace/inquiries/${inq.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: nextStatus }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.error || "Unable to update inquiry status.");
+        return;
+      }
+      if (data.snapshot) setSnapshot(data.snapshot);
+      toast.success(
+        nextStatus === "CLOSED" ? "Inquiry closed." : "Inquiry reopened for bids."
+      );
+    } catch {
+      toast.error("Failed to update inquiry status.");
+    }
+  };
+
+  const handleDeleteInquiry = async (inq: PublicInquiry) => {
+    if (
+      typeof window !== "undefined" &&
+      !window.confirm(
+        `Delete shipping inquiry ${inq.referenceCode} (${inq.originCity} -> ${inq.destinationCity})? This cannot be undone.`
+      )
+    ) {
+      return;
+    }
+    setDeletingInquiryId(inq.id);
+    try {
+      const res = await fetch(`/api/marketplace/inquiries/${inq.id}`, {
+        method: "DELETE",
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.error || "Unable to delete inquiry.");
+        return;
+      }
+      if (data.snapshot) {
+        setSnapshot(data.snapshot);
+        setSelectedInquiryId(data.snapshot.inquiries[0]?.id ?? null);
+      }
+      setEditingInquiryId(null);
+      toast.success(`Inquiry ${inq.referenceCode} deleted.`);
+    } catch {
+      toast.error("Failed to delete inquiry.");
+    } finally {
+      setDeletingInquiryId(null);
+    }
+  };
+
   const renderVerificationCard = (target: "inquiry" | "vendor") => {
     if (!pendingVerification || pendingVerification.target !== target) return null;
     return (
@@ -930,6 +1041,15 @@ export default function MarketplaceClient({
                                   Your RFQ
                                 </span>
                               )}
+                              <span
+                                className={`rounded-md px-2 py-0.5 text-[10px] font-semibold ${
+                                  inq.accountSource === "SAAS"
+                                    ? "bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300"
+                                    : "bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300"
+                                }`}
+                              >
+                                {inq.accountSource === "SAAS" ? "SaaS Member" : "Marketplace Guest"}
+                              </span>
                             </div>
                             <StatusBadge status={inq.status} />
                           </div>
@@ -978,22 +1098,184 @@ export default function MarketplaceClient({
                       {/* Inquiry Header */}
                       <div className="border-b border-blue-100 dark:border-zinc-800 pb-5 space-y-3">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex items-center gap-2.5">
+                          <div className="flex flex-wrap items-center gap-2">
                             <span className="rounded-lg bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800/70 px-2.5 py-1 text-xs font-bold text-[#0057FF] dark:text-sky-400 tabular-nums">
                               {selectedInquiry.referenceCode}
                             </span>
                             <span className="rounded-lg bg-slate-100 dark:bg-zinc-800 px-2.5 py-1 text-xs font-bold text-[#0B1F3A] dark:text-slate-200">
                               {selectedInquiry.customerType} Inquiry
                             </span>
+                            <span
+                              className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${
+                                selectedInquiry.accountSource === "SAAS"
+                                  ? "bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/70"
+                                  : "bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/70"
+                              }`}
+                            >
+                              {selectedInquiry.accountSource === "SAAS"
+                                ? "SaaS Member"
+                                : "Marketplace Guest"}
+                            </span>
                             <StatusBadge status={selectedInquiry.status} />
                           </div>
-                          {selectedInquiry.budgetMax && (
-                            <span className="text-xs font-semibold text-[#475569] dark:text-slate-400 tabular-nums">
-                              Target Budget: {selectedInquiry.currency}{" "}
-                              {selectedInquiry.budgetMax.toLocaleString()}
-                            </span>
-                          )}
+
+                          <div className="flex flex-wrap items-center gap-2">
+                            {selectedInquiry.budgetMax && (
+                              <span className="text-xs font-semibold text-[#475569] dark:text-slate-400 tabular-nums mr-1">
+                                Target Budget: {selectedInquiry.currency}{" "}
+                                {selectedInquiry.budgetMax.toLocaleString()}
+                              </span>
+                            )}
+                            {selectedInquiry.canManage && selectedInquiry.status !== "AWARDED" && (
+                              <>
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() =>
+                                    editingInquiryId === selectedInquiry.id
+                                      ? setEditingInquiryId(null)
+                                      : startEditingInquiry(selectedInquiry)
+                                  }
+                                  className="h-8 rounded-lg border-blue-200 dark:border-zinc-700 text-xs cursor-pointer"
+                                >
+                                  <Pencil className="w-3.5 h-3.5 mr-1" />
+                                  {editingInquiryId === selectedInquiry.id ? "Cancel Edit" : "Edit"}
+                                </Button>
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => handleToggleInquiryStatus(selectedInquiry)}
+                                  className="h-8 rounded-lg border-blue-200 dark:border-zinc-700 text-xs cursor-pointer"
+                                >
+                                  {selectedInquiry.status === "CLOSED" ? (
+                                    <>
+                                      <RotateCcw className="w-3.5 h-3.5 mr-1" />
+                                      Reopen
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Lock className="w-3.5 h-3.5 mr-1" />
+                                      Close
+                                    </>
+                                  )}
+                                </Button>
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  disabled={deletingInquiryId === selectedInquiry.id}
+                                  onClick={() => handleDeleteInquiry(selectedInquiry)}
+                                  className="h-8 rounded-lg border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-xs cursor-pointer"
+                                >
+                                  {deletingInquiryId === selectedInquiry.id ? (
+                                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                  ) : (
+                                    <>
+                                      <Trash2 className="w-3.5 h-3.5 mr-1" />
+                                      Delete
+                                    </>
+                                  )}
+                                </Button>
+                              </>
+                            )}
+                          </div>
                         </div>
+
+                        {editingInquiryId === selectedInquiry.id && (
+                          <form
+                            onSubmit={handleSaveInquiryEdit}
+                            className="rounded-xl border border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950/80 p-4 space-y-3"
+                          >
+                            <p className="text-xs font-bold uppercase tracking-wider text-[#0057FF] dark:text-sky-400">
+                              Edit Shipping Inquiry ({selectedInquiry.referenceCode})
+                            </p>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                              <div className="space-y-1">
+                                <Label className="text-[11px] font-semibold">Origin City *</Label>
+                                <Input
+                                  required
+                                  value={editOriginCity}
+                                  onChange={(e) => setEditOriginCity(e.target.value)}
+                                  className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-xs"
+                                />
+                              </div>
+                              <div className="space-y-1">
+                                <Label className="text-[11px] font-semibold">Destination City *</Label>
+                                <Input
+                                  required
+                                  value={editDestCity}
+                                  onChange={(e) => setEditDestCity(e.target.value)}
+                                  className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-xs"
+                                />
+                              </div>
+                              <div className="space-y-1">
+                                <Label className="text-[11px] font-semibold">Weight (kg) *</Label>
+                                <Input
+                                  type="number"
+                                  step="any"
+                                  min="0.1"
+                                  required
+                                  value={editWeightKg}
+                                  onChange={(e) => setEditWeightKg(e.target.value)}
+                                  className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-xs"
+                                />
+                              </div>
+                              <div className="space-y-1">
+                                <Label className="text-[11px] font-semibold">Pieces *</Label>
+                                <Input
+                                  type="number"
+                                  min="1"
+                                  required
+                                  value={editPieces}
+                                  onChange={(e) => setEditPieces(e.target.value)}
+                                  className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-xs"
+                                />
+                              </div>
+                              <div className="space-y-1">
+                                <Label className="text-[11px] font-semibold">Target Budget</Label>
+                                <Input
+                                  type="number"
+                                  min="1"
+                                  value={editBudgetMax}
+                                  onChange={(e) => setEditBudgetMax(e.target.value)}
+                                  placeholder="Optional"
+                                  className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-xs"
+                                />
+                              </div>
+                            </div>
+                            <div className="space-y-1">
+                              <Label className="text-[11px] font-semibold">Shipment Notes *</Label>
+                              <Textarea
+                                required
+                                rows={2}
+                                value={editNotes}
+                                onChange={(e) => setEditNotes(e.target.value)}
+                                className="rounded-lg border-blue-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-xs"
+                              />
+                            </div>
+                            <div className="flex justify-end gap-2">
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={() => setEditingInquiryId(null)}
+                                className="h-8 rounded-lg text-xs cursor-pointer"
+                              >
+                                Cancel
+                              </Button>
+                              <Button
+                                type="submit"
+                                size="sm"
+                                disabled={editSaving}
+                                className="h-8 rounded-lg bg-[#0057FF] hover:bg-[#0046D5] text-white text-xs cursor-pointer"
+                              >
+                                {editSaving ? "Saving..." : "Save Changes"}
+                              </Button>
+                            </div>
+                          </form>
+                        )}
 
                         <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0B1F3A] dark:text-white flex flex-wrap items-center gap-2">
                           <span>

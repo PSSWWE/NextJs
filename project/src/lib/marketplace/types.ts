@@ -67,6 +67,7 @@ export const CARGO_TYPES = [
 export type PublicVendor = {
   id: number;
   organizationId: number | null;
+  accountSource: "SAAS" | "GUEST";
   companyName: string;
   providerType: string;
   country: string;
@@ -148,6 +149,7 @@ export type PublicInquiry = {
   status: string;
   awardedQuoteId: number | null;
   createdAt: string;
+  accountSource: "SAAS" | "GUEST";
   canManage: boolean;
   customerContact?: {
     email: string;

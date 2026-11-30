@@ -317,6 +317,27 @@ const Sidebar = ({ isOpen }: { isOpen: boolean }) => {
             </Link>
           )}
 
+          {/* Marketplace Moderation (super admin only) */}
+          {isSuperAdmin && (
+            <Link
+              href="/dashboard/saas/marketplace"
+              className={`flex items-center gap-4 transition-all duration-200 text-sm font-medium rounded-lg px-3 py-2 group ${
+                pathname.startsWith("/dashboard/saas/marketplace")
+                  ? "bg-sidebar-primary text-sidebar-primary-foreground"
+                  : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+              }`}
+            >
+              <Globe className="w-5 h-5 shrink-0" />
+              <span
+                className={`whitespace-nowrap transition-all duration-200 ${
+                  shouldExpand ? "opacity-100" : "opacity-0 w-0 overflow-hidden"
+                }`}
+              >
+                Marketplace Admin
+              </span>
+            </Link>
+          )}
+
 
           {/* Shipments Collapsible */}
           {hasPermission("view_shipments") && (

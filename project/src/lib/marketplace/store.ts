@@ -796,6 +796,7 @@ export async function getMarketplaceSnapshot(opts?: {
     const vendors: PublicVendor[] = rawVendors.map((v) => ({
       id: v.id,
       organizationId: v.organizationId,
+      accountSource: v.organizationId || v.userId ? "SAAS" : "GUEST",
       companyName: v.companyName,
       providerType: v.providerType,
       country: v.country,
@@ -910,6 +911,7 @@ export async function getMarketplaceSnapshot(opts?: {
         status: inq.status,
         awardedQuoteId: inq.awardedQuoteId,
         createdAt: inq.createdAt.toISOString(),
+        accountSource: inq.customerUserId ? "SAAS" : "GUEST",
         canManage,
         customerContact:
           canManage || isWinningVendor

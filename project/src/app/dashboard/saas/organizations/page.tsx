@@ -7,7 +7,7 @@ import {
   Building2, RefreshCw, ShieldAlert, UserCheck, DollarSign, 
   Layers, Wallet, FileText, Receipt, ArrowUpRight, ArrowDownRight, 
   CheckCircle2, AlertTriangle, Lock, HelpCircle, ArrowRight,
-  TrendingUp, Clock, Landmark
+  TrendingUp, Clock, Landmark, Globe
 } from "lucide-react";
 import { motion } from "framer-motion";
 import {
@@ -261,6 +261,12 @@ export default function SaasOrganizationsPage() {
             <Button variant="outline" size="sm" className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800">
               <Receipt className="h-4 w-4 mr-2 text-orange-500" />
               Invoices
+            </Button>
+          </Link>
+          <Link href="/dashboard/saas/marketplace">
+            <Button variant="outline" size="sm" className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800">
+              <Globe className="h-4 w-4 mr-2 text-[#0057FF]" />
+              Marketplace Admin
             </Button>
           </Link>
           <Button variant="outline" size="sm" onClick={loadOrgs} disabled={loading}>
