@@ -29,6 +29,7 @@ const createInquirySchema = z.object({
     "SEA_FCL",
     "SEA_LCL",
     "ROAD_FREIGHT",
+    "RAIL_FREIGHT",
   ]),
   cargoType: z.string().trim().min(2, "Cargo type is required.").max(80),
   originCountry: z.string().trim().min(2, "Origin country is required.").max(60),

@@ -25,6 +25,7 @@ import {
   ShieldCheck,
   Sparkles,
   Star,
+  TrainFront,
   Trash2,
   Truck,
   Users,
@@ -37,6 +38,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   Select,
   SelectContent,
@@ -59,7 +67,7 @@ import {
 } from "@/lib/marketplace/types";
 import MarketplaceAdminPanel from "@/components/marketplace/MarketplaceAdminPanel";
 
-type MarketplaceTab = "board" | "post" | "vendors" | "register" | "admin";
+type MarketplaceTab = "board" | "vendors" | "register" | "admin";
 
 function ServiceModeIcon({ mode, className = "w-4 h-4" }: { mode: string; className?: string }) {
   switch (mode) {
@@ -70,6 +78,8 @@ function ServiceModeIcon({ mode, className = "w-4 h-4" }: { mode: string; classN
       return <Anchor className={className} />;
     case "ROAD_FREIGHT":
       return <Truck className={className} />;
+    case "RAIL_FREIGHT":
+      return <TrainFront className={className} />;
     default:
       return <Package className={className} />;
   }
@@ -113,6 +123,7 @@ export default function MarketplaceClient({
 }) {
   const [snapshot, setSnapshot] = useState<MarketplaceSnapshot>(initialSnapshot);
   const [activeTab, setActiveTab] = useState<MarketplaceTab>("board");
+  const [postDialogOpen, setPostDialogOpen] = useState(false);
   const [selectedInquiryId, setSelectedInquiryId] = useState<number | null>(
     initialSnapshot.inquiries[0]?.id ?? null
   );
@@ -390,6 +401,7 @@ export default function MarketplaceClient({
 
       if (data.snapshot) setSnapshot(data.snapshot);
       if (data.inquiryId) setSelectedInquiryId(data.inquiryId);
+      setPostDialogOpen(false);
       setActiveTab("board");
       setRfqNotes("");
       toast.success(
@@ -575,6 +587,7 @@ export default function MarketplaceClient({
       setVerificationCode("");
       if (target === "inquiry") {
         setRfqNotes("");
+        setPostDialogOpen(false);
         setActiveTab("board");
         toast.success(
           `Email verified! Inquiry ${data.referenceCode ?? ""} is now published live on the site.`
@@ -830,7 +843,7 @@ export default function MarketplaceClient({
                 <span className="text-[#0057FF] dark:text-sky-400">freight quotes</span> in one place.
               </h1>
               <p className="text-sm sm:text-base text-[#475569] dark:text-slate-300 leading-[1.6] max-w-[62ch]">
-                Submit international courier, air freight, sea FCL/LCL, or road cargo
+                Submit international courier, air, sea FCL/LCL, road, or rail freight
                 inquiries and receive competitive bids directly from registered
                 couriers, freight forwarders, cargo agents, and shipping lines worldwide.
               </p>
@@ -839,7 +852,7 @@ export default function MarketplaceClient({
             <div className="flex flex-wrap items-center gap-3 shrink-0">
               <Button
                 type="button"
-                onClick={() => setActiveTab("post")}
+                onClick={() => setPostDialogOpen(true)}
                 className="h-11 rounded-xl bg-[#0057FF] hover:bg-[#0046D5] px-5 text-sm font-semibold text-white shadow-md shadow-[#0057FF]/20 cursor-pointer"
               >
                 <PlusCircle className="w-4 h-4 mr-2" />
@@ -928,14 +941,21 @@ export default function MarketplaceClient({
                 ? [{ id: "admin" as const, label: "Admin Dashboard" }]
                 : []),
             ].map((tab) => {
-              const active = activeTab === tab.id;
+              const active =
+                tab.id === "post" ? postDialogOpen : activeTab === tab.id;
               return (
                 <button
                   key={tab.id}
                   type="button"
                   role="tab"
                   aria-selected={active}
-                  onClick={() => setActiveTab(tab.id)}
+                  onClick={() => {
+                    if (tab.id === "post") {
+                      setPostDialogOpen(true);
+                    } else {
+                      setActiveTab(tab.id);
+                    }
+                  }}
                   className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
                     active
                       ? "bg-[#0B1F3A] dark:bg-[#0057FF] text-white shadow-sm"
@@ -1884,343 +1904,6 @@ export default function MarketplaceClient({
             </div>
           )}
 
-          {/* TAB 2: POST SHIPPING INQUIRY (B2B / B2C) */}
-          {activeTab === "post" && (
-            <div className="max-w-4xl mx-auto rounded-2xl border border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 sm:p-8 shadow-sm">
-              <div className="space-y-1 pb-5 border-b border-blue-100 dark:border-zinc-800 mb-6">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="font-display text-2xl font-bold text-[#0B1F3A] dark:text-white">
-                    Submit a Global Shipping Inquiry
-                  </h2>
-                  <span
-                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold ${
-                      isAuthenticated
-                        ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/70"
-                        : "bg-blue-50 dark:bg-blue-950/40 text-[#0057FF] dark:text-sky-300 border border-blue-200 dark:border-blue-800/70"
-                    }`}
-                  >
-                    <ShieldCheck className="w-3.5 h-3.5" />
-                    {isAuthenticated
-                      ? "PSS SaaS Verified — Publishes Instantly"
-                      : "New Customer — Quick Email Verification Required"}
-                  </span>
-                </div>
-                <p className="text-sm text-[#475569] dark:text-slate-400">
-                  Describe your courier parcel, air cargo, or ocean freight requirement.
-                  Registered providers across matching regions will submit competitive quotes.
-                </p>
-              </div>
-
-              {renderVerificationCard("inquiry")}
-
-              <form onSubmit={handleSubmitInquiry} className="space-y-5">
-                {/* B2B / B2C Switch */}
-                <div className="space-y-2">
-                  <Label className="text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-slate-400">
-                    Customer Segment
-                  </Label>
-                  <div className="grid grid-cols-2 gap-3 max-w-md">
-                    {(["B2B", "B2C"] as const).map((type) => (
-                      <button
-                        key={type}
-                        type="button"
-                        onClick={() => setRfqCustomerType(type)}
-                        className={`rounded-xl border px-4 py-2.5 text-left transition-all cursor-pointer ${
-                          rfqCustomerType === type
-                            ? "border-[#0057FF] bg-blue-50/70 dark:bg-blue-950/40 text-[#0057FF] dark:text-sky-400"
-                            : "border-blue-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-[#0B1F3A] dark:text-slate-100"
-                        }`}
-                      >
-                        <p className="text-sm font-bold">
-                          {type === "B2B" ? "B2B Business" : "B2C Personal"}
-                        </p>
-                        <p className="text-[11px] text-[#475569] dark:text-slate-400">
-                          {type === "B2B"
-                            ? "Commercial cargo & trade"
-                            : "Parcels & personal effects"}
-                        </p>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Service Mode */}
-                <div className="space-y-2">
-                  <Label className="text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-slate-400">
-                    Shipping Service Mode
-                  </Label>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
-                    {SERVICE_MODES.map((m) => (
-                      <button
-                        key={m.value}
-                        type="button"
-                        onClick={() => setRfqMode(m.value)}
-                        className={`rounded-xl border p-3 text-left transition-all cursor-pointer flex flex-col gap-1.5 ${
-                          rfqMode === m.value
-                            ? "border-[#0057FF] bg-[#0057FF] text-white shadow-sm"
-                            : "border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-[#0B1F3A] dark:text-slate-200 hover:border-blue-300 dark:hover:border-zinc-600"
-                        }`}
-                      >
-                        <ServiceModeIcon mode={m.value} className="w-4 h-4" />
-                        <span className="text-xs font-semibold leading-snug">{m.label}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Origin & Destination */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold">Origin Country *</Label>
-                    <Select value={rfqOriginCountry} onValueChange={setRfqOriginCountry}>
-                      <SelectTrigger className="h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent className="bg-white dark:bg-zinc-900 border-blue-200 dark:border-zinc-700">
-                        {MARKETPLACE_COUNTRIES.map((c) => (
-                          <SelectItem key={`orig-${c.code}`} value={c.name}>
-                            {c.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold">Origin City *</Label>
-                    <Input
-                      required
-                      value={rfqOriginCity}
-                      onChange={(e) => setRfqOriginCity(e.target.value)}
-                      placeholder="e.g., Lahore"
-                      className="h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100"
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold">Destination Country *</Label>
-                    <Select value={rfqDestCountry} onValueChange={setRfqDestCountry}>
-                      <SelectTrigger className="h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent className="bg-white dark:bg-zinc-900 border-blue-200 dark:border-zinc-700">
-                        {MARKETPLACE_COUNTRIES.map((c) => (
-                          <SelectItem key={`dest-${c.code}`} value={c.name}>
-                            {c.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold">Destination City *</Label>
-                    <Input
-                      required
-                      value={rfqDestCity}
-                      onChange={(e) => setRfqDestCity(e.target.value)}
-                      placeholder="e.g., London"
-                      className="h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100"
-                    />
-                  </div>
-                </div>
-
-                {/* Cargo Specs */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-                  <div className="lg:col-span-2 space-y-1.5">
-                    <Label className="text-xs font-semibold">Cargo Category *</Label>
-                    <Select value={rfqCargoType} onValueChange={setRfqCargoType}>
-                      <SelectTrigger className="h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent className="bg-white dark:bg-zinc-900 border-blue-200 dark:border-zinc-700">
-                        {CARGO_TYPES.map((ct) => (
-                          <SelectItem key={ct} value={ct}>
-                            {ct}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold">Total Weight (kg) *</Label>
-                    <Input
-                      type="number"
-                      step="any"
-                      min="0.1"
-                      required
-                      value={rfqWeight}
-                      onChange={(e) => setRfqWeight(e.target.value)}
-                      className="h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100"
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold">Volume (CBM)</Label>
-                    <Input
-                      type="number"
-                      step="any"
-                      min="0"
-                      value={rfqVolumeCbm}
-                      onChange={(e) => setRfqVolumeCbm(e.target.value)}
-                      placeholder="Optional"
-                      className="h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100"
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold">Incoterm</Label>
-                    <Select value={rfqIncoterm} onValueChange={setRfqIncoterm}>
-                      <SelectTrigger className="h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent className="bg-white dark:bg-zinc-900 border-blue-200 dark:border-zinc-700">
-                        {INCOTERMS.map((term) => (
-                          <SelectItem key={term} value={term}>
-                            {term}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold">Pieces / Pallets *</Label>
-                    <Input
-                      type="number"
-                      min="1"
-                      required
-                      value={rfqPieces}
-                      onChange={(e) => setRfqPieces(e.target.value)}
-                      className="h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold">Target Ship Date</Label>
-                    <Input
-                      type="date"
-                      value={rfqTargetDate}
-                      onChange={(e) => setRfqTargetDate(e.target.value)}
-                      className="h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold">Target Budget</Label>
-                    <Input
-                      type="number"
-                      min="1"
-                      value={rfqBudget}
-                      onChange={(e) => setRfqBudget(e.target.value)}
-                      placeholder="Optional"
-                      className="h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold">Currency</Label>
-                    <Select value={rfqCurrency} onValueChange={setRfqCurrency}>
-                      <SelectTrigger className="h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent className="bg-white dark:bg-zinc-900 border-blue-200 dark:border-zinc-700">
-                        {["USD", "PKR", "EUR", "GBP", "AED"].map((c) => (
-                          <SelectItem key={c} value={c}>
-                            {c}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-
-                {/* Shipper Contact */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-2 border-t border-blue-100 dark:border-zinc-800">
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold">Contact Name *</Label>
-                    <Input
-                      required
-                      value={rfqName}
-                      onChange={(e) => setRfqName(e.target.value)}
-                      placeholder="Full name"
-                      className="h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold">Company Name</Label>
-                    <Input
-                      value={rfqCompany}
-                      onChange={(e) => setRfqCompany(e.target.value)}
-                      placeholder={rfqCustomerType === "B2B" ? "Company name" : "Optional"}
-                      className="h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold">Work / Contact Email *</Label>
-                    <Input
-                      type="email"
-                      required
-                      value={rfqEmail}
-                      onChange={(e) => setRfqEmail(e.target.value)}
-                      placeholder="you@company.com"
-                      className="h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold">Phone / WhatsApp</Label>
-                    <Input
-                      type="tel"
-                      value={rfqPhone}
-                      onChange={(e) => setRfqPhone(e.target.value)}
-                      placeholder="+92 300 0000000"
-                      className="h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold">
-                    Shipment Specifications &amp; Handling Instructions *
-                  </Label>
-                  <Textarea
-                    required
-                    rows={3}
-                    value={rfqNotes}
-                    onChange={(e) => setRfqNotes(e.target.value)}
-                    placeholder="Include packaging type, pickup readiness, customs needs, or special handling instructions..."
-                    className="rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100"
-                  />
-                </div>
-
-                <div className="flex justify-end gap-3 pt-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setActiveTab("board")}
-                    className="rounded-xl border-blue-200 dark:border-zinc-700 dark:bg-zinc-950 dark:text-slate-200 cursor-pointer"
-                  >
-                    Back to RFQ Board
-                  </Button>
-                  <Button
-                    type="submit"
-                    disabled={rfqSubmitting}
-                    className="rounded-xl bg-[#0057FF] hover:bg-[#0046D5] text-white font-semibold px-7 cursor-pointer"
-                  >
-                    {rfqSubmitting ? (
-                      <>
-                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                        Publishing Inquiry...
-                      </>
-                    ) : (
-                      "Publish Shipping Inquiry"
-                    )}
-                  </Button>
-                </div>
-              </form>
-            </div>
-          )}
-
           {/* TAB 3: GLOBAL PROVIDER DIRECTORY */}
           {activeTab === "vendors" && (
             <div className="space-y-6">
@@ -2325,7 +2008,7 @@ export default function MarketplaceClient({
                       </div>
                       <button
                         type="button"
-                        onClick={() => setActiveTab("post")}
+                        onClick={() => setPostDialogOpen(true)}
                         className="font-bold text-[#0057FF] dark:text-sky-400 hover:underline cursor-pointer"
                       >
                         Request Quote →
@@ -2550,6 +2233,321 @@ export default function MarketplaceClient({
           )}
         </div>
       </section>
+
+      {/* ──────────────── COMPACT POST SHIPPING INQUIRY POPUP ──────────────── */}
+      <Dialog open={postDialogOpen} onOpenChange={setPostDialogOpen}>
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto p-5 sm:p-6 rounded-2xl border border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900">
+          <DialogHeader className="pb-3 border-b border-blue-100 dark:border-zinc-800 space-y-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 pr-6">
+              <DialogTitle className="font-display text-lg sm:text-xl font-bold text-[#0B1F3A] dark:text-white">
+                Post Global Shipping Inquiry
+              </DialogTitle>
+              <span
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                  isAuthenticated
+                    ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/70"
+                    : "bg-blue-50 dark:bg-blue-950/40 text-[#0057FF] dark:text-sky-300 border border-blue-200 dark:border-blue-800/70"
+                }`}
+              >
+                <ShieldCheck className="w-3 h-3" />
+                {isAuthenticated ? "SaaS Verified — Instant Post" : "Email Verification Required"}
+              </span>
+            </div>
+            <DialogDescription className="text-xs text-[#475569] dark:text-slate-400">
+              Select mode, route, and cargo details to receive competitive quotes from verified providers worldwide.
+            </DialogDescription>
+          </DialogHeader>
+
+          {renderVerificationCard("inquiry")}
+
+          <form onSubmit={handleSubmitInquiry} className="space-y-3.5 pt-1">
+            {/* Segment + Service Mode */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <Label className="text-[11px] font-bold uppercase tracking-wider text-[#475569] dark:text-slate-400">
+                Shipping Service Mode
+              </Label>
+              <div className="inline-flex rounded-lg border border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 p-0.5">
+                {(["B2B", "B2C"] as const).map((type) => (
+                  <button
+                    key={type}
+                    type="button"
+                    onClick={() => setRfqCustomerType(type)}
+                    className={`rounded-md px-3 py-1 text-xs font-bold transition-all cursor-pointer ${
+                      rfqCustomerType === type
+                        ? "bg-[#0057FF] text-white shadow-2xs"
+                        : "text-[#475569] dark:text-slate-300 hover:text-[#0B1F3A] dark:hover:text-white"
+                    }`}
+                  >
+                    {type === "B2B" ? "B2B Business" : "B2C Personal"}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              {SERVICE_MODES.map((m) => (
+                <button
+                  key={m.value}
+                  type="button"
+                  onClick={() => setRfqMode(m.value)}
+                  className={`rounded-xl border px-3 py-2 text-left transition-all cursor-pointer flex items-center gap-2 ${
+                    rfqMode === m.value
+                      ? "border-[#0057FF] bg-[#0057FF] text-white shadow-xs"
+                      : "border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-[#0B1F3A] dark:text-slate-200 hover:border-blue-300 dark:hover:border-zinc-600"
+                  }`}
+                >
+                  <ServiceModeIcon mode={m.value} className="w-4 h-4 shrink-0" />
+                  <span className="text-xs font-semibold leading-tight">{m.label}</span>
+                </button>
+              ))}
+            </div>
+
+            {/* Origin & Destination */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div className="space-y-1">
+                <Label className="text-[11px] font-semibold">Origin Country *</Label>
+                <Select value={rfqOriginCountry} onValueChange={setRfqOriginCountry}>
+                  <SelectTrigger className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="bg-white dark:bg-zinc-900 border-blue-200 dark:border-zinc-700">
+                    {MARKETPLACE_COUNTRIES.map((c) => (
+                      <SelectItem key={`orig-${c.code}`} value={c.name}>
+                        {c.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1">
+                <Label className="text-[11px] font-semibold">Origin City *</Label>
+                <Input
+                  required
+                  value={rfqOriginCity}
+                  onChange={(e) => setRfqOriginCity(e.target.value)}
+                  placeholder="Lahore"
+                  className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-[11px] font-semibold">Dest. Country *</Label>
+                <Select value={rfqDestCountry} onValueChange={setRfqDestCountry}>
+                  <SelectTrigger className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="bg-white dark:bg-zinc-900 border-blue-200 dark:border-zinc-700">
+                    {MARKETPLACE_COUNTRIES.map((c) => (
+                      <SelectItem key={`dest-${c.code}`} value={c.name}>
+                        {c.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1">
+                <Label className="text-[11px] font-semibold">Dest. City *</Label>
+                <Input
+                  required
+                  value={rfqDestCity}
+                  onChange={(e) => setRfqDestCity(e.target.value)}
+                  placeholder="London"
+                  className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs"
+                />
+              </div>
+            </div>
+
+            {/* Cargo Specs */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div className="col-span-2 space-y-1">
+                <Label className="text-[11px] font-semibold">Cargo Category *</Label>
+                <Select value={rfqCargoType} onValueChange={setRfqCargoType}>
+                  <SelectTrigger className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="bg-white dark:bg-zinc-900 border-blue-200 dark:border-zinc-700">
+                    {CARGO_TYPES.map((ct) => (
+                      <SelectItem key={ct} value={ct}>
+                        {ct}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1">
+                <Label className="text-[11px] font-semibold">Weight (kg) *</Label>
+                <Input
+                  type="number"
+                  step="any"
+                  min="0.1"
+                  required
+                  value={rfqWeight}
+                  onChange={(e) => setRfqWeight(e.target.value)}
+                  className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-[11px] font-semibold">Pieces *</Label>
+                <Input
+                  type="number"
+                  min="1"
+                  required
+                  value={rfqPieces}
+                  onChange={(e) => setRfqPieces(e.target.value)}
+                  className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+              <div className="space-y-1">
+                <Label className="text-[11px] font-semibold">Volume (CBM)</Label>
+                <Input
+                  type="number"
+                  step="any"
+                  min="0"
+                  value={rfqVolumeCbm}
+                  onChange={(e) => setRfqVolumeCbm(e.target.value)}
+                  placeholder="Opt."
+                  className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-[11px] font-semibold">Incoterm</Label>
+                <Select value={rfqIncoterm} onValueChange={setRfqIncoterm}>
+                  <SelectTrigger className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="bg-white dark:bg-zinc-900 border-blue-200 dark:border-zinc-700">
+                    {INCOTERMS.map((term) => (
+                      <SelectItem key={term} value={term}>
+                        {term}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1">
+                <Label className="text-[11px] font-semibold">Ship Date</Label>
+                <Input
+                  type="date"
+                  value={rfqTargetDate}
+                  onChange={(e) => setRfqTargetDate(e.target.value)}
+                  className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-[11px] font-semibold">Budget</Label>
+                <Input
+                  type="number"
+                  min="1"
+                  value={rfqBudget}
+                  onChange={(e) => setRfqBudget(e.target.value)}
+                  placeholder="Opt."
+                  className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-[11px] font-semibold">Currency</Label>
+                <Select value={rfqCurrency} onValueChange={setRfqCurrency}>
+                  <SelectTrigger className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="bg-white dark:bg-zinc-900 border-blue-200 dark:border-zinc-700">
+                    {["USD", "PKR", "EUR", "GBP", "AED"].map((c) => (
+                      <SelectItem key={c} value={c}>
+                        {c}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {/* Shipper Contact */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2 border-t border-blue-100 dark:border-zinc-800">
+              <div className="space-y-1">
+                <Label className="text-[11px] font-semibold">Contact Name *</Label>
+                <Input
+                  required
+                  value={rfqName}
+                  onChange={(e) => setRfqName(e.target.value)}
+                  placeholder="Full name"
+                  className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-[11px] font-semibold">Company</Label>
+                <Input
+                  value={rfqCompany}
+                  onChange={(e) => setRfqCompany(e.target.value)}
+                  placeholder={rfqCustomerType === "B2B" ? "Company name" : "Optional"}
+                  className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-[11px] font-semibold">Email *</Label>
+                <Input
+                  type="email"
+                  required
+                  value={rfqEmail}
+                  onChange={(e) => setRfqEmail(e.target.value)}
+                  placeholder="you@company.com"
+                  className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-[11px] font-semibold">Phone / WhatsApp</Label>
+                <Input
+                  type="tel"
+                  value={rfqPhone}
+                  onChange={(e) => setRfqPhone(e.target.value)}
+                  placeholder="+92 300 0000000"
+                  className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <Label className="text-[11px] font-semibold">
+                Shipment Specifications &amp; Handling Notes *
+              </Label>
+              <Textarea
+                required
+                rows={2}
+                value={rfqNotes}
+                onChange={(e) => setRfqNotes(e.target.value)}
+                placeholder="Packaging type, pickup readiness, customs needs, or special handling..."
+                className="rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs"
+              />
+            </div>
+
+            <div className="flex justify-end gap-2.5 pt-1">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setPostDialogOpen(false)}
+                className="h-9 rounded-xl border-blue-200 dark:border-zinc-700 dark:bg-zinc-950 dark:text-slate-200 text-xs cursor-pointer"
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                disabled={rfqSubmitting}
+                className="h-9 rounded-xl bg-[#0057FF] hover:bg-[#0046D5] text-white text-xs font-semibold px-6 cursor-pointer"
+              >
+                {rfqSubmitting ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
+                    Publishing...
+                  </>
+                ) : (
+                  "Publish Shipping Inquiry"
+                )}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       {/* ──────────────── STANDALONE COPYRIGHT FOOTER ──────────────── */}
       <footer className="mt-auto border-t border-blue-200/70 dark:border-zinc-800 bg-white/70 dark:bg-zinc-950/90 py-6 transition-colors">

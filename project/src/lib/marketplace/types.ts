@@ -14,6 +14,7 @@ export const SERVICE_MODES = [
   { value: "SEA_FCL", label: "Sea Freight (FCL Container)" },
   { value: "SEA_LCL", label: "Sea Freight (LCL Consolidation)" },
   { value: "ROAD_FREIGHT", label: "Cross-Border Road Freight" },
+  { value: "RAIL_FREIGHT", label: "Rail Freight & Intermodal" },
 ] as const;
 
 export type ServiceMode = (typeof SERVICE_MODES)[number]["value"];

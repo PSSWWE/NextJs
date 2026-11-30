@@ -17,6 +17,7 @@ const adminUpdateInquirySchema = z.object({
       "SEA_FCL",
       "SEA_LCL",
       "ROAD_FREIGHT",
+      "RAIL_FREIGHT",
     ])
     .optional(),
   cargoType: z.string().trim().min(2).max(80).optional(),

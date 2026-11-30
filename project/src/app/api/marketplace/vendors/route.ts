@@ -35,6 +35,7 @@ const registerVendorSchema = z.object({
         "SEA_FCL",
         "SEA_LCL",
         "ROAD_FREIGHT",
+        "RAIL_FREIGHT",
       ])
     )
     .min(1, "Select at least one shipping service mode."),
