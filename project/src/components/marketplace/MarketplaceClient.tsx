@@ -2360,11 +2360,12 @@ export default function MarketplaceClient({
             </div>
 
             {/* Cargo Specs */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              <div className="col-span-2 space-y-1">
+            {/* Upper row: Cargo Category & Incoterm */}
+            <div className="grid grid-cols-2 gap-2">
+              <div className="min-w-0 space-y-1">
                 <Label className="text-[11px] font-semibold">Cargo Category *</Label>
                 <Select value={rfqCargoType} onValueChange={setRfqCargoType}>
-                  <SelectTrigger className="h-8 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs">
+                  <SelectTrigger className="w-full h-8 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="bg-white dark:bg-zinc-900 border-blue-200 dark:border-zinc-700">
@@ -2376,48 +2377,10 @@ export default function MarketplaceClient({
                   </SelectContent>
                 </Select>
               </div>
-              <div className="space-y-1">
-                <Label className="text-[11px] font-semibold">Weight (kg) *</Label>
-                <Input
-                  type="number"
-                  step="any"
-                  min="0.1"
-                  required
-                  value={rfqWeight}
-                  onChange={(e) => setRfqWeight(e.target.value)}
-                  className="h-8 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs"
-                />
-              </div>
-              <div className="space-y-1">
-                <Label className="text-[11px] font-semibold">Pieces *</Label>
-                <Input
-                  type="number"
-                  min="1"
-                  required
-                  value={rfqPieces}
-                  onChange={(e) => setRfqPieces(e.target.value)}
-                  className="h-8 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              <div className="space-y-1">
-                <Label className="text-[11px] font-semibold">Volume (CBM)</Label>
-                <Input
-                  type="number"
-                  step="any"
-                  min="0"
-                  value={rfqVolumeCbm}
-                  onChange={(e) => setRfqVolumeCbm(e.target.value)}
-                  placeholder="Opt."
-                  className="h-8 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs"
-                />
-              </div>
-              <div className="space-y-1">
+              <div className="min-w-0 space-y-1">
                 <Label className="text-[11px] font-semibold">Incoterm</Label>
                 <Select value={rfqIncoterm} onValueChange={setRfqIncoterm}>
-                  <SelectTrigger className="h-8 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs">
+                  <SelectTrigger className="w-full h-8 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="bg-white dark:bg-zinc-900 border-blue-200 dark:border-zinc-700">
@@ -2429,7 +2392,46 @@ export default function MarketplaceClient({
                   </SelectContent>
                 </Select>
               </div>
-              <div className="space-y-1">
+            </div>
+
+            {/* Lower row: Ordered Pieces, Weight, Volume + Budget, Currency */}
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+              <div className="min-w-0 space-y-1">
+                <Label className="text-[11px] font-semibold">Pieces *</Label>
+                <Input
+                  type="number"
+                  min="1"
+                  required
+                  value={rfqPieces}
+                  onChange={(e) => setRfqPieces(e.target.value)}
+                  className="w-full h-8 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs"
+                />
+              </div>
+              <div className="min-w-0 space-y-1">
+                <Label className="text-[11px] font-semibold">Weight (kg) *</Label>
+                <Input
+                  type="number"
+                  step="any"
+                  min="0.1"
+                  required
+                  value={rfqWeight}
+                  onChange={(e) => setRfqWeight(e.target.value)}
+                  className="w-full h-8 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs"
+                />
+              </div>
+              <div className="min-w-0 space-y-1">
+                <Label className="text-[11px] font-semibold">Volume (CBM)</Label>
+                <Input
+                  type="number"
+                  step="any"
+                  min="0"
+                  value={rfqVolumeCbm}
+                  onChange={(e) => setRfqVolumeCbm(e.target.value)}
+                  placeholder="Opt."
+                  className="w-full h-8 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs"
+                />
+              </div>
+              <div className="min-w-0 space-y-1">
                 <Label className="text-[11px] font-semibold">Budget</Label>
                 <Input
                   type="number"
@@ -2437,13 +2439,13 @@ export default function MarketplaceClient({
                   value={rfqBudget}
                   onChange={(e) => setRfqBudget(e.target.value)}
                   placeholder="Opt."
-                  className="h-8 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs"
+                  className="w-full h-8 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs"
                 />
               </div>
-              <div className="space-y-1">
+              <div className="col-span-2 sm:col-span-1 min-w-0 space-y-1">
                 <Label className="text-[11px] font-semibold">Currency</Label>
                 <Select value={rfqCurrency} onValueChange={setRfqCurrency}>
-                  <SelectTrigger className="h-8 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs">
+                  <SelectTrigger className="w-full h-8 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="bg-white dark:bg-zinc-900 border-blue-200 dark:border-zinc-700">
