@@ -2234,11 +2234,11 @@ export default function MarketplaceClient({
         </div>
       </section>
 
-      {/* ──────────────── SQUARE 75% POST INQUIRY POPUP ──────────────── */}
+      {/* ──────────────── 25% RECTANGULAR POST INQUIRY POPUP ──────────────── */}
       <Dialog open={postDialogOpen} onOpenChange={setPostDialogOpen}>
         <DialogContent
           size="full"
-          className="w-[92vw] h-[85vh] sm:w-[75vmin] sm:h-[75vmin] sm:min-w-[540px] sm:min-h-[540px] sm:aspect-square sm:max-w-none overflow-y-auto p-4 sm:p-5 rounded-2xl border border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-2xl flex flex-col gap-3"
+          className="w-[95vw] max-h-[90vh] sm:w-[55vw] sm:max-w-[720px] sm:min-w-[420px] sm:max-h-[85vh] sm:max-w-none overflow-y-auto p-4 sm:p-5 rounded-2xl border border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-2xl flex flex-col gap-3"
         >
           <DialogHeader className="pb-2.5 border-b border-blue-100 dark:border-zinc-800 space-y-1 shrink-0">
             <div className="flex flex-wrap items-center justify-between gap-2 pr-6">
