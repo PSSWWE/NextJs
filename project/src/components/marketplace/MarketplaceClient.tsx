@@ -2234,11 +2234,11 @@ export default function MarketplaceClient({
         </div>
       </section>
 
-      {/* ──────────────── POST INQUIRY POPUP (WIDENED 10% BOTH SIDES) ──────────────── */}
+      {/* ──────────────── POST INQUIRY POPUP (COMPACT RECTANGULAR) ──────────────── */}
       <Dialog open={postDialogOpen} onOpenChange={setPostDialogOpen}>
         <DialogContent
           size="full"
-          className="w-[95vw] max-h-[90vh] sm:w-[75vw] sm:max-w-[1050px] sm:min-w-[480px] sm:max-h-[85vh] sm:max-w-none overflow-y-auto p-4 sm:p-5 rounded-2xl border border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-2xl flex flex-col gap-3"
+          className="w-[95vw] max-h-[90vh] sm:w-[60vw] sm:max-w-[840px] sm:min-w-[440px] sm:max-h-[85vh] overflow-y-auto p-4 sm:p-5 rounded-2xl border border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-2xl flex flex-col gap-3"
         >
           <DialogHeader className="pb-2.5 border-b border-blue-100 dark:border-zinc-800 space-y-1 shrink-0">
             <div className="flex flex-wrap items-center justify-between gap-2 pr-6">
@@ -2360,9 +2360,9 @@ export default function MarketplaceClient({
             </div>
 
             {/* Cargo Specs */}
-            {/* Upper row: Cargo Category, Pieces, Weight, Volume — 4 equal columns */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              <div className="min-w-0 space-y-1">
+            {/* Upper row: Cargo Category (2 cols) + Pieces, Weight, Volume, Incoterm (4 equal cols) */}
+            <div className="grid grid-cols-2 sm:grid-cols-6 gap-2">
+              <div className="col-span-2 sm:col-span-2 min-w-0 space-y-1">
                 <Label className="text-[11px] font-semibold">Cargo Category *</Label>
                 <Select value={rfqCargoType} onValueChange={setRfqCargoType}>
                   <SelectTrigger className="w-full h-8 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs">
@@ -2377,7 +2377,7 @@ export default function MarketplaceClient({
                   </SelectContent>
                 </Select>
               </div>
-              <div className="min-w-0 space-y-1">
+              <div className="col-span-1 sm:col-span-1 min-w-0 space-y-1">
                 <Label className="text-[11px] font-semibold">Pieces *</Label>
                 <Input
                   type="number"
@@ -2388,7 +2388,7 @@ export default function MarketplaceClient({
                   className="w-full h-8 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs"
                 />
               </div>
-              <div className="min-w-0 space-y-1">
+              <div className="col-span-1 sm:col-span-1 min-w-0 space-y-1">
                 <Label className="text-[11px] font-semibold">Weight (kg) *</Label>
                 <Input
                   type="number"
@@ -2400,7 +2400,7 @@ export default function MarketplaceClient({
                   className="w-full h-8 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs"
                 />
               </div>
-              <div className="min-w-0 space-y-1">
+              <div className="col-span-1 sm:col-span-1 min-w-0 space-y-1">
                 <Label className="text-[11px] font-semibold">Volume (CBM)</Label>
                 <Input
                   type="number"
@@ -2412,11 +2412,7 @@ export default function MarketplaceClient({
                   className="w-full h-8 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs"
                 />
               </div>
-            </div>
-
-            {/* Lower row: Incoterm, Budget, Currency — 3 equal columns */}
-            <div className="grid grid-cols-3 gap-2">
-              <div className="min-w-0 space-y-1">
+              <div className="col-span-1 sm:col-span-1 min-w-0 space-y-1">
                 <Label className="text-[11px] font-semibold">Incoterm</Label>
                 <Select value={rfqIncoterm} onValueChange={setRfqIncoterm}>
                   <SelectTrigger className="w-full h-8 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs">
@@ -2431,6 +2427,10 @@ export default function MarketplaceClient({
                   </SelectContent>
                 </Select>
               </div>
+            </div>
+
+            {/* Lower row: Budget, Currency — 2 equal columns */}
+            <div className="grid grid-cols-2 gap-2">
               <div className="min-w-0 space-y-1">
                 <Label className="text-[11px] font-semibold">Budget</Label>
                 <Input
