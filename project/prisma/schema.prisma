@@ -757,15 +757,30 @@ model MarketplaceInquiry {
   budgetMax          Float?
   currency           String             @default("USD")
   notes              String             @db.Text
-  status             String             @default("OPEN")
+  status             String               @default("OPEN")
   awardedQuoteId     Int?
-  createdAt          DateTime           @default(now())
-  updatedAt          DateTime           @updatedAt
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
   quotes             MarketplaceQuote[]
+  messages           MarketplaceMessage[]
 
   @@index([status])
   @@index([serviceMode])
   @@index([originCountry, destinationCountry])
+}
+
+model MarketplaceMessage {
+  id         Int                @id @default(autoincrement())
+  inquiryId  Int
+  inquiry    MarketplaceInquiry @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
+  senderType String             @default("VENDOR")
+  senderName String
+  vendorId   Int?
+  message    String             @db.Text
+  createdAt  DateTime           @default(now())
+
+  @@index([inquiryId, createdAt])
+  @@index([vendorId])
 }
 
 model MarketplaceQuote {

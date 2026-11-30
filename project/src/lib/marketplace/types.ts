@@ -82,6 +82,16 @@ export type PublicVendor = {
   quoteCount?: number;
 };
 
+export type PublicMarketplaceMessage = {
+  id: number;
+  inquiryId: number;
+  senderType: "CUSTOMER" | "VENDOR";
+  senderName: string;
+  vendorId: number | null;
+  message: string;
+  createdAt: string;
+};
+
 export type PublicQuote = {
   id: number;
   inquiryId: number;
@@ -108,6 +118,11 @@ export type PublicQuote = {
     rating: number;
     completedShipments: number;
   };
+  vendorContact?: {
+    email: string;
+    phone: string | null;
+    website: string | null;
+  } | null;
 };
 
 export type PublicInquiry = {
@@ -134,7 +149,12 @@ export type PublicInquiry = {
   awardedQuoteId: number | null;
   createdAt: string;
   canManage: boolean;
+  customerContact?: {
+    email: string;
+    phone: string | null;
+  } | null;
   quotes: PublicQuote[];
+  messages: PublicMarketplaceMessage[];
 };
 
 export type MarketplaceStats = {

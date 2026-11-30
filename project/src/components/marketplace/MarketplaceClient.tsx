@@ -10,10 +10,14 @@ import {
   Clock,
   Globe2,
   Loader2,
+  Mail,
+  MessageSquare,
   Package,
+  Phone,
   Plane,
   PlusCircle,
   Search,
+  Send,
   ShieldCheck,
   Sparkles,
   Star,
@@ -146,6 +150,8 @@ export default function MarketplaceClient({
   const [quoteNotes, setQuoteNotes] = useState("");
   const [quoteSubmitting, setQuoteSubmitting] = useState(false);
   const [awardingId, setAwardingId] = useState<number | null>(null);
+  const [messageText, setMessageText] = useState("");
+  const [messageSubmitting, setMessageSubmitting] = useState(false);
 
   // Vendor Onboarding State
   const [vCompany, setVCompany] = useState(defaultCompanyName);
@@ -342,6 +348,44 @@ export default function MarketplaceClient({
       toast.error("Failed to award quote.");
     } finally {
       setAwardingId(null);
+    }
+  };
+
+  const handleSendMessage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedInquiry || !messageText.trim()) return;
+    setMessageSubmitting(true);
+    setBanner(null);
+    try {
+      const res = await fetch(
+        `/api/marketplace/inquiries/${selectedInquiry.id}/messages`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: messageText.trim() }),
+        }
+      );
+      const data = await res.json();
+      if (!res.ok) {
+        setBanner({
+          type: "error",
+          text: data.error || "Could not post message.",
+        });
+        return;
+      }
+      setSnapshot(data.snapshot);
+      setMessageText("");
+      setBanner({
+        type: "success",
+        text: "Message sent and counterparty notified.",
+      });
+    } catch {
+      setBanner({
+        type: "error",
+        text: "Network error while sending message.",
+      });
+    } finally {
+      setMessageSubmitting(false);
     }
   };
 
@@ -757,6 +801,60 @@ export default function MarketplaceClient({
                             </dd>
                           </div>
                         </dl>
+
+                        {selectedInquiry.status === "AWARDED" &&
+                          selectedInquiry.customerContact &&
+                          !selectedInquiry.canManage && (
+                            <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4">
+                              <div className="flex items-center gap-2 mb-2">
+                                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                                <p className="text-xs font-bold uppercase tracking-wide text-emerald-800">
+                                  Direct Contact Unlocked — Shipper Details
+                                </p>
+                              </div>
+                              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[#0B1F3A]">
+                                {selectedInquiry.customerContact.company && (
+                                  <span className="font-semibold">
+                                    {selectedInquiry.customerContact.company}
+                                  </span>
+                                )}
+                                <a
+                                  href={`mailto:${selectedInquiry.customerContact.email}`}
+                                  className="inline-flex items-center gap-1.5 font-medium text-[#0057FF] hover:underline"
+                                >
+                                  <Mail className="w-3.5 h-3.5" />
+                                  {selectedInquiry.customerContact.email}
+                                </a>
+                                {selectedInquiry.customerContact.phone && (
+                                  <>
+                                    <a
+                                      href={`tel:${selectedInquiry.customerContact.phone}`}
+                                      className="inline-flex items-center gap-1.5 font-medium text-[#0B1F3A] hover:text-[#0057FF]"
+                                    >
+                                      <Phone className="w-3.5 h-3.5" />
+                                      {selectedInquiry.customerContact.phone}
+                                    </a>
+                                    {selectedInquiry.customerContact.phone.replace(
+                                      /[^\d]/g,
+                                      ""
+                                    ).length >= 7 && (
+                                      <a
+                                        href={`https://wa.me/${selectedInquiry.customerContact.phone.replace(
+                                          /[^\d]/g,
+                                          ""
+                                        )}`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="inline-flex items-center gap-1 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-0.5 font-semibold transition-colors"
+                                      >
+                                        WhatsApp Shipper
+                                      </a>
+                                    )}
+                                  </>
+                                )}
+                              </div>
+                            </div>
+                          )}
                       </div>
 
                       {/* Competitive Quotes Comparison */}
@@ -907,6 +1005,61 @@ export default function MarketplaceClient({
                                     <p className="text-xs text-[#475569] leading-relaxed">
                                       {quote.notes}
                                     </p>
+
+                                    {quote.vendorContact && (
+                                      <div className="mt-3 rounded-lg border border-emerald-200 bg-white/90 p-3">
+                                        <p className="text-[11px] font-bold uppercase tracking-wide text-emerald-700 mb-1.5">
+                                          Direct Contact Unlocked — Winning Provider
+                                        </p>
+                                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
+                                          <a
+                                            href={`mailto:${quote.vendorContact.email}`}
+                                            className="inline-flex items-center gap-1.5 font-medium text-[#0057FF] hover:underline"
+                                          >
+                                            <Mail className="w-3.5 h-3.5" />
+                                            {quote.vendorContact.email}
+                                          </a>
+                                          {quote.vendorContact.phone && (
+                                            <>
+                                              <a
+                                                href={`tel:${quote.vendorContact.phone}`}
+                                                className="inline-flex items-center gap-1.5 font-medium text-[#0B1F3A] hover:text-[#0057FF]"
+                                              >
+                                                <Phone className="w-3.5 h-3.5" />
+                                                {quote.vendorContact.phone}
+                                              </a>
+                                              {quote.vendorContact.phone.replace(
+                                                /[^\d]/g,
+                                                ""
+                                              ).length >= 7 && (
+                                                <a
+                                                  href={`https://wa.me/${quote.vendorContact.phone.replace(
+                                                    /[^\d]/g,
+                                                    ""
+                                                  )}`}
+                                                  target="_blank"
+                                                  rel="noopener noreferrer"
+                                                  className="inline-flex items-center gap-1 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-0.5 font-semibold transition-colors"
+                                                >
+                                                  WhatsApp
+                                                </a>
+                                              )}
+                                            </>
+                                          )}
+                                          {quote.vendorContact.website && (
+                                            <a
+                                              href={quote.vendorContact.website}
+                                              target="_blank"
+                                              rel="noopener noreferrer"
+                                              className="inline-flex items-center gap-1 text-[#475569] hover:text-[#0057FF] hover:underline"
+                                            >
+                                              <Globe2 className="w-3.5 h-3.5" />
+                                              Website
+                                            </a>
+                                          )}
+                                        </div>
+                                      </div>
+                                    )}
                                   </div>
                                 </div>
                               );
@@ -1077,6 +1230,102 @@ export default function MarketplaceClient({
                             )}
                           </div>
                         )}
+
+                      {/* Inquiry Q&A / Discussion Thread */}
+                      <div className="pt-4 border-t border-blue-100 space-y-4">
+                        <div className="flex items-center justify-between gap-2">
+                          <h4 className="font-display font-bold text-[#0B1F3A] flex items-center gap-2">
+                            <MessageSquare className="w-4 h-4 text-[#0057FF]" />
+                            Inquiry Discussion &amp; Q&amp;A ({selectedInquiry.messages.length})
+                          </h4>
+                          <span className="text-[11px] text-[#64748B]">
+                            Clarify HS codes, pickup timing, or customs scope before awarding
+                          </span>
+                        </div>
+
+                        {selectedInquiry.messages.length === 0 ? (
+                          <div className="rounded-xl bg-[#F8FBFF] border border-blue-100 p-4 text-xs text-[#64748B]">
+                            No questions or messages yet. Shippers and registered logistics providers can ask or clarify shipment details here.
+                          </div>
+                        ) : (
+                          <div className="space-y-2.5 max-h-72 overflow-y-auto pr-1">
+                            {selectedInquiry.messages.map((msg) => {
+                              const isCustomer = msg.senderType === "CUSTOMER";
+                              return (
+                                <div
+                                  key={msg.id}
+                                  className={`rounded-xl border p-3 ${
+                                    isCustomer
+                                      ? "border-blue-200 bg-[#F0F6FF]"
+                                      : "border-slate-200 bg-white"
+                                  }`}
+                                >
+                                  <div className="flex items-center justify-between gap-2 mb-1">
+                                    <div className="flex items-center gap-2 min-w-0">
+                                      <span className="text-xs font-bold text-[#0B1F3A] truncate">
+                                        {msg.senderName}
+                                      </span>
+                                      <span
+                                        className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                                          isCustomer
+                                            ? "bg-blue-100 text-[#0057FF]"
+                                            : "bg-slate-100 text-slate-700"
+                                        }`}
+                                      >
+                                        {isCustomer ? "Shipper" : "Provider"}
+                                      </span>
+                                    </div>
+                                    <span className="text-[10px] text-[#64748B] shrink-0">
+                                      {formatDateTime(msg.createdAt)}
+                                    </span>
+                                  </div>
+                                  <p className="text-xs text-[#334155] leading-relaxed whitespace-pre-wrap">
+                                    {msg.message}
+                                  </p>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+
+                        {selectedInquiry.canManage || snapshot.currentVendor ? (
+                          <form onSubmit={handleSendMessage} className="flex flex-col sm:flex-row gap-2">
+                            <Input
+                              value={messageText}
+                              onChange={(e) => setMessageText(e.target.value)}
+                              placeholder={
+                                selectedInquiry.canManage
+                                  ? "Reply to providers or clarify cargo details..."
+                                  : `Ask shipper a question as ${snapshot.currentVendor?.companyName}...`
+                              }
+                              maxLength={1000}
+                              required
+                              className="h-10 rounded-xl border-blue-200 bg-[#F8FBFF] text-sm flex-1"
+                            />
+                            <Button
+                              type="submit"
+                              disabled={messageSubmitting || !messageText.trim()}
+                              className="h-10 rounded-xl bg-[#0B1F3A] hover:bg-[#0057FF] text-white text-xs font-semibold px-4 shrink-0 cursor-pointer"
+                            >
+                              {messageSubmitting ? (
+                                <>
+                                  <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
+                                  Sending...
+                                </>
+                              ) : (
+                                <>
+                                  <Send className="w-3.5 h-3.5 mr-1.5" />
+                                  Send Message
+                                </>
+                              )}
+                            </Button>
+                          </form>
+                        ) : (
+                          <p className="text-xs text-[#64748B]">
+                            Register a vendor profile or post from this browser session as the inquiry owner to join the Q&amp;A thread.
+                          </p>
+                        )}
+                      </div>
                     </div>
                   ) : null}
                 </div>

@@ -1,8 +1,10 @@
 import crypto from "node:crypto";
 import { prisma } from "@/lib/prisma";
+import { sendEmail } from "@/lib/email";
 import type {
   MarketplaceSnapshot,
   PublicInquiry,
+  PublicMarketplaceMessage,
   PublicQuote,
   PublicVendor,
 } from "./types";
@@ -605,6 +607,21 @@ export async function ensureMarketplaceReady(): Promise<void> {
       ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
     `);
 
+    await prisma.$executeRawUnsafe(`
+      CREATE TABLE IF NOT EXISTS \`MarketplaceMessage\` (
+        \`id\` INTEGER NOT NULL AUTO_INCREMENT,
+        \`inquiryId\` INTEGER NOT NULL,
+        \`senderType\` VARCHAR(191) NOT NULL DEFAULT 'VENDOR',
+        \`senderName\` VARCHAR(191) NOT NULL,
+        \`vendorId\` INTEGER NULL,
+        \`message\` TEXT NOT NULL,
+        \`createdAt\` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+        INDEX \`MarketplaceMessage_inquiryId_createdAt_idx\`(\`inquiryId\`, \`createdAt\`),
+        INDEX \`MarketplaceMessage_vendorId_idx\`(\`vendorId\`),
+        PRIMARY KEY (\`id\`)
+      ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
+    `);
+
     await seedMarketplaceIfEmpty();
     tablesBootstrapped = true;
   })()
@@ -614,6 +631,35 @@ export async function ensureMarketplaceReady(): Promise<void> {
     });
 
   return bootstrapPromise;
+}
+
+export function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+export async function sendMarketplaceNotification(opts: {
+  to: string | null | undefined;
+  subject: string;
+  html: string;
+  text: string;
+}): Promise<void> {
+  const email = opts.to?.trim();
+  if (!email || /-example\./i.test(email)) return;
+  try {
+    await sendEmail({
+      to: email,
+      subject: opts.subject,
+      html: opts.html,
+      text: opts.text,
+    });
+  } catch (err) {
+    console.error("Marketplace notification email skipped:", err);
+  }
 }
 
 export async function getMarketplaceSnapshot(opts?: {
@@ -636,6 +682,10 @@ export async function getMarketplaceSnapshot(opts?: {
               vendor: true,
             },
           },
+          messages: {
+            orderBy: { createdAt: "asc" },
+            take: 50,
+          },
         },
       }),
       prisma.marketplaceVendor.findMany({
@@ -648,70 +698,6 @@ export async function getMarketplaceSnapshot(opts?: {
         },
       }),
     ]);
-
-    const ownedTokens = opts?.ownedTokens ?? {};
-    const sessionUserId = opts?.sessionUserId ?? null;
-
-    const inquiries: PublicInquiry[] = rawInquiries.map((inq) => {
-      const canManage =
-        (sessionUserId !== null && inq.customerUserId === sessionUserId) ||
-        (Boolean(ownedTokens[inq.id]) && ownedTokens[inq.id] === inq.accessToken);
-
-      const quotes: PublicQuote[] = inq.quotes.map((q) => ({
-        id: q.id,
-        inquiryId: q.inquiryId,
-        vendorId: q.vendorId,
-        price: q.price,
-        currency: q.currency,
-        transitDaysMin: q.transitDaysMin,
-        transitDaysMax: q.transitDaysMax,
-        validUntil: q.validUntil,
-        serviceIncluded: q.serviceIncluded,
-        customsIncluded: q.customsIncluded,
-        insuranceIncluded: q.insuranceIncluded,
-        notes: q.notes,
-        status: q.status,
-        createdAt: q.createdAt.toISOString(),
-        vendor: {
-          id: q.vendor.id,
-          companyName: q.vendor.companyName,
-          providerType: q.vendor.providerType,
-          country: q.vendor.country,
-          countryCode: q.vendor.countryCode,
-          city: q.vendor.city,
-          verified: q.vendor.verified,
-          rating: q.vendor.rating,
-          completedShipments: q.vendor.completedShipments,
-        },
-      }));
-
-      return {
-        id: inq.id,
-        referenceCode: inq.referenceCode,
-        customerType: inq.customerType,
-        customerName: inq.customerName,
-        companyName: inq.companyName,
-        serviceMode: inq.serviceMode,
-        cargoType: inq.cargoType,
-        originCountry: inq.originCountry,
-        originCity: inq.originCity,
-        destinationCountry: inq.destinationCountry,
-        destinationCity: inq.destinationCity,
-        weightKg: inq.weightKg,
-        volumeCbm: inq.volumeCbm,
-        pieces: inq.pieces,
-        incoterm: inq.incoterm,
-        targetDate: inq.targetDate,
-        budgetMax: inq.budgetMax,
-        currency: inq.currency,
-        notes: inq.notes,
-        status: inq.status,
-        awardedQuoteId: inq.awardedQuoteId,
-        createdAt: inq.createdAt.toISOString(),
-        canManage,
-        quotes,
-      };
-    });
 
     const vendors: PublicVendor[] = rawVendors.map((v) => ({
       id: v.id,
@@ -740,6 +726,108 @@ export async function getMarketplaceSnapshot(opts?: {
       currentVendor =
         vendors.find((v) => v.id === opts.vendorCookieId) ?? null;
     }
+
+    const ownedTokens = opts?.ownedTokens ?? {};
+    const sessionUserId = opts?.sessionUserId ?? null;
+
+    const inquiries: PublicInquiry[] = rawInquiries.map((inq) => {
+      const canManage =
+        (sessionUserId !== null && inq.customerUserId === sessionUserId) ||
+        (Boolean(ownedTokens[inq.id]) && ownedTokens[inq.id] === inq.accessToken);
+
+      const winningQuote = inq.quotes.find(
+        (q) => q.status === "ACCEPTED" || q.id === inq.awardedQuoteId
+      );
+      const isWinningVendor = Boolean(
+        currentVendor && winningQuote && winningQuote.vendorId === currentVendor.id
+      );
+
+      const quotes: PublicQuote[] = inq.quotes.map((q) => {
+        const revealVendorContact =
+          q.status === "ACCEPTED" &&
+          (canManage || (currentVendor !== null && q.vendorId === currentVendor.id));
+
+        return {
+          id: q.id,
+          inquiryId: q.inquiryId,
+          vendorId: q.vendorId,
+          price: q.price,
+          currency: q.currency,
+          transitDaysMin: q.transitDaysMin,
+          transitDaysMax: q.transitDaysMax,
+          validUntil: q.validUntil,
+          serviceIncluded: q.serviceIncluded,
+          customsIncluded: q.customsIncluded,
+          insuranceIncluded: q.insuranceIncluded,
+          notes: q.notes,
+          status: q.status,
+          createdAt: q.createdAt.toISOString(),
+          vendor: {
+            id: q.vendor.id,
+            companyName: q.vendor.companyName,
+            providerType: q.vendor.providerType,
+            country: q.vendor.country,
+            countryCode: q.vendor.countryCode,
+            city: q.vendor.city,
+            verified: q.vendor.verified,
+            rating: q.vendor.rating,
+            completedShipments: q.vendor.completedShipments,
+          },
+          vendorContact: revealVendorContact
+            ? {
+                email: q.vendor.contactEmail,
+                phone: q.vendor.contactPhone,
+                website: q.vendor.website,
+              }
+            : null,
+        };
+      });
+
+      const messages: PublicMarketplaceMessage[] = inq.messages.map((m) => ({
+        id: m.id,
+        inquiryId: m.inquiryId,
+        senderType: m.senderType === "CUSTOMER" ? "CUSTOMER" : "VENDOR",
+        senderName: m.senderName,
+        vendorId: m.vendorId,
+        message: m.message,
+        createdAt: m.createdAt.toISOString(),
+      }));
+
+      return {
+        id: inq.id,
+        referenceCode: inq.referenceCode,
+        customerType: inq.customerType,
+        customerName: inq.customerName,
+        companyName: inq.companyName,
+        serviceMode: inq.serviceMode,
+        cargoType: inq.cargoType,
+        originCountry: inq.originCountry,
+        originCity: inq.originCity,
+        destinationCountry: inq.destinationCountry,
+        destinationCity: inq.destinationCity,
+        weightKg: inq.weightKg,
+        volumeCbm: inq.volumeCbm,
+        pieces: inq.pieces,
+        incoterm: inq.incoterm,
+        targetDate: inq.targetDate,
+        budgetMax: inq.budgetMax,
+        currency: inq.currency,
+        notes: inq.notes,
+        status: inq.status,
+        awardedQuoteId: inq.awardedQuoteId,
+        createdAt: inq.createdAt.toISOString(),
+        canManage,
+        customerContact:
+          canManage || isWinningVendor
+            ? {
+                email: inq.customerEmail,
+                phone: inq.customerPhone,
+              }
+            : null,
+        quotes,
+        messages,
+      };
+    });
 
     const countrySet = new Set<string>();
     for (const v of vendors) {

@@ -5,11 +5,14 @@ import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth/session";
 import {
   ensureMarketplaceReady,
+  escapeHtml,
   getMarketplaceSnapshot,
   parseOwnedRfqCookie,
   RFQ_COOKIE_NAME,
+  sendMarketplaceNotification,
   VENDOR_COOKIE_NAME,
 } from "@/lib/marketplace/store";
+import { absoluteUrl } from "@/lib/seo";
 
 const awardSchema = z.object({
   quoteId: z.coerce.number().int().positive(),
@@ -39,7 +42,7 @@ export async function POST(
       cookies(),
       prisma.marketplaceInquiry.findUnique({
         where: { id: inquiryId },
-        include: { quotes: true },
+        include: { quotes: { include: { vendor: true } } },
       }),
     ]);
 
@@ -101,6 +104,47 @@ export async function POST(
       sessionOrgId: session?.organizationId ?? null,
       vendorCookieId,
     });
+
+    const marketplaceUrl = absoluteUrl("/marketplace");
+    const winningVendor = targetQuote.vendor;
+
+    await Promise.all([
+      sendMarketplaceNotification({
+        to: winningVendor.contactEmail,
+        subject: `Quote Accepted: ${inquiry.referenceCode} (${inquiry.originCity} to ${inquiry.destinationCity})`,
+        html: `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+            <h2 style="color: #059669;">Congratulations — Your Quotation Was Accepted!</h2>
+            <p>Your quote of <strong>${escapeHtml(targetQuote.currency)} ${targetQuote.price.toLocaleString()}</strong> for <strong>${escapeHtml(inquiry.referenceCode)}</strong> (${escapeHtml(inquiry.originCity)}, ${escapeHtml(inquiry.originCountry)} to ${escapeHtml(inquiry.destinationCity)}, ${escapeHtml(inquiry.destinationCountry)}) has been awarded.</p>
+            <div style="background: #ECFDF5; border: 1px solid #A7F3D0; border-radius: 8px; padding: 16px; margin: 16px 0;">
+              <p style="margin: 0 0 6px;"><strong>Customer:</strong> ${escapeHtml(inquiry.customerName)}${inquiry.companyName ? ` (${escapeHtml(inquiry.companyName)})` : ""}</p>
+              <p style="margin: 0 0 6px;"><strong>Email:</strong> ${escapeHtml(inquiry.customerEmail)}</p>
+              ${inquiry.customerPhone ? `<p style="margin: 0;"><strong>Phone / WhatsApp:</strong> ${escapeHtml(inquiry.customerPhone)}</p>` : ""}
+            </div>
+            <p><a href="${marketplaceUrl}" style="display:inline-block;background:#0057FF;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:bold;">Open PSS Marketplace</a></p>
+          </div>
+        `,
+        text: `Your quote for ${inquiry.referenceCode} (${targetQuote.currency} ${targetQuote.price}) was accepted by ${inquiry.customerName}. Contact: ${inquiry.customerEmail}${inquiry.customerPhone ? ` / ${inquiry.customerPhone}` : ""}.`,
+      }),
+      sendMarketplaceNotification({
+        to: inquiry.customerEmail,
+        subject: `Provider Contact Unlocked: ${winningVendor.companyName} (${inquiry.referenceCode})`,
+        html: `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+            <h2 style="color: #0B1F3A;">Winning Provider Contact Details</h2>
+            <p>You accepted the quote from <strong>${escapeHtml(winningVendor.companyName)}</strong> (${escapeHtml(targetQuote.currency)} ${targetQuote.price.toLocaleString()}) for <strong>${escapeHtml(inquiry.referenceCode)}</strong>.</p>
+            <div style="background: #F5F9FF; border: 1px solid #BFDBFE; border-radius: 8px; padding: 16px; margin: 16px 0;">
+              <p style="margin: 0 0 6px;"><strong>Provider:</strong> ${escapeHtml(winningVendor.companyName)} (${escapeHtml(winningVendor.city)}, ${escapeHtml(winningVendor.country)})</p>
+              <p style="margin: 0 0 6px;"><strong>Email:</strong> ${escapeHtml(winningVendor.contactEmail)}</p>
+              ${winningVendor.contactPhone ? `<p style="margin: 0 0 6px;"><strong>Phone / WhatsApp:</strong> ${escapeHtml(winningVendor.contactPhone)}</p>` : ""}
+              ${winningVendor.website ? `<p style="margin: 0;"><strong>Website:</strong> ${escapeHtml(winningVendor.website)}</p>` : ""}
+            </div>
+            <p><a href="${marketplaceUrl}" style="display:inline-block;background:#0057FF;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:bold;">View Inquiry on PSS Marketplace</a></p>
+          </div>
+        `,
+        text: `You accepted ${winningVendor.companyName} for ${inquiry.referenceCode}. Contact: ${winningVendor.contactEmail}${winningVendor.contactPhone ? ` / ${winningVendor.contactPhone}` : ""}.`,
+      }),
+    ]);
 
     return NextResponse.json({ success: true, snapshot });
   } catch (error) {

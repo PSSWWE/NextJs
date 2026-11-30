@@ -6,11 +6,14 @@ import { getSession } from "@/lib/auth/session";
 import { getClientIp, rateLimit, rateLimitResponse } from "@/lib/rateLimit";
 import {
   ensureMarketplaceReady,
+  escapeHtml,
   getMarketplaceSnapshot,
   parseOwnedRfqCookie,
   RFQ_COOKIE_NAME,
+  sendMarketplaceNotification,
   VENDOR_COOKIE_NAME,
 } from "@/lib/marketplace/store";
+import { absoluteUrl } from "@/lib/seo";
 
 const createQuoteSchema = z
   .object({
@@ -157,6 +160,26 @@ export async function POST(req: NextRequest) {
       sessionUserId: session?.userId ?? null,
       sessionOrgId: session?.organizationId ?? null,
       vendorCookieId: vendor.id,
+    });
+
+    const marketplaceUrl = absoluteUrl("/marketplace");
+    await sendMarketplaceNotification({
+      to: inquiry.customerEmail,
+      subject: `New quote received for ${inquiry.referenceCode} (${vendor.companyName})`,
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+          <h2 style="color: #0B1F3A;">New Competitive Quotation Received</h2>
+          <p><strong>${escapeHtml(vendor.companyName)}</strong> (${escapeHtml(vendor.city)}, ${escapeHtml(vendor.country)}) submitted a quote for your inquiry <strong>${escapeHtml(inquiry.referenceCode)}</strong> (${escapeHtml(inquiry.originCity)} to ${escapeHtml(inquiry.destinationCity)}).</p>
+          <div style="background: #F5F9FF; border: 1px solid #BFDBFE; border-radius: 8px; padding: 16px; margin: 16px 0;">
+            <p style="margin: 0 0 6px;"><strong>Quoted Price:</strong> ${escapeHtml(input.currency)} ${input.price.toLocaleString()}</p>
+            <p style="margin: 0 0 6px;"><strong>Estimated Transit:</strong> ${input.transitDaysMin}–${input.transitDaysMax} days</p>
+            <p style="margin: 0 0 6px;"><strong>Scope:</strong> ${escapeHtml(input.serviceIncluded)}</p>
+            <p style="margin: 0;"><strong>Notes:</strong> ${escapeHtml(input.notes)}</p>
+          </div>
+          <p><a href="${marketplaceUrl}" style="display:inline-block;background:#0057FF;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:bold;">Compare &amp; Accept Quote on PSS Marketplace</a></p>
+        </div>
+      `,
+      text: `New quote from ${vendor.companyName} for ${inquiry.referenceCode}: ${input.currency} ${input.price} (${input.transitDaysMin}-${input.transitDaysMax} days). Review at ${marketplaceUrl}`,
     });
 
     return NextResponse.json({ success: true, snapshot });
