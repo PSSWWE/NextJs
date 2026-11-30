@@ -2234,16 +2234,20 @@ export default function MarketplaceClient({
         </div>
       </section>
 
-      {/* ──────────────── COMPACT POST SHIPPING INQUIRY POPUP ──────────────── */}
+      {/* ──────────────── SQUARE 60% POPUP WITH BLURRED BACKDROP ──────────────── */}
       <Dialog open={postDialogOpen} onOpenChange={setPostDialogOpen}>
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto p-5 sm:p-6 rounded-2xl border border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900">
-          <DialogHeader className="pb-3 border-b border-blue-100 dark:border-zinc-800 space-y-1.5">
+        <DialogContent
+          size="full"
+          overlayClassName="bg-[#0B1F3A]/45 dark:bg-black/65 backdrop-blur-md"
+          className="w-[92vw] h-[85vh] sm:w-[60vmin] sm:h-[60vmin] sm:min-w-[520px] sm:min-h-[520px] sm:aspect-square sm:max-w-none overflow-y-auto p-4 sm:p-5 rounded-2xl border border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-2xl flex flex-col gap-3"
+        >
+          <DialogHeader className="pb-2.5 border-b border-blue-100 dark:border-zinc-800 space-y-1 shrink-0">
             <div className="flex flex-wrap items-center justify-between gap-2 pr-6">
-              <DialogTitle className="font-display text-lg sm:text-xl font-bold text-[#0B1F3A] dark:text-white">
+              <DialogTitle className="font-display text-base sm:text-lg font-bold text-[#0B1F3A] dark:text-white">
                 Post Global Shipping Inquiry
               </DialogTitle>
               <span
-                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
                   isAuthenticated
                     ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/70"
                     : "bg-blue-50 dark:bg-blue-950/40 text-[#0057FF] dark:text-sky-300 border border-blue-200 dark:border-blue-800/70"
@@ -2253,18 +2257,18 @@ export default function MarketplaceClient({
                 {isAuthenticated ? "SaaS Verified — Instant Post" : "Email Verification Required"}
               </span>
             </div>
-            <DialogDescription className="text-xs text-[#475569] dark:text-slate-400">
-              Select mode, route, and cargo details to receive competitive quotes from verified providers worldwide.
+            <DialogDescription className="text-[11px] text-[#475569] dark:text-slate-400">
+              Select mode, route, and cargo details to receive quotes worldwide.
             </DialogDescription>
           </DialogHeader>
 
           {renderVerificationCard("inquiry")}
 
-          <form onSubmit={handleSubmitInquiry} className="space-y-3.5 pt-1">
+          <form onSubmit={handleSubmitInquiry} className="space-y-3 flex-1">
             {/* Segment + Service Mode */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="flex items-center justify-between gap-2">
               <Label className="text-[11px] font-bold uppercase tracking-wider text-[#475569] dark:text-slate-400">
-                Shipping Service Mode
+                Service Mode
               </Label>
               <div className="inline-flex rounded-lg border border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 p-0.5">
                 {(["B2B", "B2C"] as const).map((type) => (
@@ -2272,7 +2276,7 @@ export default function MarketplaceClient({
                     key={type}
                     type="button"
                     onClick={() => setRfqCustomerType(type)}
-                    className={`rounded-md px-3 py-1 text-xs font-bold transition-all cursor-pointer ${
+                    className={`rounded-md px-2.5 py-0.5 text-[11px] font-bold transition-all cursor-pointer ${
                       rfqCustomerType === type
                         ? "bg-[#0057FF] text-white shadow-2xs"
                         : "text-[#475569] dark:text-slate-300 hover:text-[#0B1F3A] dark:hover:text-white"
@@ -2284,30 +2288,30 @@ export default function MarketplaceClient({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
               {SERVICE_MODES.map((m) => (
                 <button
                   key={m.value}
                   type="button"
                   onClick={() => setRfqMode(m.value)}
-                  className={`rounded-xl border px-3 py-2 text-left transition-all cursor-pointer flex items-center gap-2 ${
+                  className={`rounded-lg border px-2.5 py-1.5 text-left transition-all cursor-pointer flex items-center gap-1.5 ${
                     rfqMode === m.value
                       ? "border-[#0057FF] bg-[#0057FF] text-white shadow-xs"
                       : "border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-[#0B1F3A] dark:text-slate-200 hover:border-blue-300 dark:hover:border-zinc-600"
                   }`}
                 >
-                  <ServiceModeIcon mode={m.value} className="w-4 h-4 shrink-0" />
-                  <span className="text-xs font-semibold leading-tight">{m.label}</span>
+                  <ServiceModeIcon mode={m.value} className="w-3.5 h-3.5 shrink-0" />
+                  <span className="text-[11px] font-semibold leading-tight line-clamp-2">{m.label}</span>
                 </button>
               ))}
             </div>
 
             {/* Origin & Destination */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div className="grid grid-cols-2 gap-2">
               <div className="space-y-1">
                 <Label className="text-[11px] font-semibold">Origin Country *</Label>
                 <Select value={rfqOriginCountry} onValueChange={setRfqOriginCountry}>
-                  <SelectTrigger className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs">
+                  <SelectTrigger className="h-8 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="bg-white dark:bg-zinc-900 border-blue-200 dark:border-zinc-700">
@@ -2326,13 +2330,13 @@ export default function MarketplaceClient({
                   value={rfqOriginCity}
                   onChange={(e) => setRfqOriginCity(e.target.value)}
                   placeholder="Lahore"
-                  className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs"
+                  className="h-8 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs"
                 />
               </div>
               <div className="space-y-1">
                 <Label className="text-[11px] font-semibold">Dest. Country *</Label>
                 <Select value={rfqDestCountry} onValueChange={setRfqDestCountry}>
-                  <SelectTrigger className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs">
+                  <SelectTrigger className="h-8 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="bg-white dark:bg-zinc-900 border-blue-200 dark:border-zinc-700">
@@ -2351,17 +2355,17 @@ export default function MarketplaceClient({
                   value={rfqDestCity}
                   onChange={(e) => setRfqDestCity(e.target.value)}
                   placeholder="London"
-                  className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs"
+                  className="h-8 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs"
                 />
               </div>
             </div>
 
             {/* Cargo Specs */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               <div className="col-span-2 space-y-1">
                 <Label className="text-[11px] font-semibold">Cargo Category *</Label>
                 <Select value={rfqCargoType} onValueChange={setRfqCargoType}>
-                  <SelectTrigger className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs">
+                  <SelectTrigger className="h-8 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="bg-white dark:bg-zinc-900 border-blue-200 dark:border-zinc-700">
@@ -2382,7 +2386,7 @@ export default function MarketplaceClient({
                   required
                   value={rfqWeight}
                   onChange={(e) => setRfqWeight(e.target.value)}
-                  className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs"
+                  className="h-8 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs"
                 />
               </div>
               <div className="space-y-1">
@@ -2393,12 +2397,12 @@ export default function MarketplaceClient({
                   required
                   value={rfqPieces}
                   onChange={(e) => setRfqPieces(e.target.value)}
-                  className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs"
+                  className="h-8 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               <div className="space-y-1">
                 <Label className="text-[11px] font-semibold">Volume (CBM)</Label>
                 <Input
@@ -2408,13 +2412,13 @@ export default function MarketplaceClient({
                   value={rfqVolumeCbm}
                   onChange={(e) => setRfqVolumeCbm(e.target.value)}
                   placeholder="Opt."
-                  className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs"
+                  className="h-8 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs"
                 />
               </div>
               <div className="space-y-1">
                 <Label className="text-[11px] font-semibold">Incoterm</Label>
                 <Select value={rfqIncoterm} onValueChange={setRfqIncoterm}>
-                  <SelectTrigger className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs">
+                  <SelectTrigger className="h-8 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="bg-white dark:bg-zinc-900 border-blue-200 dark:border-zinc-700">
@@ -2427,15 +2431,6 @@ export default function MarketplaceClient({
                 </Select>
               </div>
               <div className="space-y-1">
-                <Label className="text-[11px] font-semibold">Ship Date</Label>
-                <Input
-                  type="date"
-                  value={rfqTargetDate}
-                  onChange={(e) => setRfqTargetDate(e.target.value)}
-                  className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs"
-                />
-              </div>
-              <div className="space-y-1">
                 <Label className="text-[11px] font-semibold">Budget</Label>
                 <Input
                   type="number"
@@ -2443,13 +2438,13 @@ export default function MarketplaceClient({
                   value={rfqBudget}
                   onChange={(e) => setRfqBudget(e.target.value)}
                   placeholder="Opt."
-                  className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs"
+                  className="h-8 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs"
                 />
               </div>
               <div className="space-y-1">
                 <Label className="text-[11px] font-semibold">Currency</Label>
                 <Select value={rfqCurrency} onValueChange={setRfqCurrency}>
-                  <SelectTrigger className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs">
+                  <SelectTrigger className="h-8 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="bg-white dark:bg-zinc-900 border-blue-200 dark:border-zinc-700">
@@ -2464,7 +2459,7 @@ export default function MarketplaceClient({
             </div>
 
             {/* Shipper Contact */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2 border-t border-blue-100 dark:border-zinc-800">
+            <div className="grid grid-cols-2 gap-2 pt-1.5 border-t border-blue-100 dark:border-zinc-800">
               <div className="space-y-1">
                 <Label className="text-[11px] font-semibold">Contact Name *</Label>
                 <Input
@@ -2472,7 +2467,7 @@ export default function MarketplaceClient({
                   value={rfqName}
                   onChange={(e) => setRfqName(e.target.value)}
                   placeholder="Full name"
-                  className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs"
+                  className="h-8 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs"
                 />
               </div>
               <div className="space-y-1">
@@ -2481,7 +2476,7 @@ export default function MarketplaceClient({
                   value={rfqCompany}
                   onChange={(e) => setRfqCompany(e.target.value)}
                   placeholder={rfqCustomerType === "B2B" ? "Company name" : "Optional"}
-                  className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs"
+                  className="h-8 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs"
                 />
               </div>
               <div className="space-y-1">
@@ -2492,7 +2487,7 @@ export default function MarketplaceClient({
                   value={rfqEmail}
                   onChange={(e) => setRfqEmail(e.target.value)}
                   placeholder="you@company.com"
-                  className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs"
+                  className="h-8 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs"
                 />
               </div>
               <div className="space-y-1">
@@ -2502,38 +2497,49 @@ export default function MarketplaceClient({
                   value={rfqPhone}
                   onChange={(e) => setRfqPhone(e.target.value)}
                   placeholder="+92 300 0000000"
-                  className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs"
+                  className="h-8 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs"
                 />
               </div>
             </div>
 
-            <div className="space-y-1">
-              <Label className="text-[11px] font-semibold">
-                Shipment Specifications &amp; Handling Notes *
-              </Label>
-              <Textarea
-                required
-                rows={2}
-                value={rfqNotes}
-                onChange={(e) => setRfqNotes(e.target.value)}
-                placeholder="Packaging type, pickup readiness, customs needs, or special handling..."
-                className="rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs"
-              />
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div className="sm:col-span-2 space-y-1">
+                <Label className="text-[11px] font-semibold">
+                  Shipment Notes *
+                </Label>
+                <Textarea
+                  required
+                  rows={2}
+                  value={rfqNotes}
+                  onChange={(e) => setRfqNotes(e.target.value)}
+                  placeholder="Packaging, pickup timing, customs or special handling..."
+                  className="rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs min-h-[54px]"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-[11px] font-semibold">Ship Date</Label>
+                <Input
+                  type="date"
+                  value={rfqTargetDate}
+                  onChange={(e) => setRfqTargetDate(e.target.value)}
+                  className="h-8 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs"
+                />
+              </div>
             </div>
 
-            <div className="flex justify-end gap-2.5 pt-1">
+            <div className="flex justify-end gap-2 pt-1">
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => setPostDialogOpen(false)}
-                className="h-9 rounded-xl border-blue-200 dark:border-zinc-700 dark:bg-zinc-950 dark:text-slate-200 text-xs cursor-pointer"
+                className="h-8 rounded-xl border-blue-200 dark:border-zinc-700 dark:bg-zinc-950 dark:text-slate-200 text-xs cursor-pointer"
               >
                 Cancel
               </Button>
               <Button
                 type="submit"
                 disabled={rfqSubmitting}
-                className="h-9 rounded-xl bg-[#0057FF] hover:bg-[#0046D5] text-white text-xs font-semibold px-6 cursor-pointer"
+                className="h-8 rounded-xl bg-[#0057FF] hover:bg-[#0046D5] text-white text-xs font-semibold px-5 cursor-pointer"
               >
                 {rfqSubmitting ? (
                   <>
