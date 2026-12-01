@@ -136,8 +136,6 @@ export default function MarketplaceClient({
   const [activeTab, setActiveTab] = useState<MarketplaceTab>("board");
   const [postDialogOpen, setPostDialogOpen] = useState(false);
   const [vendorFormOpen, setVendorFormOpen] = useState(false);
-  const [rfqStep, setRfqStep] = useState<1 | 2 | 3 | 4>(1);
-  const [vendorStep, setVendorStep] = useState<1 | 2 | 3 | 4>(1);
   const shouldReduceMotion = useReducedMotion();
   const dropdownContainerRef = useRef<HTMLDivElement | null>(null);
   const [selectedInquiryId, setSelectedInquiryId] = useState<number | null>(
@@ -248,7 +246,6 @@ export default function MarketplaceClient({
       const next = typeof forceOpen === "boolean" ? forceOpen : !prev;
       if (next) {
         setVendorFormOpen(false);
-        setRfqStep(1);
         requestAnimationFrame(() => {
           dropdownContainerRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
         });
@@ -262,51 +259,12 @@ export default function MarketplaceClient({
       const next = typeof forceOpen === "boolean" ? forceOpen : !prev;
       if (next) {
         setPostDialogOpen(false);
-        setVendorStep(1);
         requestAnimationFrame(() => {
           dropdownContainerRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
         });
       }
       return next;
     });
-  };
-
-  const handleNextRfqStep = () => {
-    if (rfqStep === 2) {
-      if (!rfqOriginCountry.trim() || !rfqOriginCity.trim() || !rfqDestCountry.trim() || !rfqDestCity.trim()) {
-        toast.error("Please select origin & destination countries and enter both cities.");
-        return;
-      }
-    }
-    if (rfqStep === 3) {
-      if (!rfqPieces || Number(rfqPieces) < 1 || !rfqWeight || Number(rfqWeight) <= 0) {
-        toast.error("Please enter valid pieces and weight (kg).");
-        return;
-      }
-    }
-    setRfqStep((s) => (s < 4 ? ((s + 1) as 1 | 2 | 3 | 4) : s));
-  };
-
-  const handleNextVendorStep = () => {
-    if (vendorStep === 1) {
-      if (!vCompany.trim() || !vCountry.trim() || !vCity.trim()) {
-        toast.error("Please enter company name, country, and city / hub.");
-        return;
-      }
-    }
-    if (vendorStep === 2) {
-      if (vModes.length === 0 || vRegions.length === 0) {
-        toast.error("Please select at least one service mode and region.");
-        return;
-      }
-    }
-    if (vendorStep === 3) {
-      if (!vEmail.trim() || !vEmail.includes("@")) {
-        toast.error("Please enter a valid quotes email address.");
-        return;
-      }
-    }
-    setVendorStep((s) => (s < 4 ? ((s + 1) as 1 | 2 | 3 | 4) : s));
   };
 
   const analytics = useMemo(() => {
@@ -1022,24 +980,26 @@ export default function MarketplaceClient({
       {/* ————————————————──────────────── HERO──────────────── COMMAND──────────────── HEADER ————————————————— */}
       <section className="bg-gradient-to-br from-[#FFFFFF] via-[#F0F6FF] to-[#DFECFF] dark:from-zinc-950 dark:via-zinc-900 dark:to-slate-900/90 border-b border-blue-200/70 dark:border-zinc-800 pt-6 pb-7 sm:pt-7 sm:pb-8 transition-colors">
         <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12 space-y-5">
-          <div className="space-y-3 max-w-4xl">
-            <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 dark:border-sky-800/70 bg-white/95 dark:bg-zinc-900/90 px-3.5 py-1.5 text-xs font-bold uppercase tracking-[0.12em] text-[#0057FF] dark:text-sky-400 shadow-xs">
-              <Globe2 className="w-3.5 h-3.5" />
-              <span>Global B2B &amp; B2C Freight Quotation Marketplace</span>
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-center">
+            {/* Left: Heading & Details */}
+            <div className="xl:col-span-5 space-y-2.5">
+              <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 dark:border-sky-800/70 bg-white/95 dark:bg-zinc-900/90 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-[#0057FF] dark:text-sky-400 shadow-xs">
+                <Globe2 className="w-3.5 h-3.5" />
+                <span>Global B2B &amp; B2C Freight Marketplace</span>
+              </div>
+              <h1 className="font-display font-extrabold text-[#0B1F3A] dark:text-white text-[clamp(1.75rem,3.1vw,2.75rem)] leading-[1.06] tracking-[-0.03em]">
+                Compare global courier, cargo &amp;{" "}
+                <span className="text-[#0057FF] dark:text-sky-400">freight quotes</span> in one place.
+              </h1>
+              <p className="text-xs sm:text-sm text-[#475569] dark:text-slate-300 leading-[1.55]">
+                Submit international courier, air, sea FCL/LCL, road, or rail freight
+                inquiries and receive competitive bids directly from registered
+                couriers, freight forwarders, cargo agents, and shipping lines worldwide.
+              </p>
             </div>
-            <h1 className="font-display font-extrabold text-[#0B1F3A] dark:text-white text-[clamp(2rem,4.2vw,3.5rem)] leading-[1.03] tracking-[-0.03em]">
-              Compare global courier, cargo &amp;{" "}
-              <span className="text-[#0057FF] dark:text-sky-400">freight quotes</span> in one place.
-            </h1>
-            <p className="text-sm sm:text-base text-[#475569] dark:text-slate-300 leading-[1.6] max-w-[66ch]">
-              Submit international courier, air, sea FCL/LCL, road, or rail freight
-              inquiries and receive competitive bids directly from registered
-              couriers, freight forwarders, cargo agents, and shipping lines worldwide.
-            </p>
-          </div>
 
-          {/* Live Marketplace Soft-Gradient Analytics Strip (Top Header Integration) */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2.5 sm:gap-3">
+            {/* Top Right: 6 Soft-Gradient Analytics Cards beside Header & Detail */}
+            <div className="xl:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-2.5">
             <div className="rounded-xl bg-gradient-to-br from-emerald-50/90 via-white to-white dark:from-emerald-950/35 dark:via-zinc-900 dark:to-zinc-900 p-3.5 border border-emerald-200/80 dark:border-emerald-800/60 shadow-2xs">
               <div className="flex items-center justify-between gap-2">
                 <p className="text-[11px] font-medium text-slate-600 dark:text-slate-300 truncate">
@@ -1140,6 +1100,7 @@ export default function MarketplaceClient({
               <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
                 Cross-border trade hubs
               </p>
+            </div>
             </div>
           </div>
 
@@ -1257,42 +1218,9 @@ export default function MarketplaceClient({
 
                 {renderVerificationCard("inquiry")}
 
-                {/* 4-Stage Progress Bar */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 mb-4">
-                  {[
-                    { step: 1 as const, label: "1. Service Mode" },
-                    { step: 2 as const, label: "2. Route & Flags" },
-                    { step: 3 as const, label: "3. Cargo & Terms" },
-                    { step: 4 as const, label: "4. Contact & Post" },
-                  ].map((item) => {
-                    const active = rfqStep === item.step;
-                    const completed = rfqStep > item.step;
-                    return (
-                      <button
-                        key={item.step}
-                        type="button"
-                        onClick={() => {
-                          if (item.step <= rfqStep) setRfqStep(item.step);
-                        }}
-                        className={`rounded-lg px-2.5 py-1.5 text-[11px] font-semibold text-left border transition-all flex items-center justify-between gap-1 ${
-                          active
-                            ? "bg-[#0057FF] border-[#0057FF] text-white shadow-xs"
-                            : completed
-                              ? "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800/70 text-emerald-700 dark:text-emerald-300 cursor-pointer"
-                              : "bg-[#F8FBFF] dark:bg-zinc-950 border-blue-100 dark:border-zinc-800 text-slate-400 dark:text-slate-500"
-                        }`}
-                      >
-                        <span className="truncate">{item.label}</span>
-                        {completed && <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />}
-                      </button>
-                    );
-                  })}
-                </div>
-
                 <form onSubmit={handleSubmitInquiry} className="space-y-3">
-                  {/* STAGE 1: Segment & Service Mode */}
-                  {rfqStep === 1 && (
-                    <div className="space-y-3">
+                  {/* Segment + Service Mode */}
+                  <div className="space-y-2">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <Label className="text-[11px] font-bold uppercase tracking-wider text-[#475569] dark:text-slate-400">
                           Select Segment &amp; Service Mode
@@ -1333,11 +1261,10 @@ export default function MarketplaceClient({
                         ))}
                       </div>
                     </div>
-                  )}
+
+                  {/* Origin & Destination Countries with Flags + Cities */}
 
                   {/*──────────────── Origin &──────────────── Destination — 4 equal columns */}
-                  {/* STAGE 2: Origin & Destination Countries with Flags + Cities */}
-                  {rfqStep === 2 && (
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                       <div className="min-w-0 space-y-1">
                         <Label className="text-[11px] font-semibold text-[#0B1F3A] dark:text-slate-200">Origin Country *</Label>
@@ -1376,10 +1303,8 @@ export default function MarketplaceClient({
                         />
                       </div>
                     </div>
-                  )}
 
-                  {/* STAGE 3: Cargo Specs & Budget */}
-                  {rfqStep === 3 && (
+                  {/* Cargo Specs & Budget */}
                     <div className="space-y-2.5">
                       <div className="grid grid-cols-2 sm:grid-cols-6 gap-2.5">
                         <div className="col-span-2 sm:col-span-2 min-w-0 space-y-1">
@@ -1487,10 +1412,8 @@ export default function MarketplaceClient({
                         </div>
                       </div>
                     </div>
-                  )}
 
-                  {/* STAGE 4: Shipper Contact & Notes */}
-                  {rfqStep === 4 && (
+                  {/* Shipper Contact & Notes */}
                     <div className="space-y-2.5">
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                         <div className="min-w-0 space-y-1">
@@ -1547,59 +1470,31 @@ export default function MarketplaceClient({
                         />
                       </div>
                     </div>
-                  )}
 
-                  {/* Wizard Navigation Footer */}
-                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-blue-100 dark:border-zinc-800">
-                    <span className="text-[11px] font-semibold text-[#475569] dark:text-slate-400">
-                      Step {rfqStep} of 4
-                    </span>
-                    <div className="flex items-center gap-2">
-                      {rfqStep > 1 ? (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          onClick={() => setRfqStep((s) => (s > 1 ? ((s - 1) as 1 | 2 | 3 | 4) : s))}
-                          className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 dark:bg-zinc-950 dark:text-slate-200 text-xs cursor-pointer"
-                        >
-                          ← Back
-                        </Button>
+                  {/* Form Actions */}
+                  <div className="flex items-center justify-end gap-2 pt-2 border-t border-blue-100 dark:border-zinc-800">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setPostDialogOpen(false)}
+                      className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 dark:bg-zinc-950 dark:text-slate-200 text-xs cursor-pointer"
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      type="submit"
+                      disabled={rfqSubmitting}
+                      className="h-9 rounded-lg bg-[#0057FF] hover:bg-[#0046D5] text-white text-xs font-semibold px-4 cursor-pointer"
+                    >
+                      {rfqSubmitting ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
+                          Publishing...
+                        </>
                       ) : (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          onClick={() => setPostDialogOpen(false)}
-                          className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 dark:bg-zinc-950 dark:text-slate-200 text-xs cursor-pointer"
-                        >
-                          Cancel
-                        </Button>
+                        "Publish"
                       )}
-
-                      {rfqStep < 4 ? (
-                        <Button
-                          type="button"
-                          onClick={handleNextRfqStep}
-                          className="h-9 rounded-lg bg-[#0057FF] hover:bg-[#0046D5] text-white text-xs font-semibold px-4 cursor-pointer"
-                        >
-                          Next →
-                        </Button>
-                      ) : (
-                        <Button
-                          type="submit"
-                          disabled={rfqSubmitting}
-                          className="h-9 rounded-lg bg-[#0057FF] hover:bg-[#0046D5] text-white text-xs font-semibold px-4 cursor-pointer"
-                        >
-                          {rfqSubmitting ? (
-                            <>
-                              <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
-                              Publishing...
-                            </>
-                          ) : (
-                            "Publish"
-                          )}
-                        </Button>
-                      )}
-                    </div>
+                    </Button>
                   </div>
                 </form>
               </motion.div>
@@ -1654,42 +1549,9 @@ export default function MarketplaceClient({
 
                 {renderVerificationCard("vendor")}
 
-                {/* 4-Stage Progress Bar */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 mb-4">
-                  {[
-                    { step: 1 as const, label: "1. Company & Flag" },
-                    { step: 2 as const, label: "2. Modes & Regions" },
-                    { step: 3 as const, label: "3. Contact & Web" },
-                    { step: 4 as const, label: "4. Overview & Save" },
-                  ].map((item) => {
-                    const active = vendorStep === item.step;
-                    const completed = vendorStep > item.step;
-                    return (
-                      <button
-                        key={item.step}
-                        type="button"
-                        onClick={() => {
-                          if (item.step <= vendorStep) setVendorStep(item.step);
-                        }}
-                        className={`rounded-lg px-2.5 py-1.5 text-[11px] font-semibold text-left border transition-all flex items-center justify-between gap-1 ${
-                          active
-                            ? "bg-[#0057FF] border-[#0057FF] text-white shadow-xs"
-                            : completed
-                              ? "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800/70 text-emerald-700 dark:text-emerald-300 cursor-pointer"
-                              : "bg-[#F8FBFF] dark:bg-zinc-950 border-blue-100 dark:border-zinc-800 text-slate-400 dark:text-slate-500"
-                        }`}
-                      >
-                        <span className="truncate">{item.label}</span>
-                        {completed && <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />}
-                      </button>
-                    );
-                  })}
-                </div>
-
                 <form onSubmit={handleRegisterVendor} className="space-y-3">
-                  {/* STAGE 1: Company & Country with Flag */}
-                  {vendorStep === 1 && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                  {/* Company & Country with Flag */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                       <div className="min-w-0 space-y-1">
                         <Label className="text-[11px] font-semibold text-[#0B1F3A] dark:text-slate-200">Company Name *</Label>
                         <Input
@@ -1734,10 +1596,8 @@ export default function MarketplaceClient({
                         />
                       </div>
                     </div>
-                  )}
 
-                  {/* STAGE 2: Supported Service Modes & Regions */}
-                  {vendorStep === 2 && (
+                  {/* Supported Service Modes & Regions */}
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
                       <div className="space-y-1.5">
                         <Label className="text-[11px] font-semibold text-[#0B1F3A] dark:text-slate-200">Supported Service Modes *</Label>
@@ -1784,10 +1644,8 @@ export default function MarketplaceClient({
                         </div>
                       </div>
                     </div>
-                  )}
 
-                  {/* STAGE 3: Contact & Website */}
-                  {vendorStep === 3 && (
+                  {/* Contact & Website */}
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                       <div className="min-w-0 space-y-1">
                         <Label className="text-[11px] font-semibold text-[#0B1F3A] dark:text-slate-200">Quotes Email *</Label>
@@ -1820,10 +1678,8 @@ export default function MarketplaceClient({
                         />
                       </div>
                     </div>
-                  )}
 
-                  {/* STAGE 4: Capabilities Overview */}
-                  {vendorStep === 4 && (
+                  {/* Capabilities Overview */}
                     <div className="space-y-1">
                       <Label className="text-[11px] font-semibold text-[#0B1F3A] dark:text-slate-200">
                         Logistics Capabilities &amp; Fleet Overview *
@@ -1837,61 +1693,33 @@ export default function MarketplaceClient({
                         className="rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs sm:text-sm resize-y"
                       />
                     </div>
-                  )}
 
-                  {/* Wizard Navigation Footer */}
-                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-blue-100 dark:border-zinc-800">
-                    <span className="text-[11px] font-semibold text-[#475569] dark:text-slate-400">
-                      Step {vendorStep} of 4
-                    </span>
-                    <div className="flex items-center gap-2">
-                      {vendorStep > 1 ? (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          onClick={() => setVendorStep((s) => (s > 1 ? ((s - 1) as 1 | 2 | 3 | 4) : s))}
-                          className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 dark:bg-zinc-950 dark:text-slate-200 text-xs cursor-pointer"
-                        >
-                          ← Back
-                        </Button>
+                  {/* Form Actions */}
+                  <div className="flex items-center justify-end gap-2 pt-2 border-t border-blue-100 dark:border-zinc-800">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setVendorFormOpen(false)}
+                      className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 dark:bg-zinc-950 dark:text-slate-200 text-xs cursor-pointer"
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      type="submit"
+                      disabled={vSubmitting}
+                      className="h-9 rounded-lg bg-[#0057FF] hover:bg-[#0046D5] text-white text-xs font-semibold px-4 cursor-pointer"
+                    >
+                      {vSubmitting ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
+                          Saving...
+                        </>
+                      ) : snapshot.currentVendor ? (
+                        "Save Profile"
                       ) : (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          onClick={() => setVendorFormOpen(false)}
-                          className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 dark:bg-zinc-950 dark:text-slate-200 text-xs cursor-pointer"
-                        >
-                          Cancel
-                        </Button>
+                        "Activate"
                       )}
-
-                      {vendorStep < 4 ? (
-                        <Button
-                          type="button"
-                          onClick={handleNextVendorStep}
-                          className="h-9 rounded-lg bg-[#0057FF] hover:bg-[#0046D5] text-white text-xs font-semibold px-4 cursor-pointer"
-                        >
-                          Next →
-                        </Button>
-                      ) : (
-                        <Button
-                          type="submit"
-                          disabled={vSubmitting}
-                          className="h-9 rounded-lg bg-[#0057FF] hover:bg-[#0046D5] text-white text-xs font-semibold px-4 cursor-pointer"
-                        >
-                          {vSubmitting ? (
-                            <>
-                              <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
-                              Saving...
-                            </>
-                          ) : snapshot.currentVendor ? (
-                            "Save Profile"
-                          ) : (
-                            "Activate"
-                          )}
-                        </Button>
-                      )}
-                    </div>
+                    </Button>
                   </div>
                 </form>
               </motion.div>
