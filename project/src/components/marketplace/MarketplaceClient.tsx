@@ -10,10 +10,13 @@ import {
   Building2,
   CheckCircle2,
   Clock,
+  ExternalLink,
+  Eye,
   Globe2,
   Loader2,
   Lock,
   Mail,
+  MapPin,
   MessageSquare,
   Package,
   Pencil,
@@ -28,6 +31,7 @@ import {
   Star,
   TrainFront,
   Trash2,
+  TrendingUp,
   Truck,
   Users,
   X,
@@ -40,6 +44,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   Select,
   SelectContent,
@@ -59,6 +70,7 @@ import {
   type MarketplaceSnapshot,
   type PublicInquiry,
   type PublicQuote,
+  type PublicVendor,
 } from "@/lib/marketplace/types";
 import MarketplaceAdminPanel from "@/components/marketplace/MarketplaceAdminPanel";
 
@@ -213,6 +225,16 @@ export default function MarketplaceClient({
   const [editSaving, setEditSaving] = useState(false);
   const [deletingInquiryId, setDeletingInquiryId] = useState<number | null>(null);
 
+  // Provider Directory: View Profile & Direct Message State
+  const [selectedVendorProfile, setSelectedVendorProfile] = useState<PublicVendor | null>(null);
+  const [directMsgVendor, setDirectMsgVendor] = useState<PublicVendor | null>(null);
+  const [dmSenderName, setDmSenderName] = useState(defaultName);
+  const [dmSenderEmail, setDmSenderEmail] = useState(defaultEmail);
+  const [dmSenderCompany, setDmSenderCompany] = useState(defaultCompanyName);
+  const [dmSubject, setDmSubject] = useState("");
+  const [dmMessage, setDmMessage] = useState("");
+  const [dmSending, setDmSending] = useState(false);
+
   const togglePostForm = (forceOpen?: boolean) => {
     setPostDialogOpen((prev) => {
       const next = typeof forceOpen === "boolean" ? forceOpen : !prev;
@@ -237,6 +259,62 @@ export default function MarketplaceClient({
       }
       return next;
     });
+  };
+
+  const analytics = useMemo(() => {
+    const verifiedVendors = snapshot.vendors.filter((v) => v.verified).length;
+    const awardedRfqs = snapshot.inquiries.filter((i) => i.status === "AWARDED").length;
+    const verifiedPct =
+      snapshot.vendors.length > 0
+        ? Math.round((verifiedVendors / snapshot.vendors.length) * 100)
+        : 0;
+    const avgBidsPerRfq =
+      snapshot.inquiries.length > 0
+        ? (snapshot.stats.totalQuotes / snapshot.inquiries.length).toFixed(1)
+        : "0.0";
+    return {
+      verifiedVendors,
+      awardedRfqs,
+      verifiedPct,
+      avgBidsPerRfq,
+    };
+  }, [snapshot]);
+
+  const openDirectMessage = (vendor: PublicVendor) => {
+    setDirectMsgVendor(vendor);
+    setDmSubject(`Shipping Inquiry for ${vendor.companyName}`);
+    setDmMessage("");
+  };
+
+  const handleSendDirectMessage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!directMsgVendor) return;
+    setDmSending(true);
+    try {
+      const res = await fetch(`/api/marketplace/vendors/${directMsgVendor.id}/message`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          senderName: dmSenderName,
+          senderEmail: dmSenderEmail,
+          senderCompany: dmSenderCompany,
+          subject: dmSubject,
+          message: dmMessage,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.error || "Unable to send direct message.");
+        return;
+      }
+      toast.success(`Direct message sent to ${directMsgVendor.companyName}!`);
+      setDirectMsgVendor(null);
+      setDmMessage("");
+    } catch {
+      toast.error("Failed to send direct message.");
+    } finally {
+      setDmSending(false);
+    }
   };
 
   const refreshSnapshot = async () => {
@@ -951,53 +1029,107 @@ export default function MarketplaceClient({
             </div>
           </div>
 
-          {/* Live Marketplace KPI Strip */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <div className="rounded-2xl border border-blue-200/80 dark:border-zinc-800 bg-white/95 dark:bg-zinc-900/90 p-4 sm:p-5 shadow-xs">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#475569] dark:text-slate-400">
-                Open Shipping RFQs
-              </p>
-              <p className="font-display text-2xl sm:text-3xl font-extrabold text-[#0B1F3A] dark:text-white tabular-nums mt-1">
+          {/* Live Marketplace Color-Gradient Analytics Strip */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3">
+            <div className="rounded-2xl bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-700 p-3.5 sm:p-4 text-white shadow-md shadow-blue-600/15 border border-blue-400/30">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-blue-100">
+                  Open RFQs
+                </p>
+                <span className="w-7 h-7 rounded-lg bg-white/15 flex items-center justify-center">
+                  <Package className="w-3.5 h-3.5 text-white" />
+                </span>
+              </div>
+              <p className="font-display text-2xl sm:text-3xl font-extrabold tabular-nums mt-1.5">
                 {snapshot.stats.openInquiries}
               </p>
-              <p className="text-xs text-[#0057FF] dark:text-sky-400 font-medium mt-0.5">
+              <p className="text-[11px] text-blue-100/90 mt-0.5">
                 B2B &amp; B2C active lanes
               </p>
             </div>
 
-            <div className="rounded-2xl border border-blue-200/80 dark:border-zinc-800 bg-white/95 dark:bg-zinc-900/90 p-4 sm:p-5 shadow-xs">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#475569] dark:text-slate-400">
-                Registered Providers
-              </p>
-              <p className="font-display text-2xl sm:text-3xl font-extrabold text-[#0B1F3A] dark:text-white tabular-nums mt-1">
+            <div className="rounded-2xl bg-gradient-to-br from-emerald-600 via-teal-600 to-cyan-700 p-3.5 sm:p-4 text-white shadow-md shadow-emerald-600/15 border border-emerald-400/30">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-100">
+                  Providers
+                </p>
+                <span className="w-7 h-7 rounded-lg bg-white/15 flex items-center justify-center">
+                  <Building2 className="w-3.5 h-3.5 text-white" />
+                </span>
+              </div>
+              <p className="font-display text-2xl sm:text-3xl font-extrabold tabular-nums mt-1.5">
                 {snapshot.stats.totalVendors}
               </p>
-              <p className="text-xs text-[#475569] dark:text-slate-400 mt-0.5">
+              <p className="text-[11px] text-emerald-100/90 mt-0.5">
                 Couriers, forwarders &amp; lines
               </p>
             </div>
 
-            <div className="rounded-2xl border border-blue-200/80 dark:border-zinc-800 bg-white/95 dark:bg-zinc-900/90 p-4 sm:p-5 shadow-xs">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#475569] dark:text-slate-400">
-                Countries Connected
+            <div className="rounded-2xl bg-gradient-to-br from-sky-500 via-blue-600 to-cyan-600 p-3.5 sm:p-4 text-white shadow-md shadow-sky-500/15 border border-sky-300/30">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-sky-100">
+                  Verified
+                </p>
+                <span className="w-7 h-7 rounded-lg bg-white/15 flex items-center justify-center">
+                  <ShieldCheck className="w-3.5 h-3.5 text-white" />
+                </span>
+              </div>
+              <p className="font-display text-2xl sm:text-3xl font-extrabold tabular-nums mt-1.5">
+                {analytics.verifiedVendors}
               </p>
-              <p className="font-display text-2xl sm:text-3xl font-extrabold text-[#0B1F3A] dark:text-white tabular-nums mt-1">
-                {snapshot.stats.countriesCovered}
-              </p>
-              <p className="text-xs text-[#475569] dark:text-slate-400 mt-0.5">
-                Cross-border trade hubs
+              <p className="text-[11px] text-sky-100/90 mt-0.5">
+                {analytics.verifiedPct}% verified partners
               </p>
             </div>
 
-            <div className="rounded-2xl border border-blue-200/80 dark:border-zinc-800 bg-white/95 dark:bg-zinc-900/90 p-4 sm:p-5 shadow-xs">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#475569] dark:text-slate-400">
-                Competitive Bids
-              </p>
-              <p className="font-display text-2xl sm:text-3xl font-extrabold text-[#0057FF] dark:text-sky-400 tabular-nums mt-1">
+            <div className="rounded-2xl bg-gradient-to-br from-violet-600 via-purple-600 to-indigo-700 p-3.5 sm:p-4 text-white shadow-md shadow-violet-600/15 border border-violet-400/30">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-violet-100">
+                  Competitive Bids
+                </p>
+                <span className="w-7 h-7 rounded-lg bg-white/15 flex items-center justify-center">
+                  <TrendingUp className="w-3.5 h-3.5 text-white" />
+                </span>
+              </div>
+              <p className="font-display text-2xl sm:text-3xl font-extrabold tabular-nums mt-1.5">
                 {snapshot.stats.totalQuotes}
               </p>
-              <p className="text-xs text-[#475569] dark:text-slate-400 mt-0.5">
-                Live transparent quotes
+              <p className="text-[11px] text-violet-100/90 mt-0.5">
+                {analytics.avgBidsPerRfq} avg bids / RFQ
+              </p>
+            </div>
+
+            <div className="rounded-2xl bg-gradient-to-br from-amber-500 via-orange-500 to-rose-500 p-3.5 sm:p-4 text-white shadow-md shadow-amber-500/15 border border-amber-300/30">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-100">
+                  Awarded Deals
+                </p>
+                <span className="w-7 h-7 rounded-lg bg-white/15 flex items-center justify-center">
+                  <Award className="w-3.5 h-3.5 text-white" />
+                </span>
+              </div>
+              <p className="font-display text-2xl sm:text-3xl font-extrabold tabular-nums mt-1.5">
+                {analytics.awardedRfqs}
+              </p>
+              <p className="text-[11px] text-amber-100/90 mt-0.5">
+                Matched shipments
+              </p>
+            </div>
+
+            <div className="rounded-2xl bg-gradient-to-br from-rose-600 via-pink-600 to-purple-700 p-3.5 sm:p-4 text-white shadow-md shadow-rose-600/15 border border-rose-400/30">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-rose-100">
+                  Countries
+                </p>
+                <span className="w-7 h-7 rounded-lg bg-white/15 flex items-center justify-center">
+                  <Globe2 className="w-3.5 h-3.5 text-white" />
+                </span>
+              </div>
+              <p className="font-display text-2xl sm:text-3xl font-extrabold tabular-nums mt-1.5">
+                {snapshot.stats.countriesCovered}
+              </p>
+              <p className="text-[11px] text-rose-100/90 mt-0.5">
+                Global trade hubs
               </p>
             </div>
           </div>
@@ -2600,68 +2732,85 @@ export default function MarketplaceClient({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
                 {filteredVendors.map((vendor) => (
                   <div
                     key={vendor.id}
-                    className="rounded-2xl border border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 sm:p-6 flex flex-col justify-between gap-4 shadow-2xs hover:-translate-y-0.5 hover:border-[#0057FF]/45 hover:shadow-md transition-all"
+                    className="rounded-xl border border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-3.5 sm:p-4 flex flex-col justify-between gap-2.5 shadow-2xs hover:-translate-y-0.5 hover:border-[#0057FF]/45 hover:shadow-md transition-all"
                   >
-                    <div className="space-y-3">
+                    <div className="space-y-2">
                       <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <span className="inline-block rounded-full bg-blue-50 dark:bg-blue-950/60 border border-blue-200/70 dark:border-blue-800/70 px-2.5 py-0.5 text-[11px] font-bold text-[#0057FF] dark:text-sky-400">
+                        <div className="min-w-0">
+                          <span className="inline-block rounded-full bg-blue-50 dark:bg-blue-950/60 border border-blue-200/70 dark:border-blue-800/70 px-2 py-0.5 text-[10px] font-bold text-[#0057FF] dark:text-sky-400">
                             {getProviderTypeLabel(vendor.providerType)}
                           </span>
-                          <h3 className="text-lg font-bold text-[#0B1F3A] dark:text-white mt-2">
+                          <h3 className="text-sm sm:text-base font-bold text-[#0B1F3A] dark:text-white mt-1.5 truncate">
                             {vendor.companyName}
                           </h3>
-                          <p className="text-xs font-medium text-[#475569] dark:text-slate-400">
-                            {vendor.city}, {vendor.country}
-                          </p>
+                          <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium text-[#475569] dark:text-slate-400 mt-0.5">
+                            <span className="inline-flex items-center gap-1 truncate">
+                              <MapPin className="w-3 h-3 text-[#0057FF] dark:text-sky-400 shrink-0" />
+                              {vendor.city}, {vendor.country}
+                            </span>
+                            <span className="inline-flex items-center gap-0.5 font-bold text-[#0B1F3A] dark:text-white">
+                              <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                              {vendor.rating.toFixed(1)}
+                            </span>
+                            <span className="tabular-nums">
+                              · {vendor.completedShipments.toLocaleString()} jobs
+                            </span>
+                          </div>
                         </div>
 
                         {vendor.verified && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/70 px-2.5 py-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-300 shrink-0">
-                            <ShieldCheck className="w-3.5 h-3.5" />
+                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/70 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 shrink-0">
+                            <ShieldCheck className="w-3 h-3" />
                             Verified
                           </span>
                         )}
                       </div>
 
-                      <p className="text-sm text-[#475569] dark:text-slate-300 leading-relaxed">
+                      <p className="text-xs text-[#475569] dark:text-slate-300 leading-relaxed line-clamp-2">
                         {vendor.description}
                       </p>
 
-                      <div className="flex flex-wrap gap-1.5">
-                        {vendor.serviceModes.map((mode) => (
+                      <div className="flex flex-wrap gap-1">
+                        {vendor.serviceModes.slice(0, 3).map((mode) => (
                           <span
                             key={mode}
-                            className="rounded-md bg-[#F5F9FF] dark:bg-zinc-950 border border-blue-100 dark:border-zinc-800 px-2 py-0.5 text-[11px] font-semibold text-[#0B1F3A] dark:text-slate-200"
+                            className="rounded-md bg-[#F5F9FF] dark:bg-zinc-950 border border-blue-100 dark:border-zinc-800 px-1.5 py-0.5 text-[10px] font-semibold text-[#0B1F3A] dark:text-slate-200"
                           >
                             {getServiceModeLabel(mode)}
                           </span>
                         ))}
+                        {vendor.serviceModes.length > 3 && (
+                          <span className="rounded-md bg-slate-100 dark:bg-zinc-800 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:text-slate-300">
+                            +{vendor.serviceModes.length - 3}
+                          </span>
+                        )}
                       </div>
                     </div>
 
-                    <div className="pt-4 border-t border-blue-100 dark:border-zinc-800 flex items-center justify-between text-xs">
-                      <div className="flex items-center gap-3">
-                        <span className="inline-flex items-center gap-1 font-bold text-[#0B1F3A] dark:text-white">
-                          <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                          {vendor.rating.toFixed(1)}
-                        </span>
-                        <span className="text-[#475569] dark:text-slate-400 inline-flex items-center gap-1">
-                          <Users className="w-3.5 h-3.5 text-[#0057FF] dark:text-sky-400" />
-                          {vendor.completedShipments.toLocaleString()} shipments
-                        </span>
-                      </div>
-                      <button
+                    <div className="pt-2.5 border-t border-blue-100 dark:border-zinc-800 flex items-center justify-between gap-1.5">
+                      <Button
                         type="button"
-                        onClick={() => togglePostForm(true)}
-                        className="font-bold text-[#0057FF] dark:text-sky-400 hover:underline cursor-pointer"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setSelectedVendorProfile(vendor)}
+                        className="h-7 px-2.5 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-[11px] font-semibold text-[#0B1F3A] dark:text-slate-200 hover:border-[#0057FF] cursor-pointer flex-1"
                       >
-                        Request Quote →
-                      </button>
+                        <Eye className="w-3 h-3 mr-1 text-[#0057FF] dark:text-sky-400" />
+                        View Profile
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() => openDirectMessage(vendor)}
+                        className="h-7 px-2.5 rounded-lg bg-[#0057FF] hover:bg-[#0046D5] text-[11px] font-semibold text-white cursor-pointer flex-1"
+                      >
+                        <MessageSquare className="w-3 h-3 mr-1" />
+                        Direct Msg
+                      </Button>
                     </div>
                   </div>
                 ))}
@@ -2677,6 +2826,258 @@ export default function MarketplaceClient({
       </section>
 
       {/* ————————————————──────────────── STANDALONE──────────────── COPYRIGHT──────────────── FOOTER ————————————————— */}
+      {/* ──────────────── VIEW PROVIDER PROFILE MODAL ──────────────── */}
+      <Dialog
+        open={Boolean(selectedVendorProfile)}
+        onOpenChange={(open) => {
+          if (!open) setSelectedVendorProfile(null);
+        }}
+      >
+        <DialogContent
+          size="lg"
+          className="rounded-2xl border border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 sm:p-6 shadow-2xl"
+        >
+          {selectedVendorProfile && (
+            <div className="space-y-4">
+              <DialogHeader className="pb-3 border-b border-blue-100 dark:border-zinc-800 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 pr-6">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-block rounded-full bg-blue-50 dark:bg-blue-950/60 border border-blue-200/70 dark:border-blue-800/70 px-2.5 py-0.5 text-[11px] font-bold text-[#0057FF] dark:text-sky-400">
+                      {getProviderTypeLabel(selectedVendorProfile.providerType)}
+                    </span>
+                    {selectedVendorProfile.verified && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/70 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                        <ShieldCheck className="w-3.5 h-3.5" />
+                        Verified Partner
+                      </span>
+                    )}
+                    <span className="inline-flex items-center rounded-full bg-slate-100 dark:bg-zinc-800 px-2.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:text-slate-300">
+                      {selectedVendorProfile.accountSource === "SAAS" ? "PSS SaaS Member" : "Marketplace Partner"}
+                    </span>
+                  </div>
+                </div>
+                <DialogTitle className="font-display text-xl font-bold text-[#0B1F3A] dark:text-white">
+                  {selectedVendorProfile.companyName}
+                </DialogTitle>
+                <DialogDescription className="flex flex-wrap items-center gap-3 text-xs text-[#475569] dark:text-slate-400">
+                  <span className="inline-flex items-center gap-1">
+                    <MapPin className="w-3.5 h-3.5 text-[#0057FF] dark:text-sky-400" />
+                    {selectedVendorProfile.city}, {selectedVendorProfile.country}
+                  </span>
+                  <span className="inline-flex items-center gap-1 font-bold text-[#0B1F3A] dark:text-white">
+                    <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                    {selectedVendorProfile.rating.toFixed(1)} rating
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <Users className="w-3.5 h-3.5 text-[#0057FF] dark:text-sky-400" />
+                    {selectedVendorProfile.completedShipments.toLocaleString()} completed shipments
+                  </span>
+                </DialogDescription>
+              </DialogHeader>
+
+              <div className="space-y-3">
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#475569] dark:text-slate-400 mb-1">
+                    Capabilities &amp; Fleet Overview
+                  </p>
+                  <p className="text-sm text-[#0B1F3A] dark:text-slate-200 leading-relaxed">
+                    {selectedVendorProfile.description}
+                  </p>
+                </div>
+
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#475569] dark:text-slate-400 mb-1.5">
+                    Supported Service Modes
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {selectedVendorProfile.serviceModes.map((mode) => (
+                      <span
+                        key={mode}
+                        className="rounded-md bg-[#F5F9FF] dark:bg-zinc-950 border border-blue-100 dark:border-zinc-800 px-2.5 py-1 text-xs font-semibold text-[#0B1F3A] dark:text-slate-200"
+                      >
+                        {getServiceModeLabel(mode)}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#475569] dark:text-slate-400 mb-1.5">
+                    Regions &amp; Corridors Served
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {selectedVendorProfile.regionsServed.map((region) => (
+                      <span
+                        key={region}
+                        className="rounded-full bg-slate-100 dark:bg-zinc-800 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700 dark:text-slate-300"
+                      >
+                        {region}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                {selectedVendorProfile.website && (
+                  <div className="pt-1">
+                    <a
+                      href={selectedVendorProfile.website}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0057FF] dark:text-sky-400 hover:underline"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                      {selectedVendorProfile.website}
+                    </a>
+                  </div>
+                )}
+              </div>
+
+              <div className="pt-3 border-t border-blue-100 dark:border-zinc-800 flex flex-wrap justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    const vendor = selectedVendorProfile;
+                    setSelectedVendorProfile(null);
+                    togglePostForm(true);
+                    toast.info(`Post an RFQ to receive a quote from ${vendor.companyName}.`);
+                  }}
+                  className="h-9 rounded-xl border-blue-200 dark:border-zinc-700 text-xs font-semibold cursor-pointer"
+                >
+                  Request Quote
+                </Button>
+                <Button
+                  type="button"
+                  onClick={() => {
+                    const vendor = selectedVendorProfile;
+                    setSelectedVendorProfile(null);
+                    openDirectMessage(vendor);
+                  }}
+                  className="h-9 rounded-xl bg-[#0057FF] hover:bg-[#0046D5] text-white text-xs font-semibold px-4 cursor-pointer"
+                >
+                  <MessageSquare className="w-3.5 h-3.5 mr-1.5" />
+                  Send Direct Message
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* ──────────────── SEND DIRECT MESSAGE MODAL ──────────────── */}
+      <Dialog
+        open={Boolean(directMsgVendor)}
+        onOpenChange={(open) => {
+          if (!open) setDirectMsgVendor(null);
+        }}
+      >
+        <DialogContent
+          size="md"
+          className="rounded-2xl border border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 sm:p-6 shadow-2xl"
+        >
+          {directMsgVendor && (
+            <div className="space-y-4">
+              <DialogHeader className="pb-2.5 border-b border-blue-100 dark:border-zinc-800 space-y-1">
+                <DialogTitle className="font-display text-lg font-bold text-[#0B1F3A] dark:text-white pr-6">
+                  Direct Message — {directMsgVendor.companyName}
+                </DialogTitle>
+                <DialogDescription className="text-xs text-[#475569] dark:text-slate-400">
+                  Send a private inquiry directly to {directMsgVendor.companyName} ({directMsgVendor.city}, {directMsgVendor.country}).
+                </DialogDescription>
+              </DialogHeader>
+
+              <form onSubmit={handleSendDirectMessage} className="space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div className="space-y-1">
+                    <Label className="text-[11px] font-semibold">Your Name *</Label>
+                    <Input
+                      required
+                      value={dmSenderName}
+                      onChange={(e) => setDmSenderName(e.target.value)}
+                      placeholder="Full name"
+                      className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs sm:text-sm"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-[11px] font-semibold">Your Email *</Label>
+                    <Input
+                      type="email"
+                      required
+                      value={dmSenderEmail}
+                      onChange={(e) => setDmSenderEmail(e.target.value)}
+                      placeholder="you@company.com"
+                      className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs sm:text-sm"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div className="space-y-1">
+                    <Label className="text-[11px] font-semibold">Company (optional)</Label>
+                    <Input
+                      value={dmSenderCompany}
+                      onChange={(e) => setDmSenderCompany(e.target.value)}
+                      placeholder="Your company"
+                      className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs sm:text-sm"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-[11px] font-semibold">Subject *</Label>
+                    <Input
+                      required
+                      value={dmSubject}
+                      onChange={(e) => setDmSubject(e.target.value)}
+                      placeholder="Lane or quote inquiry"
+                      className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs sm:text-sm"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <Label className="text-[11px] font-semibold">Message *</Label>
+                  <Textarea
+                    required
+                    rows={3}
+                    value={dmMessage}
+                    onChange={(e) => setDmMessage(e.target.value)}
+                    placeholder="Share shipment route, cargo type, weight, or questions..."
+                    className="rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs sm:text-sm"
+                  />
+                </div>
+
+                <div className="flex justify-end gap-2 pt-1">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setDirectMsgVendor(null)}
+                    className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 text-xs cursor-pointer"
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="submit"
+                    disabled={dmSending}
+                    className="h-9 rounded-lg bg-[#0057FF] hover:bg-[#0046D5] text-white text-xs font-semibold px-4 cursor-pointer"
+                  >
+                    {dmSending ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
+                        Sending...
+                      </>
+                    ) : (
+                      <>
+                        <Send className="w-3.5 h-3.5 mr-1.5" />
+                        Send Direct Message
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </form>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
       <footer className="mt-auto border-t border-blue-200/70 dark:border-zinc-800 bg-white/70 dark:bg-zinc-950/90 py-6 transition-colors">
         <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-zinc-400">
           <p>
