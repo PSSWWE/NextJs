@@ -9,6 +9,10 @@ import {
   Award,
   Building2,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
   Clock,
   ExternalLink,
   Eye,
@@ -31,7 +35,6 @@ import {
   Star,
   TrainFront,
   Trash2,
-  TrendingUp,
   Truck,
   Users,
   X,
@@ -145,10 +148,12 @@ export default function MarketplaceClient({
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [quoteSort, setQuoteSort] = useState<"price" | "speed">("price");
 
-  // Directory Filters
+  // Directory Filters & Pagination
   const [vendorSearch, setVendorSearch] = useState("");
   const [vendorTypeFilter, setVendorTypeFilter] = useState<string>("ALL");
   const [vendorRegionFilter, setVendorRegionFilter] = useState<string>("ALL");
+  const [vendorPage, setVendorPage] = useState(1);
+  const [vendorPageSize, setVendorPageSize] = useState(10);
 
   // Inquiry Form State
   const [rfqCustomerType, setRfqCustomerType] = useState<"B2B" | "B2C">("B2B");
@@ -475,6 +480,17 @@ export default function MarketplaceClient({
       );
     });
   }, [snapshot.vendors, vendorSearch, vendorTypeFilter, vendorRegionFilter]);
+
+  const vendorTotalPages = Math.max(1, Math.ceil(filteredVendors.length / vendorPageSize));
+  const safeVendorPage = Math.min(vendorPage, vendorTotalPages);
+  const paginatedVendors = useMemo(() => {
+    const start = (safeVendorPage - 1) * vendorPageSize;
+    return filteredVendors.slice(start, start + vendorPageSize);
+  }, [filteredVendors, safeVendorPage, vendorPageSize]);
+
+  useEffect(() => {
+    setVendorPage(1);
+  }, [vendorSearch, vendorTypeFilter, vendorRegionFilter, vendorPageSize]);
 
   const handleSubmitInquiry = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -961,8 +977,8 @@ export default function MarketplaceClient({
       </header>
 
       {/* ————————————————──────────────── HERO──────────────── COMMAND──────────────── HEADER ————————————————— */}
-      <section className="bg-gradient-to-br from-[#FFFFFF] via-[#F0F6FF] to-[#DFECFF] dark:from-zinc-950 dark:via-zinc-900 dark:to-slate-900/90 border-b border-blue-200/70 dark:border-zinc-800 pt-8 pb-10 sm:pt-10 sm:pb-12 transition-colors">
-        <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12 space-y-8">
+      <section className="bg-gradient-to-br from-[#FFFFFF] via-[#F0F6FF] to-[#DFECFF] dark:from-zinc-950 dark:via-zinc-900 dark:to-slate-900/90 border-b border-blue-200/70 dark:border-zinc-800 pt-6 pb-7 sm:pt-7 sm:pb-8 transition-colors">
+        <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12 space-y-5">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
             <div className="space-y-3 max-w-3xl">
               <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 dark:border-sky-800/70 bg-white/95 dark:bg-zinc-900/90 px-3.5 py-1.5 text-xs font-bold uppercase tracking-[0.12em] text-[#0057FF] dark:text-sky-400 shadow-xs">
@@ -1029,107 +1045,107 @@ export default function MarketplaceClient({
             </div>
           </div>
 
-          {/* Live Marketplace Color-Gradient Analytics Strip */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3">
-            <div className="rounded-2xl bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-700 p-3.5 sm:p-4 text-white shadow-md shadow-blue-600/15 border border-blue-400/30">
+          {/* Live Marketplace Soft-Gradient Analytics Strip (Top Header Integration) */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2.5 sm:gap-3">
+            <div className="rounded-xl bg-gradient-to-br from-emerald-50/90 via-white to-white dark:from-emerald-950/35 dark:via-zinc-900 dark:to-zinc-900 p-3.5 border border-emerald-200/80 dark:border-emerald-800/60 shadow-2xs">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-blue-100">
-                  Open RFQs
+                <p className="text-[11px] font-medium text-slate-600 dark:text-slate-300 truncate">
+                  Open Shipping RFQs
                 </p>
-                <span className="w-7 h-7 rounded-lg bg-white/15 flex items-center justify-center">
-                  <Package className="w-3.5 h-3.5 text-white" />
+                <span className="rounded-md bg-emerald-100/90 dark:bg-emerald-900/60 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 shrink-0">
+                  LIVE
                 </span>
               </div>
-              <p className="font-display text-2xl sm:text-3xl font-extrabold tabular-nums mt-1.5">
+              <p className="font-display text-2xl font-extrabold text-[#0B1F3A] dark:text-white tabular-nums mt-1.5">
                 {snapshot.stats.openInquiries}
               </p>
-              <p className="text-[11px] text-blue-100/90 mt-0.5">
-                B2B &amp; B2C active lanes
+              <p className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400 mt-1">
+                ↗ B2B &amp; B2C active lanes
               </p>
             </div>
 
-            <div className="rounded-2xl bg-gradient-to-br from-emerald-600 via-teal-600 to-cyan-700 p-3.5 sm:p-4 text-white shadow-md shadow-emerald-600/15 border border-emerald-400/30">
+            <div className="rounded-xl bg-gradient-to-br from-indigo-50/90 via-white to-white dark:from-indigo-950/35 dark:via-zinc-900 dark:to-zinc-900 p-3.5 border border-indigo-200/80 dark:border-indigo-800/60 shadow-2xs">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-100">
-                  Providers
+                <p className="text-[11px] font-medium text-slate-600 dark:text-slate-300 truncate">
+                  Registered Providers
                 </p>
-                <span className="w-7 h-7 rounded-lg bg-white/15 flex items-center justify-center">
-                  <Building2 className="w-3.5 h-3.5 text-white" />
+                <span className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 shrink-0">
+                  {snapshot.stats.totalVendors} Active
                 </span>
               </div>
-              <p className="font-display text-2xl sm:text-3xl font-extrabold tabular-nums mt-1.5">
+              <p className="font-display text-2xl font-extrabold text-[#0B1F3A] dark:text-white tabular-nums mt-1.5">
                 {snapshot.stats.totalVendors}
               </p>
-              <p className="text-[11px] text-emerald-100/90 mt-0.5">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
                 Couriers, forwarders &amp; lines
               </p>
             </div>
 
-            <div className="rounded-2xl bg-gradient-to-br from-sky-500 via-blue-600 to-cyan-600 p-3.5 sm:p-4 text-white shadow-md shadow-sky-500/15 border border-sky-300/30">
+            <div className="rounded-xl bg-gradient-to-br from-rose-50/90 via-white to-white dark:from-rose-950/35 dark:via-zinc-900 dark:to-zinc-900 p-3.5 border border-rose-200/80 dark:border-rose-800/60 shadow-2xs">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-sky-100">
-                  Verified
+                <p className="text-[11px] font-medium text-slate-600 dark:text-slate-300 truncate">
+                  Verified Partners
                 </p>
-                <span className="w-7 h-7 rounded-lg bg-white/15 flex items-center justify-center">
-                  <ShieldCheck className="w-3.5 h-3.5 text-white" />
+                <span className="text-[10px] font-bold text-rose-600 dark:text-rose-400 shrink-0">
+                  {analytics.verifiedPct}%
                 </span>
               </div>
-              <p className="font-display text-2xl sm:text-3xl font-extrabold tabular-nums mt-1.5">
+              <p className="font-display text-2xl font-extrabold text-rose-700 dark:text-rose-400 tabular-nums mt-1.5">
                 {analytics.verifiedVendors}
               </p>
-              <p className="text-[11px] text-sky-100/90 mt-0.5">
-                {analytics.verifiedPct}% verified partners
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                Email &amp; SaaS verified badge
               </p>
             </div>
 
-            <div className="rounded-2xl bg-gradient-to-br from-violet-600 via-purple-600 to-indigo-700 p-3.5 sm:p-4 text-white shadow-md shadow-violet-600/15 border border-violet-400/30">
+            <div className="rounded-xl bg-gradient-to-br from-amber-50/90 via-white to-white dark:from-amber-950/35 dark:via-zinc-900 dark:to-zinc-900 p-3.5 border border-amber-200/80 dark:border-amber-800/60 shadow-2xs">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-violet-100">
+                <p className="text-[11px] font-medium text-slate-600 dark:text-slate-300 truncate">
                   Competitive Bids
                 </p>
-                <span className="w-7 h-7 rounded-lg bg-white/15 flex items-center justify-center">
-                  <TrendingUp className="w-3.5 h-3.5 text-white" />
+                <span className="rounded-md bg-amber-100/90 dark:bg-amber-900/60 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300 shrink-0">
+                  {analytics.avgBidsPerRfq} / RFQ
                 </span>
               </div>
-              <p className="font-display text-2xl sm:text-3xl font-extrabold tabular-nums mt-1.5">
+              <p className="font-display text-2xl font-extrabold text-amber-700 dark:text-amber-400 tabular-nums mt-1.5">
                 {snapshot.stats.totalQuotes}
               </p>
-              <p className="text-[11px] text-violet-100/90 mt-0.5">
-                {analytics.avgBidsPerRfq} avg bids / RFQ
+              <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-1">
+                Live transparent quotes
               </p>
             </div>
 
-            <div className="rounded-2xl bg-gradient-to-br from-amber-500 via-orange-500 to-rose-500 p-3.5 sm:p-4 text-white shadow-md shadow-amber-500/15 border border-amber-300/30">
+            <div className="rounded-xl bg-gradient-to-br from-cyan-50/90 via-white to-white dark:from-cyan-950/35 dark:via-zinc-900 dark:to-zinc-900 p-3.5 border border-cyan-200/80 dark:border-cyan-800/60 shadow-2xs">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-100">
-                  Awarded Deals
+                <p className="text-[11px] font-medium text-slate-600 dark:text-slate-300 truncate">
+                  Awarded Shipments
                 </p>
-                <span className="w-7 h-7 rounded-lg bg-white/15 flex items-center justify-center">
-                  <Award className="w-3.5 h-3.5 text-white" />
+                <span className="text-[10px] font-bold text-cyan-700 dark:text-cyan-400 shrink-0">
+                  Matched
                 </span>
               </div>
-              <p className="font-display text-2xl sm:text-3xl font-extrabold tabular-nums mt-1.5">
-                {analytics.awardedRfqs}
+              <p className="font-display text-2xl font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums mt-1.5">
+                +{analytics.awardedRfqs}
               </p>
-              <p className="text-[11px] text-amber-100/90 mt-0.5">
-                Matched shipments
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                Confirmed RFQ awards
               </p>
             </div>
 
-            <div className="rounded-2xl bg-gradient-to-br from-rose-600 via-pink-600 to-purple-700 p-3.5 sm:p-4 text-white shadow-md shadow-rose-600/15 border border-rose-400/30">
+            <div className="rounded-xl bg-gradient-to-br from-violet-50/90 via-white to-white dark:from-violet-950/35 dark:via-zinc-900 dark:to-zinc-900 p-3.5 border border-violet-200/80 dark:border-violet-800/60 shadow-2xs">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-rose-100">
-                  Countries
+                <p className="text-[11px] font-medium text-slate-600 dark:text-slate-300 truncate">
+                  Countries Connected
                 </p>
-                <span className="w-7 h-7 rounded-lg bg-white/15 flex items-center justify-center">
-                  <Globe2 className="w-3.5 h-3.5 text-white" />
+                <span className="rounded-md bg-emerald-100/90 dark:bg-emerald-900/60 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 shrink-0">
+                  GLOBAL: ON
                 </span>
               </div>
-              <p className="font-display text-2xl sm:text-3xl font-extrabold tabular-nums mt-1.5">
+              <p className="font-display text-2xl font-extrabold text-[#0B1F3A] dark:text-white tabular-nums mt-1.5">
                 {snapshot.stats.countriesCovered}
               </p>
-              <p className="text-[11px] text-rose-100/90 mt-0.5">
-                Global trade hubs
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                Cross-border trade hubs
               </p>
             </div>
           </div>
@@ -2732,72 +2748,54 @@ export default function MarketplaceClient({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
-                {filteredVendors.map((vendor) => (
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2.5">
+                {paginatedVendors.map((vendor) => (
                   <div
                     key={vendor.id}
-                    className="rounded-xl border border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-3.5 sm:p-4 flex flex-col justify-between gap-2.5 shadow-2xs hover:-translate-y-0.5 hover:border-[#0057FF]/45 hover:shadow-md transition-all"
+                    className="rounded-xl border border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-3 flex flex-col justify-between gap-2.5 shadow-2xs hover:-translate-y-0.5 hover:border-[#0057FF]/45 hover:shadow-md transition-all"
                   >
-                    <div className="space-y-2">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <span className="inline-block rounded-full bg-blue-50 dark:bg-blue-950/60 border border-blue-200/70 dark:border-blue-800/70 px-2 py-0.5 text-[10px] font-bold text-[#0057FF] dark:text-sky-400">
-                            {getProviderTypeLabel(vendor.providerType)}
-                          </span>
-                          <h3 className="text-sm sm:text-base font-bold text-[#0B1F3A] dark:text-white mt-1.5 truncate">
-                            {vendor.companyName}
-                          </h3>
-                          <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium text-[#475569] dark:text-slate-400 mt-0.5">
-                            <span className="inline-flex items-center gap-1 truncate">
-                              <MapPin className="w-3 h-3 text-[#0057FF] dark:text-sky-400 shrink-0" />
-                              {vendor.city}, {vendor.country}
-                            </span>
-                            <span className="inline-flex items-center gap-0.5 font-bold text-[#0B1F3A] dark:text-white">
-                              <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
-                              {vendor.rating.toFixed(1)}
-                            </span>
-                            <span className="tabular-nums">
-                              · {vendor.completedShipments.toLocaleString()} jobs
-                            </span>
-                          </div>
-                        </div>
-
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className="inline-block rounded-full bg-blue-50 dark:bg-blue-950/60 border border-blue-200/70 dark:border-blue-800/70 px-2 py-0.5 text-[10px] font-bold text-[#0057FF] dark:text-sky-400 truncate">
+                          {getProviderTypeLabel(vendor.providerType)}
+                        </span>
                         {vendor.verified && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/70 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 shrink-0">
-                            <ShieldCheck className="w-3 h-3" />
+                          <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/70 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 shrink-0">
+                            <ShieldCheck className="w-2.5 h-2.5" />
                             Verified
                           </span>
                         )}
                       </div>
 
-                      <p className="text-xs text-[#475569] dark:text-slate-300 leading-relaxed line-clamp-2">
-                        {vendor.description}
-                      </p>
+                      <h3 className="text-sm font-bold text-[#0B1F3A] dark:text-white truncate">
+                        {vendor.companyName}
+                      </h3>
 
-                      <div className="flex flex-wrap gap-1">
-                        {vendor.serviceModes.slice(0, 3).map((mode) => (
-                          <span
-                            key={mode}
-                            className="rounded-md bg-[#F5F9FF] dark:bg-zinc-950 border border-blue-100 dark:border-zinc-800 px-1.5 py-0.5 text-[10px] font-semibold text-[#0B1F3A] dark:text-slate-200"
-                          >
-                            {getServiceModeLabel(mode)}
-                          </span>
-                        ))}
-                        {vendor.serviceModes.length > 3 && (
-                          <span className="rounded-md bg-slate-100 dark:bg-zinc-800 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:text-slate-300">
-                            +{vendor.serviceModes.length - 3}
-                          </span>
-                        )}
+                      <div className="flex items-center justify-between gap-1.5 text-[11px] font-medium text-[#475569] dark:text-slate-400">
+                        <span className="inline-flex items-center gap-1 truncate">
+                          <MapPin className="w-3 h-3 text-[#0057FF] dark:text-sky-400 shrink-0" />
+                          <span className="truncate">{vendor.city}, {vendor.country}</span>
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-2 text-[11px] text-[#475569] dark:text-slate-400">
+                        <span className="inline-flex items-center gap-0.5 font-bold text-[#0B1F3A] dark:text-white">
+                          <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                          {vendor.rating.toFixed(1)}
+                        </span>
+                        <span className="tabular-nums">
+                          · {vendor.completedShipments.toLocaleString()} jobs
+                        </span>
                       </div>
                     </div>
 
-                    <div className="pt-2.5 border-t border-blue-100 dark:border-zinc-800 flex items-center justify-between gap-1.5">
+                    <div className="pt-2 border-t border-blue-100 dark:border-zinc-800 flex items-center gap-1.5">
                       <Button
                         type="button"
                         variant="outline"
                         size="sm"
                         onClick={() => setSelectedVendorProfile(vendor)}
-                        className="h-7 px-2.5 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-[11px] font-semibold text-[#0B1F3A] dark:text-slate-200 hover:border-[#0057FF] cursor-pointer flex-1"
+                        className="h-7 px-2 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-[11px] font-semibold text-[#0B1F3A] dark:text-slate-200 hover:border-[#0057FF] cursor-pointer flex-1"
                       >
                         <Eye className="w-3 h-3 mr-1 text-[#0057FF] dark:text-sky-400" />
                         View Profile
@@ -2806,7 +2804,7 @@ export default function MarketplaceClient({
                         type="button"
                         size="sm"
                         onClick={() => openDirectMessage(vendor)}
-                        className="h-7 px-2.5 rounded-lg bg-[#0057FF] hover:bg-[#0046D5] text-[11px] font-semibold text-white cursor-pointer flex-1"
+                        className="h-7 px-2 rounded-lg bg-[#0057FF] hover:bg-[#0046D5] text-[11px] font-semibold text-white cursor-pointer flex-1"
                       >
                         <MessageSquare className="w-3 h-3 mr-1" />
                         Direct Msg
@@ -2814,6 +2812,97 @@ export default function MarketplaceClient({
                     </div>
                   </div>
                 ))}
+              </div>
+
+              {/* Provider Directory Pagination Bar */}
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2 text-xs text-slate-600 dark:text-slate-400">
+                <div>
+                  Showing{" "}
+                  <span className="font-semibold text-[#0B1F3A] dark:text-white tabular-nums">
+                    {filteredVendors.length === 0 ? 0 : (safeVendorPage - 1) * vendorPageSize + 1}
+                  </span>{" "}
+                  to{" "}
+                  <span className="font-semibold text-[#0B1F3A] dark:text-white tabular-nums">
+                    {Math.min(safeVendorPage * vendorPageSize, filteredVendors.length)}
+                  </span>{" "}
+                  of{" "}
+                  <span className="font-semibold text-[#0B1F3A] dark:text-white tabular-nums">
+                    {filteredVendors.length}
+                  </span>{" "}
+                  providers
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3">
+                  <div className="flex items-center gap-2">
+                    <span>Rows per page</span>
+                    <Select
+                      value={String(vendorPageSize)}
+                      onValueChange={(val) => setVendorPageSize(Number(val))}
+                    >
+                      <SelectTrigger className="h-8 w-[70px] rounded-lg border-blue-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-xs font-medium">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent className="bg-white dark:bg-zinc-900 border-blue-200 dark:border-zinc-700">
+                        {[10, 20, 50, 100].map((size) => (
+                          <SelectItem key={size} value={String(size)}>
+                            {size}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <span className="tabular-nums font-medium text-[#0B1F3A] dark:text-slate-200">
+                    Page {safeVendorPage} of {vendorTotalPages}
+                  </span>
+
+                  <div className="flex items-center gap-1">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      onClick={() => setVendorPage(1)}
+                      disabled={safeVendorPage <= 1}
+                      aria-label="First page"
+                      className="h-8 w-8 rounded-lg border-blue-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 cursor-pointer"
+                    >
+                      <ChevronsLeft className="w-3.5 h-3.5" />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      onClick={() => setVendorPage((p) => Math.max(1, p - 1))}
+                      disabled={safeVendorPage <= 1}
+                      aria-label="Previous page"
+                      className="h-8 w-8 rounded-lg border-blue-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 cursor-pointer"
+                    >
+                      <ChevronLeft className="w-3.5 h-3.5" />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      onClick={() => setVendorPage((p) => Math.min(vendorTotalPages, p + 1))}
+                      disabled={safeVendorPage >= vendorTotalPages}
+                      aria-label="Next page"
+                      className="h-8 w-8 rounded-lg border-blue-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 cursor-pointer"
+                    >
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      onClick={() => setVendorPage(vendorTotalPages)}
+                      disabled={safeVendorPage >= vendorTotalPages}
+                      aria-label="Last page"
+                      className="h-8 w-8 rounded-lg border-blue-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 cursor-pointer"
+                    >
+                      <ChevronsRight className="w-3.5 h-3.5" />
+                    </Button>
+                  </div>
+                </div>
               </div>
             </div>
           )}
