@@ -7,7 +7,6 @@ import {
   Anchor,
   ArrowRight,
   Award,
-  Building2,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -26,7 +25,6 @@ import {
   Pencil,
   Phone,
   Plane,
-  PlusCircle,
   RotateCcw,
   Search,
   Send,
@@ -979,70 +977,20 @@ export default function MarketplaceClient({
       {/* ————————————————──────────────── HERO──────────────── COMMAND──────────────── HEADER ————————————————— */}
       <section className="bg-gradient-to-br from-[#FFFFFF] via-[#F0F6FF] to-[#DFECFF] dark:from-zinc-950 dark:via-zinc-900 dark:to-slate-900/90 border-b border-blue-200/70 dark:border-zinc-800 pt-6 pb-7 sm:pt-7 sm:pb-8 transition-colors">
         <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12 space-y-5">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-            <div className="space-y-3 max-w-3xl">
-              <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 dark:border-sky-800/70 bg-white/95 dark:bg-zinc-900/90 px-3.5 py-1.5 text-xs font-bold uppercase tracking-[0.12em] text-[#0057FF] dark:text-sky-400 shadow-xs">
-                <Globe2 className="w-3.5 h-3.5" />
-                <span>Global B2B &amp; B2C Freight Quotation Marketplace</span>
-              </div>
-              <h1 className="font-display font-extrabold text-[#0B1F3A] dark:text-white text-[clamp(2rem,4.2vw,3.5rem)] leading-[1.03] tracking-[-0.03em]">
-                Compare global courier, cargo &amp;{" "}
-                <span className="text-[#0057FF] dark:text-sky-400">freight quotes</span> in one place.
-              </h1>
-              <p className="text-sm sm:text-base text-[#475569] dark:text-slate-300 leading-[1.6] max-w-[62ch]">
-                Submit international courier, air, sea FCL/LCL, road, or rail freight
-                inquiries and receive competitive bids directly from registered
-                couriers, freight forwarders, cargo agents, and shipping lines worldwide.
-              </p>
+          <div className="space-y-3 max-w-4xl">
+            <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 dark:border-sky-800/70 bg-white/95 dark:bg-zinc-900/90 px-3.5 py-1.5 text-xs font-bold uppercase tracking-[0.12em] text-[#0057FF] dark:text-sky-400 shadow-xs">
+              <Globe2 className="w-3.5 h-3.5" />
+              <span>Global B2B &amp; B2C Freight Quotation Marketplace</span>
             </div>
-
-            <div className="flex flex-wrap items-center gap-3 shrink-0">
-              <Button
-                type="button"
-                onClick={() => togglePostForm()}
-                aria-expanded={postDialogOpen}
-                className={`h-11 rounded-full px-5 text-sm font-semibold shadow-md cursor-pointer transition-all ${
-                  postDialogOpen
-                    ? "bg-[#0057FF] hover:bg-[#0046D5] text-white shadow-[#0057FF]/25"
-                    : "bg-[#0057FF] hover:bg-[#0046D5] text-white shadow-[#0057FF]/20"
-                }`}
-              >
-                {postDialogOpen ? (
-                  <>
-                    <X className="w-4 h-4 mr-2" />
-                    Close form
-                  </>
-                ) : (
-                  <>
-                    <PlusCircle className="w-4 h-4 mr-2" />
-                    Post Shipping Inquiry
-                  </>
-                )}
-              </Button>
-              <Button
-                type="button"
-                variant={vendorFormOpen ? "default" : "outline"}
-                onClick={() => toggleVendorForm()}
-                aria-expanded={vendorFormOpen}
-                className={`h-11 rounded-full px-5 text-sm font-semibold cursor-pointer transition-all ${
-                  vendorFormOpen
-                    ? "bg-[#0057FF] hover:bg-[#0046D5] text-white shadow-md shadow-[#0057FF]/25"
-                    : "border-blue-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:bg-blue-50 dark:hover:bg-zinc-800 text-[#0B1F3A] dark:text-slate-100"
-                }`}
-              >
-                {vendorFormOpen ? (
-                  <>
-                    <X className="w-4 h-4 mr-2" />
-                    Close form
-                  </>
-                ) : (
-                  <>
-                    <Building2 className="w-4 h-4 mr-2 text-[#0057FF] dark:text-sky-400" />
-                    {snapshot.currentVendor ? "Update Provider Profile" : "Join as Logistics Vendor"}
-                  </>
-                )}
-              </Button>
-            </div>
+            <h1 className="font-display font-extrabold text-[#0B1F3A] dark:text-white text-[clamp(2rem,4.2vw,3.5rem)] leading-[1.03] tracking-[-0.03em]">
+              Compare global courier, cargo &amp;{" "}
+              <span className="text-[#0057FF] dark:text-sky-400">freight quotes</span> in one place.
+            </h1>
+            <p className="text-sm sm:text-base text-[#475569] dark:text-slate-300 leading-[1.6] max-w-[66ch]">
+              Submit international courier, air, sea FCL/LCL, road, or rail freight
+              inquiries and receive competitive bids directly from registered
+              couriers, freight forwarders, cargo agents, and shipping lines worldwide.
+            </p>
           </div>
 
           {/* Live Marketplace Soft-Gradient Analytics Strip (Top Header Integration) */}
@@ -1158,13 +1106,14 @@ export default function MarketplaceClient({
           >
             {[
               { id: "board" as const, label: "Live RFQ Board & Quotes", count: snapshot.inquiries.length },
-              { id: "post" as const, label: "Post Shipping Inquiry (B2B/B2C)" },
               { id: "vendors" as const, label: "Global Provider Directory", count: snapshot.vendors.length },
               {
+                id: "post" as const,
+                label: postDialogOpen ? "× Close form" : "+ Shipping Inquiry",
+              },
+              {
                 id: "register" as const,
-                label: snapshot.currentVendor
-                  ? `Provider: ${snapshot.currentVendor.companyName}`
-                  : "Register as Provider",
+                label: vendorFormOpen ? "× Close form" : "+ Provider Profile",
               },
               ...(isSuperAdmin
                 ? [{ id: "admin" as const, label: "Admin Dashboard" }]
