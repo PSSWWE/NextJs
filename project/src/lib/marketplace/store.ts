@@ -660,6 +660,19 @@ export async function ensureMarketplaceReady(): Promise<void> {
     `);
 
     await seedMarketplaceIfEmpty();
+    await prisma.marketplaceVendor.updateMany({
+      where: {
+        companyName: {
+          in: [
+            "PSS World wide Express",
+            "PSS Worldwide Express",
+            "PSS World Wide Express",
+          ],
+        },
+        completedShipments: 0,
+      },
+      data: { completedShipments: 3833 },
+    });
     tablesBootstrapped = true;
   })()
     .catch((err) => {

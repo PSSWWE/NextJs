@@ -12,6 +12,7 @@ const adminUpdateVendorSchema = z.object({
   contactEmail: z.string().trim().email().max(120).optional(),
   contactPhone: z.string().trim().max(40).nullable().optional(),
   description: z.string().trim().min(10).max(800).optional(),
+  completedShipments: z.coerce.number().int().min(0).max(10000000).optional(),
 });
 
 export async function PATCH(
@@ -48,6 +49,9 @@ export async function PATCH(
         ...(input.contactEmail !== undefined && { contactEmail: input.contactEmail }),
         ...(input.contactPhone !== undefined && { contactPhone: input.contactPhone || null }),
         ...(input.description !== undefined && { description: input.description }),
+        ...(input.completedShipments !== undefined && {
+          completedShipments: input.completedShipments,
+        }),
         ...(input.emailVerified !== undefined && {
           emailVerified: input.emailVerified,
           ...(input.emailVerified
