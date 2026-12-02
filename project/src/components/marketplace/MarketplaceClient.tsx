@@ -74,6 +74,7 @@ import {
 } from "@/lib/marketplace/types";
 import MarketplaceAdminPanel from "@/components/marketplace/MarketplaceAdminPanel";
 import {
+  CitySelect,
   CountryFlagSelect,
   findCountryByName,
 } from "@/components/marketplace/CountryFlagSelect";
@@ -1270,36 +1271,46 @@ export default function MarketplaceClient({
                         <Label className="text-[11px] font-semibold text-[#0B1F3A] dark:text-slate-200">Origin Country *</Label>
                         <CountryFlagSelect
                           value={rfqOriginCountry}
-                          onValueChange={setRfqOriginCountry}
+                          onValueChange={(val) => {
+                            setRfqOriginCountry(val);
+                            setRfqOriginCity("");
+                          }}
                           placeholder="Select origin country"
+                          triggerClassName="rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs sm:text-sm"
                         />
                       </div>
                       <div className="min-w-0 space-y-1">
                         <Label className="text-[11px] font-semibold text-[#0B1F3A] dark:text-slate-200">Origin City *</Label>
-                        <Input
-                          required
+                        <CitySelect
+                          countryCode={rfqOriginCountry}
                           value={rfqOriginCity}
-                          onChange={(e) => setRfqOriginCity(e.target.value)}
-                          placeholder="Lahore"
-                          className="w-full h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs sm:text-sm"
+                          onValueChange={setRfqOriginCity}
+                          allowCustom
+                          placeholder="Select origin city"
+                          triggerClassName="rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs sm:text-sm"
                         />
                       </div>
                       <div className="min-w-0 space-y-1">
                         <Label className="text-[11px] font-semibold text-[#0B1F3A] dark:text-slate-200">Dest. Country *</Label>
                         <CountryFlagSelect
                           value={rfqDestCountry}
-                          onValueChange={setRfqDestCountry}
+                          onValueChange={(val) => {
+                            setRfqDestCountry(val);
+                            setRfqDestCity("");
+                          }}
                           placeholder="Select destination country"
+                          triggerClassName="rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs sm:text-sm"
                         />
                       </div>
                       <div className="min-w-0 space-y-1">
                         <Label className="text-[11px] font-semibold text-[#0B1F3A] dark:text-slate-200">Dest. City *</Label>
-                        <Input
-                          required
+                        <CitySelect
+                          countryCode={rfqDestCountry}
                           value={rfqDestCity}
-                          onChange={(e) => setRfqDestCity(e.target.value)}
-                          placeholder="London"
-                          className="w-full h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs sm:text-sm"
+                          onValueChange={setRfqDestCity}
+                          allowCustom
+                          placeholder="Select destination city"
+                          triggerClassName="rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs sm:text-sm"
                         />
                       </div>
                     </div>
@@ -1581,18 +1592,23 @@ export default function MarketplaceClient({
                         <Label className="text-[11px] font-semibold text-[#0B1F3A] dark:text-slate-200">Country *</Label>
                         <CountryFlagSelect
                           value={vCountry}
-                          onValueChange={setVCountry}
+                          onValueChange={(val) => {
+                            setVCountry(val);
+                            setVCity("");
+                          }}
                           placeholder="Select country"
+                          triggerClassName="rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs sm:text-sm"
                         />
                       </div>
                       <div className="min-w-0 space-y-1">
                         <Label className="text-[11px] font-semibold text-[#0B1F3A] dark:text-slate-200">City / Hub *</Label>
-                        <Input
-                          required
+                        <CitySelect
+                          countryCode={vCountry}
                           value={vCity}
-                          onChange={(e) => setVCity(e.target.value)}
-                          placeholder="e.g., Dubai"
-                          className="w-full h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs sm:text-sm"
+                          onValueChange={setVCity}
+                          allowCustom
+                          placeholder="Select city"
+                          triggerClassName="rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs sm:text-sm"
                         />
                       </div>
                     </div>

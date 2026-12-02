@@ -15,7 +15,7 @@ import {
   SelectContent,
   SelectItem,
 } from "@/components/ui/select";
-import { Country, State, City } from "country-state-city";
+import { CountryFlagSelect, StateSelect, CitySelect } from "@/components/ui/location-pickers";
 import { Paperclip } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 
@@ -81,7 +81,6 @@ const CustomersPage = () => {
             // Set the selected values for dropdowns
             setSelectedCountry(customer.Country || "");
             setSelectedState(customer.State || "");
-            setSelectedCity(customer.City || "");
           }
         } catch (error) {
           console.error("Error fetching customer:", error);
@@ -194,31 +193,9 @@ const CustomersPage = () => {
     }
   };
 
-  const [selectedCountry, setSelectedCountry] = useState<string>("");
-  const [selectedState, setSelectedState] = useState<string>("");
-  const [selectedCity, setSelectedCity] = useState<string>("");
+  const [, setSelectedCountry] = useState<string>("");
+  const [, setSelectedState] = useState<string>("");
   const [file, setFile] = useState<File | null>(null);
-
-  const [states, setStates] = useState<any[]>([]);
-  const [cities, setCities] = useState<any[]>([]);
-
-  const countries = Country.getAllCountries();
-
-  // Load states when country is selected (including from edit mode)
-  useEffect(() => {
-    if (selectedCountry) {
-      const fetchedStates = State.getStatesOfCountry(selectedCountry);
-      setStates(fetchedStates);
-    }
-  }, [selectedCountry]);
-
-  // Load cities when state is selected (including from edit mode)
-  useEffect(() => {
-    if (selectedCountry && selectedState) {
-      const fetchedCities = City.getCitiesOfState(selectedCountry, selectedState);
-      setCities(fetchedCities);
-    }
-  }, [selectedState, selectedCountry]);
 
   return (
     <motion.div
@@ -385,69 +362,45 @@ const CustomersPage = () => {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div className="space-y-1.5">
                 <Label htmlFor="country">Country</Label>
-                <Select
+                <CountryFlagSelect
+                  valueType="isoCode"
+                  value={form.country}
                   onValueChange={(value) => {
                     setForm({ ...form, country: value, state: "", city: "" });
                     setSelectedCountry(value);
+                    setSelectedState("");
                   }}
-                  value={form.country}
-                >
-                  <SelectTrigger id="country" className="w-full">
-                    <SelectValue placeholder="Select a country" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {countries.map((country) => (
-                      <SelectItem key={country.isoCode} value={country.isoCode}>
-                        {country.name} ({country.isoCode})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  placeholder="Select a country"
+                />
               </div>
 
               <div className="space-y-1.5">
                 <Label htmlFor="state">State/Province</Label>
-                <Select
+                <StateSelect
+                  countryCode={form.country}
+                  value={form.state}
                   onValueChange={(value) => {
                     setForm({ ...form, state: value, city: "" });
                     setSelectedState(value);
                   }}
-                  value={form.state}
                   disabled={!form.country}
-                >
-                  <SelectTrigger id="state" className="w-full">
-                    <SelectValue placeholder="Select a state/Provinces" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {states.map((state) => (
-                      <SelectItem key={state.isoCode} value={state.isoCode}>
-                        {state.name} ({state.isoCode})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  placeholder="Select a state/Province"
+                />
               </div>
 
               <div className="space-y-1.5">
                 <Label htmlFor="city">City</Label>
-                <Select
+                <CitySelect
+                  countryCode={form.country}
+                  stateCode={form.state}
+                  value={form.city}
                   onValueChange={(value) =>
                     setForm((prev) => ({ ...prev, city: value }))
                   }
-                  value={form.city}
                   disabled={!form.state}
-                >
-                  <SelectTrigger id="city" className="w-full">
-                    <SelectValue placeholder="Select a city" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {cities.map((city) => (
-                      <SelectItem key={city.name} value={city.name}>
-                        {city.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  allowCustom
+                  placeholder="Select a city"
+                />
               </div>
             </div>
 

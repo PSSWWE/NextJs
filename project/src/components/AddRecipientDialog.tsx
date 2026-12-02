@@ -2,7 +2,7 @@
 
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -15,14 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
-import {
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectItem,
-} from "@/components/ui/select";
-import { Country, State, City } from "country-state-city";
+import { CountryFlagSelect, StateSelect, CitySelect } from "@/components/ui/location-pickers";
 
 const AddRecipientDialog = ({ triggerLabel = "Add Recipient", onSuccess }: { triggerLabel?: string, onSuccess?: () => void }) => {
   const [open, setOpen] = useState(false);
@@ -38,31 +31,8 @@ const AddRecipientDialog = ({ triggerLabel = "Add Recipient", onSuccess }: { tri
     address: "",
   });
 
-  const [selectedCountry, setSelectedCountry] = useState<string>("");
-  const [selectedState, setSelectedState] = useState<string>("");
-  const [states, setStates] = useState<any[]>([]);
-  const [cities, setCities] = useState<any[]>([]);
-
-  const countries = Country.getAllCountries();
-
-  useEffect(() => {
-    if (selectedCountry) {
-      const fetchedStates = State.getStatesOfCountry(selectedCountry);
-      setStates(fetchedStates);
-      setSelectedState("");
-      setCities([]);
-    }
-  }, [selectedCountry]);
-
-  useEffect(() => {
-    if (selectedCountry && selectedState) {
-      const fetchedCities = City.getCitiesOfState(
-        selectedCountry,
-        selectedState
-      );
-      setCities(fetchedCities);
-    }
-  }, [selectedState, selectedCountry]);
+  const [, setSelectedCountry] = useState<string>("");
+  const [, setSelectedState] = useState<string>("");
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
@@ -99,8 +69,6 @@ const AddRecipientDialog = ({ triggerLabel = "Add Recipient", onSuccess }: { tri
       });
       setSelectedCountry("");
       setSelectedState("");
-      setStates([]);
-      setCities([]);
       setOpen(false); // Close dialog after successful submission
       if (onSuccess) {
         onSuccess(); // Call the callback to refresh the list
@@ -175,69 +143,45 @@ const AddRecipientDialog = ({ triggerLabel = "Add Recipient", onSuccess }: { tri
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="space-y-1.5">
                 <Label htmlFor="country">Country</Label>
-                <Select
+                <CountryFlagSelect
+                  valueType="isoCode"
+                  value={form.country}
                   onValueChange={(value) => {
                     setForm({ ...form, country: value, state: "", city: "" });
                     setSelectedCountry(value);
+                    setSelectedState("");
                   }}
-                  value={form.country || undefined}
-                >
-                  <SelectTrigger id="country" className="w-full">
-                    <SelectValue placeholder="Select a country" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {countries.map((country) => (
-                      <SelectItem key={country.isoCode} value={country.isoCode}>
-                        {country.name} ({country.isoCode})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  placeholder="Select a country"
+                />
               </div>
 
               <div className="space-y-1.5">
                 <Label htmlFor="state">State/Province</Label>
-                <Select
+                <StateSelect
+                  countryCode={form.country}
+                  value={form.state}
                   onValueChange={(value) => {
                     setForm({ ...form, state: value, city: "" });
                     setSelectedState(value);
                   }}
-                  value={form.state || undefined}
                   disabled={!form.country}
-                >
-                  <SelectTrigger id="state" className="w-full">
-                    <SelectValue placeholder="Select a state/Provinces" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {states.map((state) => (
-                      <SelectItem key={state.isoCode} value={state.isoCode}>
-                        {state.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  placeholder="Select a state/Province"
+                />
               </div>
 
               <div className="space-y-1.5">
                 <Label htmlFor="city">City</Label>
-                <Select
+                <CitySelect
+                  countryCode={form.country}
+                  stateCode={form.state}
+                  value={form.city}
                   onValueChange={(value) =>
                     setForm((prev) => ({ ...prev, city: value }))
                   }
-                  value={form.city || undefined}
                   disabled={!form.state}
-                >
-                  <SelectTrigger id="city" className="w-full">
-                    <SelectValue placeholder="Select a city" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {cities.map((city) => (
-                      <SelectItem key={city.name} value={city.name}>
-                        {city.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  allowCustom
+                  placeholder="Select a city"
+                />
               </div>
             </div>
 

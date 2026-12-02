@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useLayoutEffect } from "react";
+import { useEffect, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
@@ -8,14 +8,8 @@ import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
 import { useRouter, useSearchParams } from "next/navigation";
-import {
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectItem,
-} from "@/components/ui/select";
-import { Country, State, City } from "country-state-city";
+import { State, City } from "country-state-city";
+import { CountryFlagSelect, StateSelect, CitySelect } from "@/components/ui/location-pickers";
 
 const RecipientsPage = () => {
   const router = useRouter();
@@ -49,9 +43,7 @@ const RecipientsPage = () => {
   const [states, setStates] = useState<any[]>([]);
   const [cities, setCities] = useState<any[]>([]);
   const [isLoadingRecipient, setIsLoadingRecipient] = useState(false);
-  const [recipientDataLoaded, setRecipientDataLoaded] = useState(false);
-
-  const countries = Country.getAllCountries();
+  const [, setRecipientDataLoaded] = useState(false);
 
   // Load states when country is selected
   useEffect(() => {
@@ -315,72 +307,50 @@ const RecipientsPage = () => {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div className="space-y-1.5">
                 <Label htmlFor="country">Country</Label>
-                <Select
+                <CountryFlagSelect
+                  valueType="isoCode"
+                  value={form.country}
                   onValueChange={(value) => {
                     setForm({ ...form, country: value, state: "", city: "" });
                     setSelectedCountry(value);
+                    setSelectedState("");
+                    setSelectedCity("");
                   }}
-                  value={form.country}
-                >
-                  <SelectTrigger id="country" className="w-full">
-                    <SelectValue placeholder="Select a country" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {countries.map((country) => (
-                      <SelectItem key={country.isoCode} value={country.isoCode}>
-                        {country.name} ({country.isoCode})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  disabled={isLoadingRecipient}
+                  placeholder="Select a country"
+                />
               </div>
 
               <div className="space-y-1.5">
                 <Label htmlFor="state">State/Province</Label>
-                <Select
+                <StateSelect
+                  countryCode={form.country}
+                  value={states.length > 0 && selectedState ? selectedState : form.state}
                   onValueChange={(value) => {
                     setForm({ ...form, state: value, city: "" });
                     setSelectedState(value);
-                    setSelectedCity(""); // Clear city when state changes
-                    setCities([]); // Clear cities when state changes
+                    setSelectedCity("");
+                    setCities([]);
                   }}
-                  value={states.length > 0 && selectedState ? selectedState : form.state}
                   disabled={!form.country || isLoadingRecipient}
-                >
-                  <SelectTrigger id="state" className="w-full">
-                    <SelectValue placeholder={isLoadingRecipient ? "Loading..." : "Select a state/Provinces"} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {states.map((state) => (
-                      <SelectItem key={state.isoCode} value={state.isoCode}>
-                        {state.name} ({state.isoCode})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  placeholder={isLoadingRecipient ? "Loading..." : "Select a state/Province"}
+                />
               </div>
 
               <div className="space-y-1.5">
                 <Label htmlFor="city">City</Label>
-                <Select
+                <CitySelect
+                  countryCode={form.country}
+                  stateCode={selectedState || form.state}
+                  value={cities.length > 0 && selectedCity ? selectedCity : form.city}
                   onValueChange={(value) => {
                     setForm((prev) => ({ ...prev, city: value }));
                     setSelectedCity(value);
                   }}
-                  value={cities.length > 0 && selectedCity ? selectedCity : form.city}
                   disabled={(!selectedState && !form.state) || isLoadingRecipient}
-                >
-                  <SelectTrigger id="city" className="w-full">
-                    <SelectValue placeholder={isLoadingRecipient ? "Loading..." : "Select a city"} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {cities.map((city) => (
-                      <SelectItem key={city.name} value={city.name}>
-                        {city.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  allowCustom
+                  placeholder={isLoadingRecipient ? "Loading..." : "Select a city"}
+                />
               </div>
             </div>
 
