@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcrypt";
+import { Country } from "country-state-city";
 import { prisma } from "@/lib/prisma";
 import { resolveMembership } from "@/lib/auth/membership";
 import { createSession } from "@/lib/auth/session";
@@ -19,15 +20,35 @@ const INVALID_CREDENTIALS = "Invalid email or password.";
  */
 const DUMMY_HASH = "$2a$12$RI8voG1BmFtHGW9VpQTDGOQwLPIyT8Qo0v8Sf9RKWdOnMKWDgbk7O";
 
-function getGeoLocationFromHeaders(req: Request): string | null {
+function getGeoMetadataFromHeaders(req: Request): {
+  location: string | null;
+  countryCode: string | null;
+  countryName: string | null;
+  macAddress: string | null;
+} {
   const city = req.headers.get("x-vercel-ip-city");
   const region = req.headers.get("x-vercel-ip-country-region");
-  const country =
+  const rawCountry =
     req.headers.get("x-vercel-ip-country") || req.headers.get("cf-ipcountry");
-  const parts = [city, region, country]
-    .map((p) => (p ? decodeURIComponent(p).trim() : ""))
-    .filter(Boolean);
-  return parts.length > 0 ? parts.join(", ") : null;
+  const countryCode = rawCountry ? rawCountry.trim().toUpperCase() : null;
+  const countryName = countryCode
+    ? Country.getCountryByCode(countryCode)?.name ?? countryCode
+    : null;
+
+  const parts = [
+    city ? decodeURIComponent(city).trim() : "",
+    region ? decodeURIComponent(region).trim() : "",
+    countryName || "",
+  ].filter(Boolean);
+
+  const rawMac = req.headers.get("x-device-mac")?.trim() || null;
+
+  return {
+    location: parts.length > 0 ? parts.join(", ") : null,
+    countryCode,
+    countryName,
+    macAddress: rawMac,
+  };
 }
 
 export async function POST(req: Request) {
@@ -72,11 +93,17 @@ export async function POST(req: Request) {
       }
     }
 
-    const loginLocation = getGeoLocationFromHeaders(req);
+    const loginGeo = getGeoMetadataFromHeaders(req);
+    const loginMeta = {
+      ...(loginGeo.location ? { location: loginGeo.location } : {}),
+      ...(loginGeo.countryCode ? { countryCode: loginGeo.countryCode } : {}),
+      ...(loginGeo.countryName ? { countryName: loginGeo.countryName } : {}),
+      ...(loginGeo.macAddress ? { macAddress: loginGeo.macAddress } : {}),
+    };
     if (!user || !passwordMatch) {
       await audit(null, req, "login.failure", "User", null, {
         email: normalizedEmail,
-        ...(loginLocation ? { location: loginLocation } : {}),
+        ...loginMeta,
       });
       return NextResponse.json(
         { success: false, message: INVALID_CREDENTIALS },
@@ -194,7 +221,7 @@ export async function POST(req: Request) {
       "login.success",
       "User",
       user.id,
-      loginLocation ? { location: loginLocation } : undefined
+      Object.keys(loginMeta).length > 0 ? loginMeta : undefined
     );
     return attachSessionCookie(res, token);
   } catch (error) {

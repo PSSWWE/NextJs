@@ -1,27 +1,53 @@
 import { NextRequest, NextResponse } from "next/server";
+import { Country } from "country-state-city";
 import { prisma } from "@/lib/prisma";
 import { requireApiSession } from "@/lib/auth/requireApiSession";
 
 const LOGIN_ACTIONS = ["login.success", "login.failure"];
 
-function resolveLocationLabel(
+function resolveGeoDetails(
   metadata: unknown,
   ipAddress: string | null
-): string {
-  if (metadata && typeof metadata === "object" && !Array.isArray(metadata)) {
-    const loc = (metadata as Record<string, unknown>).location;
-    if (typeof loc === "string" && loc.trim()) return loc.trim();
+): {
+  location: string;
+  countryCode: string | null;
+  countryName: string | null;
+  macAddress: string | null;
+} {
+  const meta =
+    metadata && typeof metadata === "object" && !Array.isArray(metadata)
+      ? (metadata as Record<string, unknown>)
+      : null;
+
+  const rawCode = typeof meta?.countryCode === "string" ? meta.countryCode.trim().toUpperCase() : "";
+  const countryCode = rawCode || null;
+  const rawCountryName = typeof meta?.countryName === "string" ? meta.countryName.trim() : "";
+  const countryName =
+    rawCountryName ||
+    (countryCode ? Country.getCountryByCode(countryCode)?.name || countryCode : null);
+
+  const rawMac = typeof meta?.macAddress === "string" ? meta.macAddress.trim() : "";
+  const macAddress = rawMac || null;
+
+  const rawLoc = typeof meta?.location === "string" ? meta.location.trim() : "";
+  let location = rawLoc;
+  if (!location) {
+    if (countryName) {
+      location = countryName;
+    } else if (
+      ipAddress &&
+      (ipAddress === "127.0.0.1" ||
+        ipAddress === "::1" ||
+        ipAddress.startsWith("192.168.") ||
+        ipAddress.startsWith("10."))
+    ) {
+      location = "Local / Private Network";
+    } else {
+      location = ipAddress ? "Detected via IP" : "Unknown Location";
+    }
   }
-  if (
-    ipAddress &&
-    (ipAddress === "127.0.0.1" ||
-      ipAddress === "::1" ||
-      ipAddress.startsWith("192.168.") ||
-      ipAddress.startsWith("10."))
-  ) {
-    return "Local / Private Network";
-  }
-  return ipAddress ? "Detected via IP" : "Unknown Location";
+
+  return { location, countryCode, countryName, macAddress };
 }
 
 /**
@@ -79,20 +105,7 @@ export async function GET(req: NextRequest) {
       AND: [{ action: actionFilter }, scopeWhere, searchWhere],
     };
 
-    const [total, lastLoginRow] = await Promise.all([
-      prisma.auditLog.count({ where }),
-      prisma.auditLog.findFirst({
-        where: { AND: [{ action: "login.success" }, scopeWhere] },
-        orderBy: { createdAt: "desc" },
-        select: {
-          createdAt: true,
-          ipAddress: true,
-          userAgent: true,
-          actorEmail: true,
-          metadata: true,
-        },
-      }),
-    ]);
+    const total = await prisma.auditLog.count({ where });
 
     const totalPages = Math.max(1, Math.ceil(total / pageSize));
     const page = Math.min(requestedPage, totalPages);
@@ -111,27 +124,21 @@ export async function GET(req: NextRequest) {
       page,
       pageSize,
       totalPages,
-      lastLogin: lastLoginRow
-        ? {
-            createdAt: lastLoginRow.createdAt.toISOString(),
-            ipAddress: lastLoginRow.ipAddress,
-            userAgent: lastLoginRow.userAgent,
-            actorEmail: lastLoginRow.actorEmail,
-            location: resolveLocationLabel(
-              lastLoginRow.metadata,
-              lastLoginRow.ipAddress
-            ),
-          }
-        : null,
-      logs: logs.map((row) => ({
-        id: String(row.id),
-        action: row.action,
-        actorEmail: row.actorEmail,
-        ipAddress: row.ipAddress,
-        userAgent: row.userAgent,
-        location: resolveLocationLabel(row.metadata, row.ipAddress),
-        createdAt: row.createdAt.toISOString(),
-      })),
+      logs: logs.map((row) => {
+        const geo = resolveGeoDetails(row.metadata, row.ipAddress);
+        return {
+          id: String(row.id),
+          action: row.action,
+          actorEmail: row.actorEmail,
+          ipAddress: row.ipAddress,
+          userAgent: row.userAgent,
+          location: geo.location,
+          countryCode: geo.countryCode,
+          countryName: geo.countryName,
+          macAddress: geo.macAddress,
+          createdAt: row.createdAt.toISOString(),
+        };
+      }),
     });
   } catch (error) {
     console.error("GET /api/account/activity error:", error);

@@ -11,8 +11,6 @@ import {
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
-  Clock,
-  Globe,
   Laptop,
   MapPin,
   RefreshCw,
@@ -47,15 +45,10 @@ type LoginActivityItem = {
   ipAddress: string | null;
   userAgent: string | null;
   location: string;
+  countryCode: string | null;
+  countryName: string | null;
+  macAddress: string | null;
   createdAt: string;
-};
-
-type LastLoginSummary = {
-  createdAt: string;
-  ipAddress: string | null;
-  userAgent: string | null;
-  actorEmail: string | null;
-  location: string;
 };
 
 function parseDeviceInfo(ua: string | null): {
@@ -93,7 +86,6 @@ function parseDeviceInfo(ua: string | null): {
 export default function AccountActivityPage() {
   const router = useRouter();
   const [logs, setLogs] = useState<LoginActivityItem[]>([]);
-  const [lastLogin, setLastLogin] = useState<LastLoginSummary | null>(null);
   const [canViewOrg, setCanViewOrg] = useState(false);
   const [scope, setScope] = useState<"me" | "org">("me");
   const [statusFilter, setStatusFilter] = useState<"all" | "success" | "failure">("all");
@@ -133,7 +125,6 @@ export default function AccountActivityPage() {
         return;
       }
       setLogs(data.logs || []);
-      setLastLogin(data.lastLogin || null);
       setCanViewOrg(Boolean(data.canViewOrg));
       setTotal(Number(data.total || 0));
       setTotalPages(Math.max(1, Number(data.totalPages || 1)));
@@ -153,7 +144,6 @@ export default function AccountActivityPage() {
 
   const startItem = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const endItem = Math.min(page * pageSize, total);
-  const lastDevice = lastLogin ? parseDeviceInfo(lastLogin.userAgent) : null;
 
   return (
     <div className="max-w-6xl mx-auto p-6 sm:p-8 space-y-6">
@@ -224,57 +214,6 @@ export default function AccountActivityPage() {
         </div>
       </div>
 
-      {/* Last Login Summary Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <Card className="border-emerald-200/80 dark:border-emerald-900/50 bg-gradient-to-br from-emerald-50/80 via-white to-white dark:from-emerald-950/30 dark:via-zinc-900 dark:to-zinc-900">
-          <CardContent className="p-4 space-y-1">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
-              <Clock className="w-3.5 h-3.5" />
-              Last Login
-            </p>
-            <p className="text-sm font-bold text-slate-900 dark:text-white tabular-nums">
-              {lastLogin ? new Date(lastLogin.createdAt).toLocaleString() : "—"}
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="border-blue-200/80 dark:border-blue-900/50 bg-gradient-to-br from-blue-50/80 via-white to-white dark:from-blue-950/30 dark:via-zinc-900 dark:to-zinc-900">
-          <CardContent className="p-4 space-y-1">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-400 flex items-center gap-1.5">
-              <Laptop className="w-3.5 h-3.5" />
-              Last Device
-            </p>
-            <p className="text-sm font-bold text-slate-900 dark:text-white truncate">
-              {lastDevice ? lastDevice.label : "—"}
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="border-violet-200/80 dark:border-violet-900/50 bg-gradient-to-br from-violet-50/80 via-white to-white dark:from-violet-950/30 dark:via-zinc-900 dark:to-zinc-900">
-          <CardContent className="p-4 space-y-1">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-violet-700 dark:text-violet-400 flex items-center gap-1.5">
-              <MapPin className="w-3.5 h-3.5" />
-              Last Location
-            </p>
-            <p className="text-sm font-bold text-slate-900 dark:text-white truncate">
-              {lastLogin?.location || "—"}
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="border-amber-200/80 dark:border-amber-900/50 bg-gradient-to-br from-amber-50/80 via-white to-white dark:from-amber-950/30 dark:via-zinc-900 dark:to-zinc-900">
-          <CardContent className="p-4 space-y-1">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
-              <Globe className="w-3.5 h-3.5" />
-              Last IP Address
-            </p>
-            <p className="text-sm font-bold text-slate-900 dark:text-white tabular-nums truncate">
-              {lastLogin?.ipAddress || "—"}
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-
       {/* Column-wise Login Table */}
       <Card>
         <CardHeader className="pb-3">
@@ -299,10 +238,10 @@ export default function AccountActivityPage() {
                       setStatusFilter(opt.id);
                       setPage(1);
                     }}
-                    className={`px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer ${
+                    className={`px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer transition-colors ${
                       statusFilter === opt.id
-                        ? "bg-white dark:bg-zinc-800 text-slate-900 dark:text-white shadow-xs"
-                        : "text-slate-600 dark:text-slate-400"
+                        ? "bg-blue-600 text-white shadow-xs"
+                        : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                     }`}
                   >
                     {opt.label}
@@ -370,19 +309,43 @@ export default function AccountActivityPage() {
                           className="text-xs text-slate-600 dark:text-slate-300 whitespace-nowrap"
                           title={item.userAgent || undefined}
                         >
-                          <span className="inline-flex items-center gap-1.5">
-                            {device.kind === "mobile" ? (
-                              <Smartphone className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                            ) : (
-                              <Laptop className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                            )}
-                            {device.label}
-                          </span>
+                          <div className="flex flex-col gap-0.5">
+                            <span className="inline-flex items-center gap-1.5">
+                              {device.kind === "mobile" ? (
+                                <Smartphone className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                              ) : (
+                                <Laptop className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                              )}
+                              {device.label}
+                            </span>
+                            <span className="text-[11px] font-mono text-muted-foreground pl-5">
+                              MAC: {item.macAddress || "Browser Protected"}
+                            </span>
+                          </div>
                         </TableCell>
                         <TableCell className="text-xs text-slate-600 dark:text-slate-300 whitespace-nowrap">
-                          <span className="inline-flex items-center gap-1.5">
-                            <MapPin className="w-3.5 h-3.5 text-violet-600 shrink-0" />
-                            {item.location}
+                          <span className="inline-flex items-center gap-2">
+                            {item.countryCode ? (
+                              <>
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img
+                                  src={`https://flagcdn.com/w40/${item.countryCode.toLowerCase()}.png`}
+                                  alt={item.countryName || item.countryCode}
+                                  className="w-4 h-3 object-cover rounded-[2px] border border-slate-200 dark:border-zinc-700 shrink-0"
+                                />
+                              </>
+                            ) : (
+                              <MapPin className="w-3.5 h-3.5 text-violet-600 shrink-0" />
+                            )}
+                            <span>
+                              {item.location}
+                              {item.countryName &&
+                              !item.location
+                                .toLowerCase()
+                                .includes(item.countryName.toLowerCase())
+                                ? `, ${item.countryName}`
+                                : ""}
+                            </span>
                           </span>
                         </TableCell>
                         <TableCell className="text-xs text-muted-foreground tabular-nums whitespace-nowrap">
