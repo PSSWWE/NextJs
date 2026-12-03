@@ -125,6 +125,9 @@ export default function MarketplaceClient({
   defaultCompanyName = "",
   defaultEmail = "",
   defaultName = "",
+  initialSelectedInquiryId = null,
+  initialRfqToken = null,
+  initialAcceptQuoteId = null,
 }: {
   initialSnapshot: MarketplaceSnapshot;
   isAuthenticated?: boolean;
@@ -132,6 +135,9 @@ export default function MarketplaceClient({
   defaultCompanyName?: string;
   defaultEmail?: string;
   defaultName?: string;
+  initialSelectedInquiryId?: number | null;
+  initialRfqToken?: string | null;
+  initialAcceptQuoteId?: number | null;
 }) {
   const [snapshot, setSnapshot] = useState<MarketplaceSnapshot>(initialSnapshot);
   const [activeTab, setActiveTab] = useState<MarketplaceTab>("board");
@@ -140,7 +146,10 @@ export default function MarketplaceClient({
   const shouldReduceMotion = useReducedMotion();
   const dropdownContainerRef = useRef<HTMLDivElement | null>(null);
   const [selectedInquiryId, setSelectedInquiryId] = useState<number | null>(
-    initialSnapshot.inquiries[0]?.id ?? null
+    initialSelectedInquiryId &&
+      initialSnapshot.inquiries.some((i) => i.id === initialSelectedInquiryId)
+      ? initialSelectedInquiryId
+      : (initialSnapshot.inquiries[0]?.id ?? null)
   );
 
   // Board Filters
@@ -607,7 +616,12 @@ export default function MarketplaceClient({
       const res = await fetch(`/api/marketplace/inquiries/${inquiryId}/award`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ quoteId }),
+        body: JSON.stringify({
+          quoteId,
+          ...(initialRfqToken && initialSelectedInquiryId === inquiryId
+            ? { rfqToken: initialRfqToken }
+            : {}),
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -2226,6 +2240,46 @@ export default function MarketplaceClient({
                           </div>
                         ) : (
                           <div className="space-y-3">
+                            {initialAcceptQuoteId &&
+                              selectedInquiry.canManage &&
+                              selectedInquiry.status !== "AWARDED" &&
+                              (() => {
+                                const targetQuote = sortedQuotes.find(
+                                  (q) => q.id === initialAcceptQuoteId
+                                );
+                                if (!targetQuote) return null;
+                                return (
+                                  <div className="rounded-xl border-2 border-emerald-400 bg-emerald-50/90 dark:bg-emerald-950/30 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                    <div className="text-xs text-emerald-950 dark:text-emerald-100">
+                                      <p className="font-bold text-sm">
+                                        Accept quote from {targetQuote.vendor.companyName}?
+                                      </p>
+                                      <p className="text-emerald-800 dark:text-emerald-300 mt-0.5">
+                                        {targetQuote.currency}{" "}
+                                        {targetQuote.price.toLocaleString()} ·{" "}
+                                        {targetQuote.transitDaysMin}–{targetQuote.transitDaysMax} days
+                                        · {targetQuote.serviceIncluded}
+                                      </p>
+                                    </div>
+                                    <Button
+                                      type="button"
+                                      size="sm"
+                                      disabled={awardingId === targetQuote.id}
+                                      onClick={() =>
+                                        handleAwardQuote(selectedInquiry.id, targetQuote.id)
+                                      }
+                                      className="rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shrink-0 cursor-pointer"
+                                    >
+                                      {awardingId === targetQuote.id ? (
+                                        <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" />
+                                      ) : (
+                                        <CheckCircle2 className="w-3.5 h-3.5 mr-1.5" />
+                                      )}
+                                      Confirm &amp; Accept Quote
+                                    </Button>
+                                  </div>
+                                );
+                              })()}
                             {sortedQuotes.map((quote) => {
                               const isAwarded = quote.status === "ACCEPTED";
                               const isLowest = quote.id === lowestQuoteId;

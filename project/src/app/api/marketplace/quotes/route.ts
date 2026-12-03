@@ -102,7 +102,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    await prisma.$transaction([
+    const [savedQuote] = await prisma.$transaction([
       prisma.marketplaceQuote.upsert({
         where: {
           inquiryId_vendorId: {
@@ -159,7 +159,8 @@ export async function POST(req: NextRequest) {
       vendorCookieId: vendor.id,
     });
 
-    const marketplaceUrl = absoluteUrl("/marketplace");
+    const manageUrl = `${absoluteUrl("/marketplace")}?rfqId=${inquiry.id}&rfqToken=${encodeURIComponent(inquiry.accessToken)}`;
+    const acceptUrl = `${manageUrl}&acceptQuoteId=${savedQuote.id}`;
     await sendMarketplaceNotification({
       to: inquiry.customerEmail,
       subject: `New quote received for ${inquiry.referenceCode} (${vendor.companyName})`,
@@ -173,10 +174,13 @@ export async function POST(req: NextRequest) {
             <p style="margin: 0 0 6px;"><strong>Scope:</strong> ${escapeHtml(input.serviceIncluded)}</p>
             <p style="margin: 0;"><strong>Notes:</strong> ${escapeHtml(input.notes)}</p>
           </div>
-          <p><a href="${marketplaceUrl}" style="display:inline-block;background:#0057FF;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:bold;">Compare &amp; Accept Quote on PSS Marketplace</a></p>
+          <p style="margin: 16px 0;">
+            <a href="${acceptUrl}" style="display:inline-block;background:#059669;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:bold;margin-right:8px;">Accept This Quote</a>
+            <a href="${manageUrl}" style="display:inline-block;background:#0057FF;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:bold;">Compare All Quotes</a>
+          </p>
         </div>
       `,
-      text: `New quote from ${vendor.companyName} for ${inquiry.referenceCode}: ${input.currency} ${input.price} (${input.transitDaysMin}-${input.transitDaysMax} days). Review at ${marketplaceUrl}`,
+      text: `New quote from ${vendor.companyName} for ${inquiry.referenceCode}: ${input.currency} ${input.price} (${input.transitDaysMin}-${input.transitDaysMax} days). Accept this quote: ${acceptUrl} | Compare all quotes: ${manageUrl}`,
     });
 
     return NextResponse.json({ success: true, snapshot });

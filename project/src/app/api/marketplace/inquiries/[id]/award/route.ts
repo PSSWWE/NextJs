@@ -16,6 +16,7 @@ import { absoluteUrl } from "@/lib/seo";
 
 const awardSchema = z.object({
   quoteId: z.coerce.number().int().positive(),
+  rfqToken: z.string().trim().optional(),
 });
 
 export async function POST(
@@ -53,9 +54,14 @@ export async function POST(
     const ownedTokens = parseOwnedRfqCookie(
       cookieStore.get(RFQ_COOKIE_NAME)?.value
     );
+    const hasValidBodyToken =
+      Boolean(parsed.data.rfqToken) && parsed.data.rfqToken === inquiry.accessToken;
     const isOwner =
       (session?.userId && inquiry.customerUserId === session.userId) ||
-      (ownedTokens[inquiry.id] && ownedTokens[inquiry.id] === inquiry.accessToken);
+      (Boolean(session?.email) &&
+        inquiry.customerEmail.toLowerCase() === session!.email.trim().toLowerCase()) ||
+      (Boolean(ownedTokens[inquiry.id]) && ownedTokens[inquiry.id] === inquiry.accessToken) ||
+      hasValidBodyToken;
 
     if (!isOwner) {
       return NextResponse.json(
@@ -98,10 +104,15 @@ export async function POST(
         ? Number(vendorCookieRaw)
         : null;
 
+    const effectiveOwnedTokens = hasValidBodyToken
+      ? { ...ownedTokens, [inquiry.id]: inquiry.accessToken }
+      : ownedTokens;
+
     const snapshot = await getMarketplaceSnapshot({
-      ownedTokens,
+      ownedTokens: effectiveOwnedTokens,
       sessionUserId: session?.userId ?? null,
       sessionOrgId: session?.organizationId ?? null,
+      sessionEmail: session?.email ?? null,
       vendorCookieId,
     });
 
@@ -146,7 +157,16 @@ export async function POST(
       }),
     ]);
 
-    return NextResponse.json({ success: true, snapshot });
+    const res = NextResponse.json({ success: true, snapshot });
+    if (hasValidBodyToken) {
+      res.cookies.set(RFQ_COOKIE_NAME, JSON.stringify(effectiveOwnedTokens), {
+        httpOnly: true,
+        sameSite: "lax",
+        path: "/",
+        maxAge: 60 * 60 * 24 * 30,
+      });
+    }
+    return res;
   } catch (error) {
     console.error("POST /api/marketplace/inquiries/[id]/award error:", error);
     return NextResponse.json(

@@ -890,6 +890,8 @@ export async function getMarketplaceSnapshot(opts?: {
     const inquiries: PublicInquiry[] = rawInquiries.map((inq) => {
       const canManage =
         (sessionUserId !== null && inq.customerUserId === sessionUserId) ||
+        (Boolean(opts?.sessionEmail) &&
+          inq.customerEmail.toLowerCase() === opts!.sessionEmail!.trim().toLowerCase()) ||
         (Boolean(ownedTokens[inq.id]) && ownedTokens[inq.id] === inq.accessToken);
 
       const winningQuote = inq.quotes.find(

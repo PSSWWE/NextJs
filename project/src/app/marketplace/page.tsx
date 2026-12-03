@@ -30,15 +30,38 @@ export const metadata: Metadata = buildPageMetadata({
   ],
 });
 
-export default async function MarketplacePage() {
-  const [session, cookieStore] = await Promise.all([
+export default async function MarketplacePage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ rfqId?: string; rfqToken?: string; acceptQuoteId?: string }>;
+}) {
+  const [session, cookieStore, resolvedParams] = await Promise.all([
     getSession().catch(() => null),
     cookies(),
+    searchParams ??
+      Promise.resolve(
+        {} as { rfqId?: string; rfqToken?: string; acceptQuoteId?: string }
+      ),
   ]);
 
-  const ownedTokens = parseOwnedRfqCookie(
+  const rawRfqId = Number(resolvedParams?.rfqId || "");
+  const initialSelectedInquiryId =
+    Number.isInteger(rawRfqId) && rawRfqId > 0 ? rawRfqId : null;
+  const initialRfqToken =
+    typeof resolvedParams?.rfqToken === "string" && resolvedParams.rfqToken.trim()
+      ? resolvedParams.rfqToken.trim()
+      : null;
+  const rawAcceptQuoteId = Number(resolvedParams?.acceptQuoteId || "");
+  const initialAcceptQuoteId =
+    Number.isInteger(rawAcceptQuoteId) && rawAcceptQuoteId > 0 ? rawAcceptQuoteId : null;
+
+  const cookieOwnedTokens = parseOwnedRfqCookie(
     cookieStore.get(RFQ_COOKIE_NAME)?.value
   );
+  const ownedTokens =
+    initialSelectedInquiryId && initialRfqToken
+      ? { ...cookieOwnedTokens, [initialSelectedInquiryId]: initialRfqToken }
+      : cookieOwnedTokens;
   const vendorCookieRaw = cookieStore.get(VENDOR_COOKIE_NAME)?.value;
   const vendorCookieId =
     vendorCookieRaw && !Number.isNaN(Number(vendorCookieRaw))
@@ -81,6 +104,9 @@ export default async function MarketplacePage() {
         defaultCompanyName={orgName}
         defaultEmail={session?.email ?? ""}
         defaultName={session?.name ?? ""}
+        initialSelectedInquiryId={initialSelectedInquiryId}
+        initialRfqToken={initialRfqToken}
+        initialAcceptQuoteId={initialAcceptQuoteId}
       />
     </>
   );
