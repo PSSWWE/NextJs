@@ -4,10 +4,30 @@ import { requireApiSession } from "@/lib/auth/requireApiSession";
 
 const LOGIN_ACTIONS = ["login.success", "login.failure"];
 
+function resolveLocationLabel(
+  metadata: unknown,
+  ipAddress: string | null
+): string {
+  if (metadata && typeof metadata === "object" && !Array.isArray(metadata)) {
+    const loc = (metadata as Record<string, unknown>).location;
+    if (typeof loc === "string" && loc.trim()) return loc.trim();
+  }
+  if (
+    ipAddress &&
+    (ipAddress === "127.0.0.1" ||
+      ipAddress === "::1" ||
+      ipAddress.startsWith("192.168.") ||
+      ipAddress.startsWith("10."))
+  ) {
+    return "Local / Private Network";
+  }
+  return ipAddress ? "Detected via IP" : "Unknown Location";
+}
+
 /**
  * GET /api/account/activity
- * Returns paginated login activity (login.success / login.failure) for the current user
- * or organization (when owner/super-admin passes ?scope=org).
+ * Returns paginated login activity (login.success / login.failure) with location,
+ * device/userAgent, and lastLogin summary for the current user or org.
  */
 export async function GET(req: NextRequest) {
   const auth = await requireApiSession(req);
@@ -59,7 +79,21 @@ export async function GET(req: NextRequest) {
       AND: [{ action: actionFilter }, scopeWhere, searchWhere],
     };
 
-    const total = await prisma.auditLog.count({ where });
+    const [total, lastLoginRow] = await Promise.all([
+      prisma.auditLog.count({ where }),
+      prisma.auditLog.findFirst({
+        where: { AND: [{ action: "login.success" }, scopeWhere] },
+        orderBy: { createdAt: "desc" },
+        select: {
+          createdAt: true,
+          ipAddress: true,
+          userAgent: true,
+          actorEmail: true,
+          metadata: true,
+        },
+      }),
+    ]);
+
     const totalPages = Math.max(1, Math.ceil(total / pageSize));
     const page = Math.min(requestedPage, totalPages);
 
@@ -77,13 +111,25 @@ export async function GET(req: NextRequest) {
       page,
       pageSize,
       totalPages,
+      lastLogin: lastLoginRow
+        ? {
+            createdAt: lastLoginRow.createdAt.toISOString(),
+            ipAddress: lastLoginRow.ipAddress,
+            userAgent: lastLoginRow.userAgent,
+            actorEmail: lastLoginRow.actorEmail,
+            location: resolveLocationLabel(
+              lastLoginRow.metadata,
+              lastLoginRow.ipAddress
+            ),
+          }
+        : null,
       logs: logs.map((row) => ({
         id: String(row.id),
         action: row.action,
         actorEmail: row.actorEmail,
         ipAddress: row.ipAddress,
         userAgent: row.userAgent,
-        metadata: row.metadata,
+        location: resolveLocationLabel(row.metadata, row.ipAddress),
         createdAt: row.createdAt.toISOString(),
       })),
     });

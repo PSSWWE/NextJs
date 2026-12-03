@@ -19,6 +19,17 @@ const INVALID_CREDENTIALS = "Invalid email or password.";
  */
 const DUMMY_HASH = "$2a$12$RI8voG1BmFtHGW9VpQTDGOQwLPIyT8Qo0v8Sf9RKWdOnMKWDgbk7O";
 
+function getGeoLocationFromHeaders(req: Request): string | null {
+  const city = req.headers.get("x-vercel-ip-city");
+  const region = req.headers.get("x-vercel-ip-country-region");
+  const country =
+    req.headers.get("x-vercel-ip-country") || req.headers.get("cf-ipcountry");
+  const parts = [city, region, country]
+    .map((p) => (p ? decodeURIComponent(p).trim() : ""))
+    .filter(Boolean);
+  return parts.length > 0 ? parts.join(", ") : null;
+}
+
 export async function POST(req: Request) {
   try {
     // Brute-force protection: per-IP and per-email limits.
@@ -61,9 +72,11 @@ export async function POST(req: Request) {
       }
     }
 
+    const loginLocation = getGeoLocationFromHeaders(req);
     if (!user || !passwordMatch) {
       await audit(null, req, "login.failure", "User", null, {
         email: normalizedEmail,
+        ...(loginLocation ? { location: loginLocation } : {}),
       });
       return NextResponse.json(
         { success: false, message: INVALID_CREDENTIALS },
@@ -180,7 +193,8 @@ export async function POST(req: Request) {
       req,
       "login.success",
       "User",
-      user.id
+      user.id,
+      loginLocation ? { location: loginLocation } : undefined
     );
     return attachSessionCookie(res, token);
   } catch (error) {

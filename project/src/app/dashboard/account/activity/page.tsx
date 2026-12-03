@@ -13,9 +13,11 @@ import {
   ChevronsRight,
   Clock,
   Globe,
-  Monitor,
+  Laptop,
+  MapPin,
   RefreshCw,
   Search,
+  Smartphone,
 } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -28,6 +30,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { toast } from "sonner";
 
 type LoginActivityItem = {
@@ -36,11 +46,24 @@ type LoginActivityItem = {
   actorEmail: string | null;
   ipAddress: string | null;
   userAgent: string | null;
+  location: string;
   createdAt: string;
 };
 
-function summarizeDevice(ua: string | null): string {
-  if (!ua) return "Unknown device";
+type LastLoginSummary = {
+  createdAt: string;
+  ipAddress: string | null;
+  userAgent: string | null;
+  actorEmail: string | null;
+  location: string;
+};
+
+function parseDeviceInfo(ua: string | null): {
+  kind: "mobile" | "desktop";
+  label: string;
+} {
+  if (!ua) return { kind: "desktop", label: "Unknown Device" };
+  const isMobile = /Android|iPhone|iPad|Mobile/i.test(ua);
   const browser = ua.includes("Edg/")
     ? "Edge"
     : ua.includes("Chrome/")
@@ -61,12 +84,16 @@ function summarizeDevice(ua: string | null): string {
           : ua.includes("Linux")
             ? "Linux"
             : "Unknown OS";
-  return `${browser} on ${os}`;
+  return {
+    kind: isMobile ? "mobile" : "desktop",
+    label: `${isMobile ? "Mobile" : "Desktop"} · ${browser} (${os})`,
+  };
 }
 
 export default function AccountActivityPage() {
   const router = useRouter();
   const [logs, setLogs] = useState<LoginActivityItem[]>([]);
+  const [lastLogin, setLastLogin] = useState<LastLoginSummary | null>(null);
   const [canViewOrg, setCanViewOrg] = useState(false);
   const [scope, setScope] = useState<"me" | "org">("me");
   const [statusFilter, setStatusFilter] = useState<"all" | "success" | "failure">("all");
@@ -106,6 +133,7 @@ export default function AccountActivityPage() {
         return;
       }
       setLogs(data.logs || []);
+      setLastLogin(data.lastLogin || null);
       setCanViewOrg(Boolean(data.canViewOrg));
       setTotal(Number(data.total || 0));
       setTotalPages(Math.max(1, Number(data.totalPages || 1)));
@@ -125,9 +153,10 @@ export default function AccountActivityPage() {
 
   const startItem = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const endItem = Math.min(page * pageSize, total);
+  const lastDevice = lastLogin ? parseDeviceInfo(lastLogin.userAgent) : null;
 
   return (
-    <div className="max-w-5xl mx-auto p-6 sm:p-8 space-y-6">
+    <div className="max-w-6xl mx-auto p-6 sm:p-8 space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Button
@@ -144,7 +173,7 @@ export default function AccountActivityPage() {
               Account Login Activity
             </h1>
             <p className="text-sm text-muted-foreground">
-              Track recent sign-ins, failed login attempts, devices, and IP addresses.
+              Track sign-ins, device details, locations, and last login timestamps.
             </p>
           </div>
         </div>
@@ -195,6 +224,58 @@ export default function AccountActivityPage() {
         </div>
       </div>
 
+      {/* Last Login Summary Strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <Card className="border-emerald-200/80 dark:border-emerald-900/50 bg-gradient-to-br from-emerald-50/80 via-white to-white dark:from-emerald-950/30 dark:via-zinc-900 dark:to-zinc-900">
+          <CardContent className="p-4 space-y-1">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
+              <Clock className="w-3.5 h-3.5" />
+              Last Login
+            </p>
+            <p className="text-sm font-bold text-slate-900 dark:text-white tabular-nums">
+              {lastLogin ? new Date(lastLogin.createdAt).toLocaleString() : "—"}
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="border-blue-200/80 dark:border-blue-900/50 bg-gradient-to-br from-blue-50/80 via-white to-white dark:from-blue-950/30 dark:via-zinc-900 dark:to-zinc-900">
+          <CardContent className="p-4 space-y-1">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-400 flex items-center gap-1.5">
+              <Laptop className="w-3.5 h-3.5" />
+              Last Device
+            </p>
+            <p className="text-sm font-bold text-slate-900 dark:text-white truncate">
+              {lastDevice ? lastDevice.label : "—"}
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="border-violet-200/80 dark:border-violet-900/50 bg-gradient-to-br from-violet-50/80 via-white to-white dark:from-violet-950/30 dark:via-zinc-900 dark:to-zinc-900">
+          <CardContent className="p-4 space-y-1">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-violet-700 dark:text-violet-400 flex items-center gap-1.5">
+              <MapPin className="w-3.5 h-3.5" />
+              Last Location
+            </p>
+            <p className="text-sm font-bold text-slate-900 dark:text-white truncate">
+              {lastLogin?.location || "—"}
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="border-amber-200/80 dark:border-amber-900/50 bg-gradient-to-br from-amber-50/80 via-white to-white dark:from-amber-950/30 dark:via-zinc-900 dark:to-zinc-900">
+          <CardContent className="p-4 space-y-1">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
+              <Globe className="w-3.5 h-3.5" />
+              Last IP Address
+            </p>
+            <p className="text-sm font-bold text-slate-900 dark:text-white tabular-nums truncate">
+              {lastLogin?.ipAddress || "—"}
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Column-wise Login Table */}
       <Card>
         <CardHeader className="pb-3">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -251,53 +332,70 @@ export default function AccountActivityPage() {
               No login events found matching your filters.
             </div>
           ) : (
-            <div className="divide-y divide-slate-100 dark:divide-zinc-800">
-              {logs.map((item) => {
-                const isSuccess = item.action === "login.success";
-                return (
-                  <div
-                    key={item.id}
-                    className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
-                  >
-                    <div className="space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        {isSuccess ? (
-                          <Badge className="bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border-0 text-[11px] font-semibold">
-                            <CheckCircle2 className="w-3 h-3 mr-1" />
-                            Successful Login
-                          </Badge>
-                        ) : (
-                          <Badge className="bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300 border-0 text-[11px] font-semibold">
-                            <AlertTriangle className="w-3 h-3 mr-1" />
-                            Failed Attempt
-                          </Badge>
-                        )}
-                        {item.actorEmail && (
-                          <span className="text-xs font-medium text-slate-700 dark:text-slate-300">
-                            {item.actorEmail}
+            <div className="rounded-xl border border-slate-200/80 dark:border-zinc-800 overflow-x-auto">
+              <Table>
+                <TableHeader className="bg-slate-50/80 dark:bg-zinc-900/80">
+                  <TableRow>
+                    <TableHead className="text-xs font-semibold">Status</TableHead>
+                    <TableHead className="text-xs font-semibold">Account</TableHead>
+                    <TableHead className="text-xs font-semibold">Device</TableHead>
+                    <TableHead className="text-xs font-semibold">Location</TableHead>
+                    <TableHead className="text-xs font-semibold">IP Address</TableHead>
+                    <TableHead className="text-xs font-semibold text-right">Last Login / Time</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {logs.map((item) => {
+                    const isSuccess = item.action === "login.success";
+                    const device = parseDeviceInfo(item.userAgent);
+                    return (
+                      <TableRow key={item.id}>
+                        <TableCell className="whitespace-nowrap">
+                          {isSuccess ? (
+                            <Badge className="bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border-0 text-[11px] font-semibold">
+                              <CheckCircle2 className="w-3 h-3 mr-1" />
+                              Successful
+                            </Badge>
+                          ) : (
+                            <Badge className="bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300 border-0 text-[11px] font-semibold">
+                              <AlertTriangle className="w-3 h-3 mr-1" />
+                              Failed
+                            </Badge>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-xs font-medium text-slate-800 dark:text-slate-200 whitespace-nowrap">
+                          {item.actorEmail || "—"}
+                        </TableCell>
+                        <TableCell
+                          className="text-xs text-slate-600 dark:text-slate-300 whitespace-nowrap"
+                          title={item.userAgent || undefined}
+                        >
+                          <span className="inline-flex items-center gap-1.5">
+                            {device.kind === "mobile" ? (
+                              <Smartphone className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                            ) : (
+                              <Laptop className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                            )}
+                            {device.label}
                           </span>
-                        )}
-                      </div>
-                      <div className="flex flex-wrap items-center gap-3 text-[11px] text-muted-foreground">
-                        <span className="inline-flex items-center gap-1" title={item.userAgent || undefined}>
-                          <Monitor className="w-3 h-3" />
-                          {summarizeDevice(item.userAgent)}
-                        </span>
-                        {item.ipAddress && (
-                          <span className="inline-flex items-center gap-1">
-                            <Globe className="w-3 h-3" />
-                            IP: {item.ipAddress}
+                        </TableCell>
+                        <TableCell className="text-xs text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                          <span className="inline-flex items-center gap-1.5">
+                            <MapPin className="w-3.5 h-3.5 text-violet-600 shrink-0" />
+                            {item.location}
                           </span>
-                        )}
-                      </div>
-                    </div>
-                    <div className="text-xs text-muted-foreground inline-flex items-center gap-1 shrink-0 tabular-nums">
-                      <Clock className="w-3.5 h-3.5" />
-                      {new Date(item.createdAt).toLocaleString()}
-                    </div>
-                  </div>
-                );
-              })}
+                        </TableCell>
+                        <TableCell className="text-xs text-muted-foreground tabular-nums whitespace-nowrap">
+                          {item.ipAddress || "—"}
+                        </TableCell>
+                        <TableCell className="text-xs text-muted-foreground tabular-nums text-right whitespace-nowrap">
+                          {new Date(item.createdAt).toLocaleString()}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
             </div>
           )}
 
