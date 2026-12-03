@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useSearchParams } from "next/navigation";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -74,8 +75,19 @@ const tabsList: TabItem[] = [
 ];
 
 export default function RedesignedSettingsPage() {
+  const searchParams = useSearchParams();
   const [activeTab, setActiveTab] = useState<TabId>("statuses");
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const tabParam = searchParams.get("tab") as TabId | null;
+    if (
+      tabParam &&
+      ["statuses", "services", "notifications", "billing", "bookingNumbering"].includes(tabParam)
+    ) {
+      setActiveTab(tabParam);
+    }
+  }, [searchParams]);
 
   // Search filter states
   const [statusSearch, setStatusSearch] = useState("");

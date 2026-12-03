@@ -6,8 +6,11 @@ import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Menu, Bell, Maximize2, Minimize2, Search, Package, Globe,
-  User, Settings, LogOut, ArrowRight
+  User, Users, CreditCard, Shield, Activity, Languages,
+  Sun, Moon, Monitor, Sparkles, LogOut, ArrowRight
 } from "lucide-react";
+import { useTheme } from "next-themes";
+import { toast } from "sonner";
 import BulkUploadModal from "./BulkUploadModal";
 import {
   DropdownMenu,
@@ -40,6 +43,9 @@ const Navbar = ({
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
   const [companyName, setCompanyName] = useState("");
+  const { theme, setTheme } = useTheme();
+  const [language, setLanguage] = useState("English");
+  const [creditsLabel, setCreditsLabel] = useState<string>("—");
   const [mktNotifications, setMktNotifications] = useState<{
     unreadCount: number;
     openInquiriesCount: number;
@@ -52,6 +58,34 @@ const Navbar = ({
       href: string;
     }>;
   }>({ unreadCount: 0, openInquiriesCount: 0, items: [] });
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const savedLang = window.localStorage.getItem("pss_language");
+    if (savedLang) setLanguage(savedLang);
+    void (async () => {
+      try {
+        const res = await fetch("/api/org/usage");
+        if (!res.ok) return;
+        const data = await res.json();
+        const max = data?.usage?.maxShipmentsPerMonth;
+        const used = data?.usage?.shipmentsThisMonth ?? 0;
+        if (typeof max === "number") {
+          setCreditsLabel(max < 0 ? "Unlimited" : String(Math.max(0, max - used)));
+        }
+      } catch {
+        // Ignore transient usage fetch error
+      }
+    })();
+  }, []);
+
+  const handleLanguageChange = (nextLang: string) => {
+    setLanguage(nextLang);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem("pss_language", nextLang);
+    }
+    toast.success(`Language preference set to ${nextLang}`);
+  };
 
   // Check if fullscreen is supported
   const isFullscreenSupported = typeof document !== 'undefined' && 
@@ -444,49 +478,163 @@ const Navbar = ({
               </div>
             </button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-56 mt-2 bg-white dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-lg shadow-lg p-1.5 text-foreground">
-            {/* User Profile Header */}
-            <div className="px-3 py-2 text-sm">
-              <div className="font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wide">
+          <DropdownMenuContent align="end" className="w-72 mt-2 bg-white dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-2xl shadow-xl p-2 text-foreground">
+            {/* Account Header */}
+            <div className="px-3 py-2.5 text-sm">
+              <div className="font-bold text-slate-900 dark:text-slate-100 text-base leading-tight">
                 {userName}
               </div>
               <div className="text-xs text-muted-foreground truncate mt-0.5">
                 {userEmail}
               </div>
-              <div className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 mt-1 uppercase tracking-wider bg-indigo-50 dark:bg-indigo-950/40 px-2 py-0.5 rounded w-max">
+              <div className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 mt-1.5 uppercase tracking-wider bg-indigo-50 dark:bg-indigo-950/40 px-2 py-0.5 rounded w-max">
                 {orgRole === "OWNER" ? "Org Owner" : isSuperAdmin ? "Super Admin" : "User / Staff"}
               </div>
             </div>
             <DropdownMenuSeparator className="bg-slate-100 dark:bg-zinc-800 my-1" />
-            
-            {/* Profile Link */}
+
+            {/* PSS Credits */}
+            <DropdownMenuItem asChild>
+              <Link
+                href="/dashboard/settings/billing"
+                className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-zinc-900 text-sm font-medium transition-colors cursor-pointer text-foreground"
+              >
+                <span className="flex items-center gap-2.5">
+                  <Sparkles className="w-4 h-4 text-slate-500" />
+                  PSS Credits
+                </span>
+                <span className="text-xs font-semibold tabular-nums text-slate-600 dark:text-slate-300">
+                  {creditsLabel}
+                </span>
+              </Link>
+            </DropdownMenuItem>
+
+            {/* Billing */}
+            <DropdownMenuItem asChild>
+              <Link
+                href="/dashboard/settings/billing"
+                className="flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-zinc-900 text-sm font-medium transition-colors cursor-pointer text-foreground"
+              >
+                <CreditCard className="w-4 h-4 text-slate-500" />
+                Billing
+              </Link>
+            </DropdownMenuItem>
+
+            {/* Account information */}
             <DropdownMenuItem asChild>
               <Link
                 href="/dashboard/profile"
-                className="flex items-center gap-2 px-3 py-2 rounded-md hover:bg-slate-100 dark:hover:bg-zinc-900 text-sm font-medium transition-colors cursor-pointer text-foreground"
+                className="flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-zinc-900 text-sm font-medium transition-colors cursor-pointer text-foreground"
               >
                 <User className="w-4 h-4 text-slate-500" />
-                Profile
+                Account information
               </Link>
             </DropdownMenuItem>
 
-            {/* Settings Link */}
+            {/* Account sharing */}
             <DropdownMenuItem asChild>
               <Link
-                href="/dashboard/settings"
-                className="flex items-center gap-2 px-3 py-2 rounded-md hover:bg-slate-100 dark:hover:bg-zinc-900 text-sm font-medium transition-colors cursor-pointer text-foreground"
+                href="/dashboard/settings/team"
+                className="flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-zinc-900 text-sm font-medium transition-colors cursor-pointer text-foreground"
               >
-                <Settings className="w-4 h-4 text-slate-500" />
-                Settings
+                <Users className="w-4 h-4 text-slate-500" />
+                Account sharing
               </Link>
             </DropdownMenuItem>
 
-            <DropdownMenuSeparator className="bg-slate-100 dark:bg-zinc-800 my-1" />
+            {/* Security */}
+            <DropdownMenuItem asChild>
+              <Link
+                href="/dashboard/account/security"
+                className="flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-zinc-900 text-sm font-medium transition-colors cursor-pointer text-foreground"
+              >
+                <Shield className="w-4 h-4 text-slate-500" />
+                Security
+              </Link>
+            </DropdownMenuItem>
+
+            {/* Account activity */}
+            <DropdownMenuItem asChild>
+              <Link
+                href="/dashboard/account/activity"
+                className="flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-zinc-900 text-sm font-medium transition-colors cursor-pointer text-foreground"
+              >
+                <Activity className="w-4 h-4 text-slate-500" />
+                Account activity
+              </Link>
+            </DropdownMenuItem>
+
+            {/* Notification settings */}
+            <DropdownMenuItem asChild>
+              <Link
+                href="/dashboard/settings?tab=notifications"
+                className="flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-zinc-900 text-sm font-medium transition-colors cursor-pointer text-foreground"
+              >
+                <Bell className="w-4 h-4 text-slate-500" />
+                Notification settings
+              </Link>
+            </DropdownMenuItem>
+
+            <DropdownMenuSeparator className="bg-slate-100 dark:bg-zinc-800 my-1.5" />
+
+            {/* Language */}
+            <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-sm font-medium text-foreground">
+              <span className="flex items-center gap-2.5">
+                <Languages className="w-4 h-4 text-slate-500" />
+                Language
+              </span>
+              <select
+                aria-label="Select language"
+                value={language}
+                onChange={(e) => handleLanguageChange(e.target.value)}
+                className="text-xs font-semibold text-slate-600 dark:text-slate-300 bg-transparent focus:outline-none cursor-pointer"
+              >
+                {["English", "Urdu", "Arabic", "Spanish", "French"].map((lang) => (
+                  <option key={lang} value={lang} className="bg-white dark:bg-zinc-900 text-foreground">
+                    {lang}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Theme 3-way Segmented Toggle */}
+            <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg text-sm font-medium text-foreground">
+              <span className="flex items-center gap-2.5">
+                <Sun className="w-4 h-4 text-slate-500" />
+                Theme
+              </span>
+              <div className="inline-flex items-center rounded-full border border-slate-200 dark:border-zinc-700 bg-slate-100/80 dark:bg-zinc-900 p-0.5">
+                {[
+                  { id: "light", label: "Light theme", Icon: Sun },
+                  { id: "dark", label: "Dark theme", Icon: Moon },
+                  { id: "system", label: "System theme", Icon: Monitor },
+                ].map(({ id, label, Icon }) => {
+                  const active = (theme || "system") === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      aria-label={label}
+                      onClick={() => setTheme(id)}
+                      className={`p-1.5 rounded-full transition-all cursor-pointer ${
+                        active
+                          ? "bg-white dark:bg-zinc-800 text-slate-900 dark:text-white shadow-xs"
+                          : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
+                      }`}
+                    >
+                      <Icon className="w-3.5 h-3.5" />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <DropdownMenuSeparator className="bg-slate-100 dark:bg-zinc-800 my-1.5" />
 
             {/* Logout Trigger */}
-            <DropdownMenuItem 
+            <DropdownMenuItem
               onClick={handleLogout}
-              className="flex items-center gap-2 px-3 py-2 rounded-md hover:bg-rose-50 dark:hover:bg-rose-950/20 text-sm font-medium text-red-600 dark:text-red-400 transition-colors cursor-pointer"
+              className="flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/20 text-sm font-medium text-red-600 dark:text-red-400 transition-colors cursor-pointer"
             >
               <LogOut className="w-4 h-4" />
               Log out

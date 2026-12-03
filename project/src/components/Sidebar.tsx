@@ -74,7 +74,12 @@ const Sidebar = ({ isOpen }: { isOpen: boolean }) => {
     pathname.startsWith("/dashboard/expense")
   );
   const [settingsOpen, setSettingsOpen] = useState(
-    pathname.startsWith("/dashboard/shipment-settings")
+    pathname.startsWith("/dashboard/shipment-settings") ||
+      pathname === "/dashboard/settings" ||
+      pathname.startsWith("/dashboard/settings/branding") ||
+      pathname.startsWith("/dashboard/settings/manage-") ||
+      pathname.startsWith("/dashboard/settings/remote-area-lookup") ||
+      pathname.startsWith("/dashboard/settings/hscodes")
   );
   const [reportsOpen, setReportsOpen] = useState(
     pathname.startsWith("/dashboard/reports") || pathname.startsWith("/dashboard/accounts/ledger")
@@ -138,6 +143,11 @@ const Sidebar = ({ isOpen }: { isOpen: boolean }) => {
     },
   ];
   const subLinksSettings = [
+    {
+      href: "/dashboard/settings",
+      label: "Settings",
+      icon: Settings,
+    },
     {
       href: "/dashboard/settings/branding",
       label: "Branding & Interface",
@@ -734,7 +744,8 @@ const Sidebar = ({ isOpen }: { isOpen: boolean }) => {
               <button
                 onClick={() => setSettingsOpen(!settingsOpen)}
                 className={`flex items-center justify-between w-full text-left transition-all duration-200 text-sm font-medium rounded-lg px-3 py-2 ${
-                  pathname.startsWith("/dashboard/shipment-settings")
+                  pathname.startsWith("/dashboard/shipment-settings") ||
+                  pathname === "/dashboard/settings"
                     ? "bg-sidebar-primary text-sidebar-primary-foreground"
                     : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                 }`}
