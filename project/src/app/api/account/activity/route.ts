@@ -2,9 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireApiSession } from "@/lib/auth/requireApiSession";
 
+const LOGIN_ACTIONS = ["login.success", "login.failure"];
+
 /**
  * GET /api/account/activity
- * Returns recent audit/activity logs for the current user (or org if owner/admin & ?scope=org).
+ * Returns paginated login activity (login.success / login.failure) for the current user
+ * or organization (when owner/super-admin passes ?scope=org).
  */
 export async function GET(req: NextRequest) {
   const auth = await requireApiSession(req);
@@ -12,29 +15,71 @@ export async function GET(req: NextRequest) {
   const session = auth.session;
 
   try {
-    const scope = req.nextUrl.searchParams.get("scope") || "me";
+    const searchParams = req.nextUrl.searchParams;
+    const scope = searchParams.get("scope") || "me";
+    const statusFilter = searchParams.get("status") || "all";
+    const q = (searchParams.get("q") || "").trim();
+    const rawPage = Number(searchParams.get("page") || "1");
+    const rawPageSize = Number(searchParams.get("pageSize") || "10");
+
+    const pageSize = [10, 20, 50, 100].includes(rawPageSize) ? rawPageSize : 10;
+    const requestedPage = Number.isInteger(rawPage) && rawPage > 0 ? rawPage : 1;
+
     const canViewOrg =
       session.orgRole === "OWNER" || session.platformRole === "SUPER_ADMIN";
 
-    const where =
+    const actionFilter =
+      statusFilter === "success"
+        ? "login.success"
+        : statusFilter === "failure"
+          ? "login.failure"
+          : { in: LOGIN_ACTIONS };
+
+    const scopeWhere =
       scope === "org" && canViewOrg && session.organizationId
         ? { organizationId: session.organizationId }
-        : { actorUserId: session.userId };
+        : {
+            OR: [
+              { actorUserId: session.userId },
+              ...(session.email ? [{ actorEmail: session.email }] : []),
+            ],
+          };
+
+    const searchWhere = q
+      ? {
+          OR: [
+            { actorEmail: { contains: q } },
+            { ipAddress: { contains: q } },
+            { userAgent: { contains: q } },
+          ],
+        }
+      : {};
+
+    const where = {
+      AND: [{ action: actionFilter }, scopeWhere, searchWhere],
+    };
+
+    const total = await prisma.auditLog.count({ where });
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
+    const page = Math.min(requestedPage, totalPages);
 
     const logs = await prisma.auditLog.findMany({
       where,
       orderBy: { createdAt: "desc" },
-      take: 60,
+      skip: (page - 1) * pageSize,
+      take: pageSize,
     });
 
     return NextResponse.json({
       success: true,
       canViewOrg,
+      total,
+      page,
+      pageSize,
+      totalPages,
       logs: logs.map((row) => ({
         id: String(row.id),
         action: row.action,
-        entityType: row.entityType,
-        entityId: row.entityId,
         actorEmail: row.actorEmail,
         ipAddress: row.ipAddress,
         userAgent: row.userAgent,
@@ -45,7 +90,7 @@ export async function GET(req: NextRequest) {
   } catch (error) {
     console.error("GET /api/account/activity error:", error);
     return NextResponse.json(
-      { error: "Unable to load account activity." },
+      { error: "Unable to load login activity." },
       { status: 500 }
     );
   }
