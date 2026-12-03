@@ -9,6 +9,7 @@ import { ensureDemoAccountExists, DEMO_EMAIL } from "@/lib/auth/demoAccount";
 import { rateLimit, rateLimitResponse, getClientIp } from "@/lib/rateLimit";
 import { audit } from "@/lib/audit";
 import { sendNewDeviceLoginAlertEmail } from "@/lib/email";
+import { lookupIpGeo } from "@/lib/geo/ipLookup";
 
 // Uniform error message — never reveal whether an email exists or its state.
 const INVALID_CREDENTIALS = "Invalid email or password.";
@@ -94,6 +95,14 @@ export async function POST(req: Request) {
     }
 
     const loginGeo = getGeoMetadataFromHeaders(req);
+    if (!loginGeo.countryCode || !loginGeo.location) {
+      const ipGeo = await lookupIpGeo(ip);
+      if (ipGeo && !ipGeo.isPrivate) {
+        loginGeo.location = loginGeo.location || ipGeo.location;
+        loginGeo.countryCode = loginGeo.countryCode || ipGeo.countryCode;
+        loginGeo.countryName = loginGeo.countryName || ipGeo.countryName;
+      }
+    }
     const loginMeta = {
       ...(loginGeo.location ? { location: loginGeo.location } : {}),
       ...(loginGeo.countryCode ? { countryCode: loginGeo.countryCode } : {}),

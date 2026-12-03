@@ -2,6 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { Country } from "country-state-city";
 import { prisma } from "@/lib/prisma";
 import { requireApiSession } from "@/lib/auth/requireApiSession";
+import {
+  isPrivateIpAddress,
+  lookupIpGeo,
+  normalizeIpAddress,
+  type IpGeoResult,
+} from "@/lib/geo/ipLookup";
 
 const LOGIN_ACTIONS = ["login.success", "login.failure"];
 
@@ -30,20 +36,15 @@ function resolveGeoDetails(
   const macAddress = rawMac || null;
 
   const rawLoc = typeof meta?.location === "string" ? meta.location.trim() : "";
+  const cleanIp = normalizeIpAddress(ipAddress);
   let location = rawLoc;
   if (!location) {
     if (countryName) {
       location = countryName;
-    } else if (
-      ipAddress &&
-      (ipAddress === "127.0.0.1" ||
-        ipAddress === "::1" ||
-        ipAddress.startsWith("192.168.") ||
-        ipAddress.startsWith("10."))
-    ) {
+    } else if (cleanIp && isPrivateIpAddress(cleanIp)) {
       location = "Local / Private Network";
     } else {
-      location = ipAddress ? "Detected via IP" : "Unknown Location";
+      location = cleanIp ? "Detected via IP" : "Unknown Location";
     }
   }
 
@@ -117,6 +118,35 @@ export async function GET(req: NextRequest) {
       take: pageSize,
     });
 
+    const resolvedRows = logs.map((row) => ({
+      row,
+      geo: resolveGeoDetails(row.metadata, row.ipAddress),
+      cleanIp: normalizeIpAddress(row.ipAddress),
+    }));
+
+    const ipsToLookup = Array.from(
+      new Set(
+        resolvedRows
+          .filter(
+            ({ geo, cleanIp }) =>
+              Boolean(cleanIp) &&
+              !isPrivateIpAddress(cleanIp!) &&
+              (!geo.countryCode || geo.location === "Detected via IP" || geo.location === "Unknown Location")
+          )
+          .map(({ cleanIp }) => cleanIp!)
+      )
+    );
+
+    const ipGeoMap = new Map<string, IpGeoResult>();
+    if (ipsToLookup.length > 0) {
+      const results = await Promise.all(
+        ipsToLookup.map(async (ip) => [ip, await lookupIpGeo(ip)] as const)
+      );
+      for (const [ip, result] of results) {
+        if (result) ipGeoMap.set(ip, result);
+      }
+    }
+
     return NextResponse.json({
       success: true,
       canViewOrg,
@@ -124,17 +154,24 @@ export async function GET(req: NextRequest) {
       page,
       pageSize,
       totalPages,
-      logs: logs.map((row) => {
-        const geo = resolveGeoDetails(row.metadata, row.ipAddress);
+      logs: resolvedRows.map(({ row, geo, cleanIp }) => {
+        const ipGeo = cleanIp ? ipGeoMap.get(cleanIp) : undefined;
+        const countryCode = geo.countryCode || ipGeo?.countryCode || null;
+        const countryName = geo.countryName || ipGeo?.countryName || null;
+        const location =
+          geo.location !== "Detected via IP" && geo.location !== "Unknown Location"
+            ? geo.location
+            : ipGeo?.location || geo.location;
+
         return {
           id: String(row.id),
           action: row.action,
           actorEmail: row.actorEmail,
           ipAddress: row.ipAddress,
           userAgent: row.userAgent,
-          location: geo.location,
-          countryCode: geo.countryCode,
-          countryName: geo.countryName,
+          location,
+          countryCode,
+          countryName,
           macAddress: geo.macAddress,
           createdAt: row.createdAt.toISOString(),
         };
