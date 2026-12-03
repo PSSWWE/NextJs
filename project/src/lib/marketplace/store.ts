@@ -768,10 +768,44 @@ export async function sendMarketplaceNotification(opts: {
   }
 }
 
+export async function findActiveVendorForSession(opts: {
+  sessionOrgId?: number | null;
+  sessionUserId?: number | null;
+  sessionEmail?: string | null;
+  vendorCookieId?: number | null;
+}) {
+  if (opts.sessionOrgId) {
+    const byOrg = await prisma.marketplaceVendor.findFirst({
+      where: { organizationId: opts.sessionOrgId, isActive: true, emailVerified: true },
+    });
+    if (byOrg) return byOrg;
+  }
+  if (opts.sessionUserId) {
+    const byUser = await prisma.marketplaceVendor.findFirst({
+      where: { userId: opts.sessionUserId, isActive: true, emailVerified: true },
+    });
+    if (byUser) return byUser;
+  }
+  if (opts.sessionEmail) {
+    const byEmail = await prisma.marketplaceVendor.findFirst({
+      where: { contactEmail: opts.sessionEmail.trim(), isActive: true, emailVerified: true },
+    });
+    if (byEmail) return byEmail;
+  }
+  if (opts.vendorCookieId) {
+    const byCookie = await prisma.marketplaceVendor.findFirst({
+      where: { id: opts.vendorCookieId, isActive: true, emailVerified: true },
+    });
+    if (byCookie) return byCookie;
+  }
+  return null;
+}
+
 export async function getMarketplaceSnapshot(opts?: {
   ownedTokens?: Record<number, string>;
   sessionUserId?: number | null;
   sessionOrgId?: number | null;
+  sessionEmail?: string | null;
   vendorCookieId?: number | null;
 }): Promise<MarketplaceSnapshot> {
   try {
@@ -829,6 +863,21 @@ export async function getMarketplaceSnapshot(opts?: {
     if (opts?.sessionOrgId) {
       currentVendor =
         vendors.find((v) => v.organizationId === opts.sessionOrgId) ?? null;
+    }
+    if (!currentVendor && opts?.sessionUserId) {
+      const matchedRaw = rawVendors.find((rv) => rv.userId === opts.sessionUserId);
+      if (matchedRaw) {
+        currentVendor = vendors.find((v) => v.id === matchedRaw.id) ?? null;
+      }
+    }
+    if (!currentVendor && opts?.sessionEmail) {
+      const normalizedEmail = opts.sessionEmail.trim().toLowerCase();
+      const matchedRaw = rawVendors.find(
+        (rv) => rv.contactEmail.toLowerCase() === normalizedEmail
+      );
+      if (matchedRaw) {
+        currentVendor = vendors.find((v) => v.id === matchedRaw.id) ?? null;
+      }
     }
     if (!currentVendor && opts?.vendorCookieId) {
       currentVendor =

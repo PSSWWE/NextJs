@@ -62,6 +62,7 @@ export default async function MarketplacePage() {
     ownedTokens,
     sessionUserId: session?.userId ?? null,
     sessionOrgId: session?.organizationId ?? null,
+    sessionEmail: session?.email ?? null,
     vendorCookieId,
   });
 

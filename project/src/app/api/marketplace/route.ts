@@ -28,6 +28,7 @@ export async function GET(req: NextRequest) {
       ownedTokens,
       sessionUserId: session?.userId ?? null,
       sessionOrgId: session?.organizationId ?? null,
+      sessionEmail: session?.email ?? null,
       vendorCookieId,
     });
 

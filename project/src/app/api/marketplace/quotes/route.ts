@@ -7,6 +7,7 @@ import { getClientIp, rateLimit, rateLimitResponse } from "@/lib/rateLimit";
 import {
   ensureMarketplaceReady,
   escapeHtml,
+  findActiveVendorForSession,
   getMarketplaceSnapshot,
   parseOwnedRfqCookie,
   RFQ_COOKIE_NAME,
@@ -69,17 +70,12 @@ export async function POST(req: NextRequest) {
         ? Number(vendorCookieRaw)
         : null;
 
-    let vendor = null;
-    if (session?.organizationId) {
-      vendor = await prisma.marketplaceVendor.findFirst({
-        where: { organizationId: session.organizationId, isActive: true, emailVerified: true },
-      });
-    }
-    if (!vendor && vendorCookieId) {
-      vendor = await prisma.marketplaceVendor.findFirst({
-        where: { id: vendorCookieId, isActive: true, emailVerified: true },
-      });
-    }
+    const vendor = await findActiveVendorForSession({
+      sessionOrgId: session?.organizationId ?? null,
+      sessionUserId: session?.userId ?? null,
+      sessionEmail: session?.email ?? null,
+      vendorCookieId,
+    });
 
     if (!vendor) {
       return NextResponse.json(
@@ -159,6 +155,7 @@ export async function POST(req: NextRequest) {
       ownedTokens,
       sessionUserId: session?.userId ?? null,
       sessionOrgId: session?.organizationId ?? null,
+      sessionEmail: session?.email ?? null,
       vendorCookieId: vendor.id,
     });
 
