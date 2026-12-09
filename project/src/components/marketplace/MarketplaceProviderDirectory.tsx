@@ -42,9 +42,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  DELIVERY_TIME_WINDOWS,
-  GLOBAL_REGIONS,
-  PRICE_RANGE_TIERS,
   PROVIDER_TYPES,
   SERVICE_MODES,
   getProviderTypeLabel,
@@ -77,14 +74,9 @@ export default function MarketplaceProviderDirectory({
   onSnapshotUpdated: (snapshot: MarketplaceSnapshot) => void;
 }) {
   const [countryFilter, setCountryFilter] = useState("ALL");
-  const [cityFilter, setCityFilter] = useState("");
   const [modeFilter, setModeFilter] = useState("ALL");
-  const [regionFilter, setRegionFilter] = useState("ALL");
   const [typeFilter, setTypeFilter] = useState("ALL");
   const [verifiedOnly, setVerifiedOnly] = useState(false);
-  const [minRating, setMinRating] = useState("0");
-  const [priceTierFilter, setPriceTierFilter] = useState("ALL");
-  const [deliveryFilter, setDeliveryFilter] = useState("ALL");
   const [favouritesOnly, setFavouritesOnly] = useState(false);
 
   const [favouriteIds, setFavouriteIds] = useState<number[]>([]);
@@ -149,29 +141,12 @@ export default function MarketplaceProviderDirectory({
 
   const filteredVendors = useMemo(() => {
     const q = externalSearch.trim().toLowerCase();
-    const cityQ = cityFilter.trim().toLowerCase();
-    const minRatingNum = Number(minRating) || 0;
 
     return vendors.filter((v) => {
       if (countryFilter !== "ALL" && v.country !== countryFilter) return false;
-      if (cityQ && !v.city.toLowerCase().includes(cityQ) && !v.headquarters.toLowerCase().includes(cityQ)) {
-        return false;
-      }
       if (modeFilter !== "ALL" && !v.serviceModes.includes(modeFilter)) return false;
-      if (
-        regionFilter !== "ALL" &&
-        !v.regionsServed.includes(regionFilter) &&
-        !v.regionsServed.includes("Global")
-      ) {
-        return false;
-      }
       if (typeFilter !== "ALL" && v.providerType !== typeFilter) return false;
       if (verifiedOnly && !v.verified) return false;
-      if (minRatingNum > 0 && v.rating < minRatingNum) return false;
-      if (priceTierFilter !== "ALL" && v.priceRangeTier !== priceTierFilter) return false;
-      if (deliveryFilter === "EXPRESS_1_3" && !/1|2|3/.test(v.typicalDeliveryDays)) return false;
-      if (deliveryFilter === "STANDARD_3_7" && !/3|4|5|6|7/.test(v.typicalDeliveryDays)) return false;
-      if (deliveryFilter === "FREIGHT_7_21" && !/7|10|14|21|30/.test(v.typicalDeliveryDays)) return false;
       if (favouritesOnly && !favouriteIds.includes(v.id)) return false;
       if (!q) return true;
       return (
@@ -187,14 +162,9 @@ export default function MarketplaceProviderDirectory({
     vendors,
     externalSearch,
     countryFilter,
-    cityFilter,
     modeFilter,
-    regionFilter,
     typeFilter,
     verifiedOnly,
-    minRating,
-    priceTierFilter,
-    deliveryFilter,
     favouritesOnly,
     favouriteIds,
   ]);
@@ -204,14 +174,9 @@ export default function MarketplaceProviderDirectory({
   }, [
     externalSearch,
     countryFilter,
-    cityFilter,
     modeFilter,
-    regionFilter,
     typeFilter,
     verifiedOnly,
-    minRating,
-    priceTierFilter,
-    deliveryFilter,
     favouritesOnly,
     pageSize,
   ]);
@@ -263,13 +228,13 @@ export default function MarketplaceProviderDirectory({
 
   return (
     <div className="space-y-5">
-      {/* Advanced Directory Filter Bar */}
-      <div className="rounded-2xl border border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 sm:p-5 shadow-xs space-y-3">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+      {/* 6-Filter Directory Bar */}
+      <div className="rounded-2xl border border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 shadow-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 items-center">
           <Input
             value={externalSearch}
             onChange={(e) => onExternalSearchChange(e.target.value)}
-            placeholder="Search company, country, service..."
+            placeholder="Search company, country, city..."
             className="h-9 text-xs"
           />
           <Select value={countryFilter} onValueChange={setCountryFilter}>
@@ -285,12 +250,6 @@ export default function MarketplaceProviderDirectory({
               ))}
             </SelectContent>
           </Select>
-          <Input
-            value={cityFilter}
-            onChange={(e) => setCityFilter(e.target.value)}
-            placeholder="Filter by city / HQ..."
-            className="h-9 text-xs"
-          />
           <Select value={modeFilter} onValueChange={setModeFilter}>
             <SelectTrigger className="h-9 text-xs">
               <SelectValue placeholder="All Shipping Modes" />
@@ -304,25 +263,9 @@ export default function MarketplaceProviderDirectory({
               ))}
             </SelectContent>
           </Select>
-          <Select value={regionFilter} onValueChange={setRegionFilter}>
-            <SelectTrigger className="h-9 text-xs">
-              <SelectValue placeholder="Origin / Dest Coverage" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">All Coverage Regions</SelectItem>
-              {GLOBAL_REGIONS.map((r) => (
-                <SelectItem key={r} value={r}>
-                  {r}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 items-center">
           <Select value={typeFilter} onValueChange={setTypeFilter}>
-            <SelectTrigger className="h-8 text-xs">
-              <SelectValue placeholder="Service Category" />
+            <SelectTrigger className="h-9 text-xs">
+              <SelectValue placeholder="All Categories" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="ALL">All Categories</SelectItem>
@@ -333,50 +276,10 @@ export default function MarketplaceProviderDirectory({
               ))}
             </SelectContent>
           </Select>
-
-          <Select value={minRating} onValueChange={setMinRating}>
-            <SelectTrigger className="h-8 text-xs">
-              <SelectValue placeholder="Rating" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="0">Any Rating</SelectItem>
-              <SelectItem value="4.5">4.5★ &amp; above</SelectItem>
-              <SelectItem value="4.8">4.8★ &amp; above</SelectItem>
-            </SelectContent>
-          </Select>
-
-          <Select value={priceTierFilter} onValueChange={setPriceTierFilter}>
-            <SelectTrigger className="h-8 text-xs">
-              <SelectValue placeholder="Price Range" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">All Price Tiers</SelectItem>
-              {PRICE_RANGE_TIERS.map((p) => (
-                <SelectItem key={p.value} value={p.value}>
-                  {p.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
-          <Select value={deliveryFilter} onValueChange={setDeliveryFilter}>
-            <SelectTrigger className="h-8 text-xs">
-              <SelectValue placeholder="Delivery Time" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">Any Delivery Time</SelectItem>
-              {DELIVERY_TIME_WINDOWS.map((d) => (
-                <SelectItem key={d.value} value={d.value}>
-                  {d.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
           <button
             type="button"
             onClick={() => setVerifiedOnly((v) => !v)}
-            className={`h-8 rounded-lg border px-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+            className={`h-9 rounded-lg border px-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
               verifiedOnly
                 ? "bg-[#0057FF] text-white border-[#0057FF]"
                 : "bg-[#F8FBFF] dark:bg-zinc-950 border-blue-200 dark:border-zinc-700 text-[#0B1F3A] dark:text-slate-200"
@@ -385,11 +288,10 @@ export default function MarketplaceProviderDirectory({
             <ShieldCheck className="w-3.5 h-3.5" />
             Verified Only
           </button>
-
           <button
             type="button"
             onClick={() => setFavouritesOnly((f) => !f)}
-            className={`h-8 rounded-lg border px-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+            className={`h-9 rounded-lg border px-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
               favouritesOnly
                 ? "bg-rose-600 text-white border-rose-600"
                 : "bg-[#F8FBFF] dark:bg-zinc-950 border-blue-200 dark:border-zinc-700 text-[#0B1F3A] dark:text-slate-200"
