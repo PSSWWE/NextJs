@@ -230,76 +230,86 @@ export default function MarketplaceProviderDirectory({
     <div className="space-y-5">
       {/* 6-Filter Directory Bar */}
       <div className="rounded-2xl border border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 shadow-xs">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 items-center">
-          <Input
-            value={externalSearch}
-            onChange={(e) => onExternalSearchChange(e.target.value)}
-            placeholder="Search company, country, city..."
-            className="h-9 text-xs"
-          />
-          <Select value={countryFilter} onValueChange={setCountryFilter}>
-            <SelectTrigger className="h-9 text-xs">
-              <SelectValue placeholder="All Countries" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">All Countries</SelectItem>
-              {uniqueCountries.map((c) => (
-                <SelectItem key={c} value={c}>
-                  {c}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select value={modeFilter} onValueChange={setModeFilter}>
-            <SelectTrigger className="h-9 text-xs">
-              <SelectValue placeholder="All Shipping Modes" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">All Shipping Modes</SelectItem>
-              {SERVICE_MODES.map((m) => (
-                <SelectItem key={m.value} value={m.value}>
-                  {m.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select value={typeFilter} onValueChange={setTypeFilter}>
-            <SelectTrigger className="h-9 text-xs">
-              <SelectValue placeholder="All Categories" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">All Categories</SelectItem>
-              {PROVIDER_TYPES.map((p) => (
-                <SelectItem key={p.value} value={p.value}>
-                  {p.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <button
-            type="button"
-            onClick={() => setVerifiedOnly((v) => !v)}
-            className={`h-9 rounded-lg border px-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
-              verifiedOnly
-                ? "bg-[#0057FF] text-white border-[#0057FF]"
-                : "bg-[#F8FBFF] dark:bg-zinc-950 border-blue-200 dark:border-zinc-700 text-[#0B1F3A] dark:text-slate-200"
-            }`}
-          >
-            <ShieldCheck className="w-3.5 h-3.5" />
-            Verified Only
-          </button>
-          <button
-            type="button"
-            onClick={() => setFavouritesOnly((f) => !f)}
-            className={`h-9 rounded-lg border px-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
-              favouritesOnly
-                ? "bg-rose-600 text-white border-rose-600"
-                : "bg-[#F8FBFF] dark:bg-zinc-950 border-blue-200 dark:border-zinc-700 text-[#0B1F3A] dark:text-slate-200"
-            }`}
-          >
-            <Heart className="w-3.5 h-3.5" />
-            Favourites ({favouriteIds.length})
-          </button>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 items-center">
+          <div className="sm:col-span-2 lg:col-span-3">
+            <Input
+              value={externalSearch}
+              onChange={(e) => onExternalSearchChange(e.target.value)}
+              placeholder="Search company, country, city..."
+              className="w-full h-9 text-xs"
+            />
+          </div>
+          <div className="lg:col-span-2">
+            <Select value={countryFilter} onValueChange={setCountryFilter}>
+              <SelectTrigger className="w-full h-9 text-xs">
+                <SelectValue placeholder="All Countries" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">All Countries</SelectItem>
+                {uniqueCountries.map((c) => (
+                  <SelectItem key={c} value={c}>
+                    {c}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="lg:col-span-2">
+            <Select value={modeFilter} onValueChange={setModeFilter}>
+              <SelectTrigger className="w-full h-9 text-xs">
+                <SelectValue placeholder="All Shipping Modes" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">All Shipping Modes</SelectItem>
+                {SERVICE_MODES.map((m) => (
+                  <SelectItem key={m.value} value={m.value}>
+                    {m.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="lg:col-span-2">
+            <Select value={typeFilter} onValueChange={setTypeFilter}>
+              <SelectTrigger className="w-full h-9 text-xs">
+                <SelectValue placeholder="All Categories" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">All Categories</SelectItem>
+                {PROVIDER_TYPES.map((p) => (
+                  <SelectItem key={p.value} value={p.value}>
+                    {p.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="sm:col-span-2 lg:col-span-3 grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setVerifiedOnly((v) => !v)}
+              className={`w-full h-9 rounded-lg border px-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${
+                verifiedOnly
+                  ? "bg-[#0057FF] text-white border-[#0057FF]"
+                  : "bg-[#F8FBFF] dark:bg-zinc-950 border-blue-200 dark:border-zinc-700 text-[#0B1F3A] dark:text-slate-200"
+              }`}
+            >
+              <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+              Verified Only
+            </button>
+            <button
+              type="button"
+              onClick={() => setFavouritesOnly((f) => !f)}
+              className={`w-full h-9 rounded-lg border px-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${
+                favouritesOnly
+                  ? "bg-rose-600 text-white border-rose-600"
+                  : "bg-[#F8FBFF] dark:bg-zinc-950 border-blue-200 dark:border-zinc-700 text-[#0B1F3A] dark:text-slate-200"
+              }`}
+            >
+              <Heart className="w-3.5 h-3.5 shrink-0" />
+              Favourites ({favouriteIds.length})
+            </button>
+          </div>
         </div>
       </div>
 
