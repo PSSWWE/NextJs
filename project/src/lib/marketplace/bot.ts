@@ -5,6 +5,7 @@ const BOT_ENABLED_KEY = "marketplace_bot_enabled";
 const BOT_LAST_RUN_KEY = "marketplace_bot_last_run";
 const BOT_TOTAL_CREATED_KEY = "marketplace_bot_total_created";
 const ORIGINAL_SEED_KEY = "marketplace_original_seed_v1";
+const ORIGINAL_CONTACTS_SYNC_KEY = "marketplace_original_contacts_v1";
 
 function genRefCode(): string {
   const year = new Date().getFullYear();
@@ -32,8 +33,8 @@ export const ORIGINAL_VENDORS = [
     city: "Karachi",
     serviceModes: ["COURIER_PARCEL", "AIR_FREIGHT", "DOOR_TO_DOOR", "ECOMMERCE_FULFILMENT"],
     regionsServed: ["South Asia", "Middle East & GCC", "Europe", "North America", "Global"],
-    contactEmail: "quotes-tcs@demo.psswwe.com",
-    contactPhone: "+92 300 0001001",
+    contactEmail: "customercare@tcs.com.pk",
+    contactPhone: "+92 21 111 123 456",
     website: "https://tcsexpress.com",
     headquarters: "Jinnah International Airport Cargo Complex, Karachi",
     operatingCountries: ["Pakistan", "UAE", "United Kingdom", "United States", "Saudi Arabia"],
@@ -58,8 +59,8 @@ export const ORIGINAL_VENDORS = [
     city: "Karachi",
     serviceModes: ["COURIER_PARCEL", "ROAD_FREIGHT", "WAREHOUSING", "ECOMMERCE_FULFILMENT"],
     regionsServed: ["South Asia", "Middle East & GCC", "Europe"],
-    contactEmail: "quotes-leopards@demo.psswwe.com",
-    contactPhone: "+92 300 0001002",
+    contactEmail: "customerservice@leopardscourier.com",
+    contactPhone: "+92 345 5367273",
     website: "https://leopardscourier.com",
     headquarters: "Shahrah-e-Faisal Logistics Hub, Karachi",
     operatingCountries: ["Pakistan", "UAE", "United Kingdom", "Saudi Arabia"],
@@ -84,8 +85,8 @@ export const ORIGINAL_VENDORS = [
     city: "Karachi",
     serviceModes: ["COURIER_PARCEL", "ROAD_FREIGHT", "WAREHOUSING", "DOOR_TO_DOOR"],
     regionsServed: ["South Asia", "Middle East & GCC", "Asia-Pacific"],
-    contactEmail: "quotes-mp@demo.psswwe.com",
-    contactPhone: "+92 300 0001003",
+    contactEmail: "contact@mulphilog.com",
+    contactPhone: "+92 21 111 202 202",
     website: "https://mulphilog.com",
     headquarters: "Korangi Industrial Area, Karachi",
     operatingCountries: ["Pakistan", "UAE", "China", "Malaysia"],
@@ -110,8 +111,8 @@ export const ORIGINAL_VENDORS = [
     city: "Lahore",
     serviceModes: ["COURIER_PARCEL", "ECOMMERCE_FULFILMENT", "DOOR_TO_DOOR"],
     regionsServed: ["South Asia", "Middle East & GCC", "Europe"],
-    contactEmail: "quotes-trax@demo.psswwe.com",
-    contactPhone: "+92 300 0001004",
+    contactEmail: "info@slgtrax.com",
+    contactPhone: "+92 21 111 118 729",
     website: "https://trax.pk",
     headquarters: "Gulberg Tech & Logistics Hub, Lahore",
     operatingCountries: ["Pakistan", "UAE", "United Kingdom"],
@@ -136,8 +137,8 @@ export const ORIGINAL_VENDORS = [
     city: "Karachi",
     serviceModes: ["SEA_FCL", "SEA_LCL", "AIR_FREIGHT", "CUSTOMS_CLEARANCE"],
     regionsServed: ["South Asia", "Middle East & GCC", "Europe", "North America", "Asia-Pacific"],
-    contactEmail: "quotes-pakshaheen@demo.psswwe.com",
-    contactPhone: "+92 300 0001005",
+    contactEmail: "info@pakshaheen.com.pk",
+    contactPhone: "+92 21 3285 7790",
     website: "https://pakshaheen.com.pk",
     headquarters: "Port Qasim & KPT Freight Terminal, Karachi",
     operatingCountries: ["Pakistan", "China", "UAE", "Netherlands", "United Kingdom", "United States"],
@@ -164,7 +165,7 @@ export const ORIGINAL_VENDORS = [
     serviceModes: ["COURIER_PARCEL", "AIR_FREIGHT", "CUSTOMS_CLEARANCE", "DOOR_TO_DOOR"],
     regionsServed: ["Global", "Europe", "North America", "Middle East & GCC", "South Asia", "Asia-Pacific"],
     contactEmail: "quotes-dhl@demo.psswwe.com",
-    contactPhone: "+49 228 0001006",
+    contactPhone: "+92 300 0345346",
     website: "https://dhl.com",
     headquarters: "Fritz-Erler-Strasse 5, Bonn, Germany",
     operatingCountries: ["Germany", "Pakistan", "United Kingdom", "United States", "UAE", "China", "Singapore"],
@@ -189,8 +190,8 @@ export const ORIGINAL_VENDORS = [
     city: "Memphis",
     serviceModes: ["COURIER_PARCEL", "AIR_FREIGHT", "CUSTOMS_CLEARANCE", "DOOR_TO_DOOR"],
     regionsServed: ["Global", "North America", "Europe", "Asia-Pacific", "Middle East & GCC"],
-    contactEmail: "quotes-fedex@demo.psswwe.com",
-    contactPhone: "+1 901 0001007",
+    contactEmail: "fbosupport@fedex.com",
+    contactPhone: "+1 800 463 3339",
     website: "https://fedex.com",
     headquarters: "Memphis World Hub, Tennessee, USA",
     operatingCountries: ["United States", "Canada", "United Kingdom", "Germany", "Pakistan", "UAE"],
@@ -216,7 +217,7 @@ export const ORIGINAL_VENDORS = [
     serviceModes: ["COURIER_PARCEL", "AIR_FREIGHT", "WAREHOUSING", "CUSTOMS_CLEARANCE"],
     regionsServed: ["Global", "North America", "Europe", "Asia-Pacific"],
     contactEmail: "quotes-ups@demo.psswwe.com",
-    contactPhone: "+1 404 0001008",
+    contactPhone: "+1 800 443 6379",
     website: "https://ups.com",
     headquarters: "55 Glenlake Parkway, Atlanta, GA, USA",
     operatingCountries: ["United States", "United Kingdom", "Germany", "Netherlands", "China", "UAE"],
@@ -241,7 +242,7 @@ export const ORIGINAL_VENDORS = [
     city: "Copenhagen",
     serviceModes: ["SEA_FCL", "SEA_LCL", "RAIL_FREIGHT", "WAREHOUSING", "CUSTOMS_CLEARANCE"],
     regionsServed: ["Global", "Europe", "Asia-Pacific", "Middle East & GCC", "South Asia", "North America"],
-    contactEmail: "quotes-maersk@demo.psswwe.com",
+    contactEmail: "ae.export@maersk.com",
     contactPhone: "+45 33 001009",
     website: "https://maersk.com",
     headquarters: "Esplanaden 50, Copenhagen, Denmark",
@@ -267,8 +268,8 @@ export const ORIGINAL_VENDORS = [
     city: "Zurich",
     serviceModes: ["AIR_FREIGHT", "SEA_FCL", "SEA_LCL", "ROAD_FREIGHT", "CUSTOMS_CLEARANCE"],
     regionsServed: ["Global", "Europe", "North America", "Asia-Pacific", "Middle East & GCC"],
-    contactEmail: "quotes-kn@demo.psswwe.com",
-    contactPhone: "+41 44 0001010",
+    contactEmail: "media@kuehne-nagel.com",
+    contactPhone: "+41 44 786 95 11",
     website: "https://kuehne-nagel.com",
     headquarters: "Schindellegi / Zurich, Switzerland",
     operatingCountries: ["Switzerland", "Germany", "United Kingdom", "United States", "Singapore", "UAE", "Pakistan"],
@@ -293,8 +294,8 @@ export const ORIGINAL_VENDORS = [
     city: "Essen",
     serviceModes: ["AIR_FREIGHT", "ROAD_FREIGHT", "RAIL_FREIGHT", "SEA_FCL"],
     regionsServed: ["Europe", "Asia-Pacific", "North America", "Middle East & GCC"],
-    contactEmail: "quotes-schenker@demo.psswwe.com",
-    contactPhone: "+49 201 0001011",
+    contactEmail: "customerservice@dbschenker.com",
+    contactPhone: "+49 201 87810",
     website: "https://dbschenker.com",
     headquarters: "Kruppstrasse 4, Essen, Germany",
     operatingCountries: ["Germany", "Netherlands", "Turkey", "China", "United Kingdom", "United States"],
@@ -320,7 +321,7 @@ export const ORIGINAL_VENDORS = [
     serviceModes: ["COURIER_PARCEL", "AIR_FREIGHT", "ECOMMERCE_FULFILMENT", "DOOR_TO_DOOR"],
     regionsServed: ["Middle East & GCC", "South Asia", "Europe", "Africa", "Asia-Pacific"],
     contactEmail: "quotes-aramex@demo.psswwe.com",
-    contactPhone: "+971 4 0001012",
+    contactPhone: "+971 600 544000",
     website: "https://aramex.com",
     headquarters: "Dubai Logistics City, UAE",
     operatingCountries: ["UAE", "Saudi Arabia", "Qatar", "Pakistan", "United Kingdom", "Egypt"],
@@ -345,8 +346,8 @@ export const ORIGINAL_VENDORS = [
     city: "Dubai",
     serviceModes: ["SEA_FCL", "SEA_LCL", "WAREHOUSING", "CUSTOMS_CLEARANCE"],
     regionsServed: ["Middle East & GCC", "South Asia", "Africa", "Europe", "Asia-Pacific"],
-    contactEmail: "quotes-dpworld@demo.psswwe.com",
-    contactPhone: "+971 4 0001013",
+    contactEmail: "customerservice@dpworld.com",
+    contactPhone: "+971 4 881 1110",
     website: "https://dpworld.com",
     headquarters: "Jebel Ali Free Zone (JAFZA), Dubai, UAE",
     operatingCountries: ["UAE", "Pakistan", "Saudi Arabia", "United Kingdom", "Netherlands", "Singapore"],
@@ -781,6 +782,19 @@ export async function ensureOriginalMarketplaceData(): Promise<{
 }> {
   const alreadySeeded = await getSetting(ORIGINAL_SEED_KEY);
   if (alreadySeeded === "1") {
+    const contactsSynced = await getSetting(ORIGINAL_CONTACTS_SYNC_KEY);
+    if (contactsSynced !== "1") {
+      for (const v of ORIGINAL_VENDORS) {
+        await prisma.marketplaceVendor.updateMany({
+          where: { companyName: v.companyName },
+          data: {
+            contactEmail: v.contactEmail,
+            contactPhone: v.contactPhone,
+          },
+        });
+      }
+      await setSetting(ORIGINAL_CONTACTS_SYNC_KEY, "1");
+    }
     return { seeded: false, vendorsAdded: 0, inquiriesAdded: 0 };
   }
 
