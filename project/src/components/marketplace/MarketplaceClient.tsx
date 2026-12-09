@@ -38,6 +38,7 @@ import {
   TrainFront,
   Trash2,
   Truck,
+  UserPlus,
   Users,
   X,
 } from "lucide-react";
@@ -94,6 +95,10 @@ import {
   formatIntlDateTime,
   getCountryBusinessProfile,
 } from "@/lib/marketplace/international";
+import {
+  buildWhatsAppRfqUrl,
+  matchProvidersForInquiry,
+} from "@/lib/marketplace/matching";
 import {
   MARKETPLACE_LANGUAGES,
   getMarketplaceDirection,
@@ -260,6 +265,8 @@ export default function MarketplaceClient({
   const [rfqCustomsRequired, setRfqCustomsRequired] = useState(false);
   const [rfqSpecialHandling, setRfqSpecialHandling] = useState("");
   const [rfqAttachments, setRfqAttachments] = useState<RfqAttachment[]>([]);
+  const [rfqInvitedVendorIds, setRfqInvitedVendorIds] = useState<number[]>([]);
+  const [invitingVendorId, setInvitingVendorId] = useState<number | null>(null);
   const [rfqSubmitting, setRfqSubmitting] = useState(false);
 
   const computedDimStats = useMemo(() => {
@@ -568,6 +575,37 @@ export default function MarketplaceClient({
     )[0]?.id ?? null;
   }, [selectedInquiry]);
 
+  const matchedProviders = useMemo(() => {
+    if (!selectedInquiry) return [];
+    return matchProvidersForInquiry(
+      selectedInquiry,
+      snapshot.vendors,
+      selectedInquiry.invitedVendorEmails
+    ).slice(0, 4);
+  }, [selectedInquiry, snapshot.vendors]);
+
+  const handleInviteVendor = async (inquiryId: number, vendorId: number) => {
+    setInvitingVendorId(vendorId);
+    try {
+      const res = await fetch(`/api/marketplace/inquiries/${inquiryId}/invite`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ vendorIds: [vendorId] }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.error || "Unable to invite provider.");
+        return;
+      }
+      if (data.snapshot) setSnapshot(data.snapshot);
+      toast.success("Provider invited and notified via email!");
+    } catch {
+      toast.error("Failed to invite provider.");
+    } finally {
+      setInvitingVendorId(null);
+    }
+  };
+
   const handleAttachmentUpload = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
     const next: RfqAttachment[] = [...rfqAttachments];
@@ -667,6 +705,7 @@ export default function MarketplaceClient({
           preferredDeliveryTime: rfqPreferredDelivery,
           expiresAt: rfqExpiresAt,
           visibility: rfqVisibility,
+          invitedVendorIds: rfqInvitedVendorIds,
           insuranceRequired: rfqInsuranceRequired,
           customsRequired: rfqCustomsRequired,
           specialHandling: rfqSpecialHandling,
@@ -1917,6 +1956,39 @@ export default function MarketplaceClient({
                             />
                           </label>
                         </div>
+
+                        {snapshot.vendors.length > 0 && (
+                          <div className="pt-2 border-t border-blue-100 dark:border-zinc-800 space-y-1.5">
+                            <Label className="text-[11px] font-semibold">
+                              Invite Specific Providers to Quote (Optional)
+                            </Label>
+                            <div className="flex flex-wrap gap-1.5">
+                              {snapshot.vendors.slice(0, 10).map((v) => {
+                                const selected = rfqInvitedVendorIds.includes(v.id);
+                                return (
+                                  <button
+                                    key={v.id}
+                                    type="button"
+                                    onClick={() =>
+                                      setRfqInvitedVendorIds((prev) =>
+                                        prev.includes(v.id)
+                                          ? prev.filter((id) => id !== v.id)
+                                          : [...prev, v.id]
+                                      )
+                                    }
+                                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold border cursor-pointer transition-colors ${
+                                      selected
+                                        ? "bg-[#0057FF] text-white border-[#0057FF]"
+                                        : "bg-white dark:bg-zinc-900 border-blue-200 dark:border-zinc-700 text-[#0B1F3A] dark:text-slate-200"
+                                    }`}
+                                  >
+                                    {v.companyName}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
                       </div>
                     </div>
 
@@ -2286,6 +2358,7 @@ export default function MarketplaceClient({
               stats={snapshot.stats}
               analytics={snapshot.analytics}
               displayCurrency={displayCurrency}
+              isSuperAdmin={isSuperAdmin}
               onSelectInquiry={(id) => setSelectedInquiryId(id)}
               onOpenBoard={() => setActiveTab("board")}
             />
@@ -3444,6 +3517,101 @@ export default function MarketplaceClient({
                           )}
                         </div>
                       )}
+
+                      {/* Intelligent Matched Providers Panel */}
+                      {selectedInquiry.status !== "AWARDED" &&
+                        selectedInquiry.status !== "CANCELLED" &&
+                        matchedProviders.length > 0 && (
+                          <div className="border-t border-blue-100 dark:border-zinc-800 pt-5 space-y-3">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex items-center gap-2">
+                                <Sparkles className="w-4 h-4 text-[#0057FF]" />
+                                <h3 className="text-sm font-bold text-[#0B1F3A] dark:text-white">
+                                  Intelligent Matched Providers ({matchedProviders.length})
+                                </h3>
+                              </div>
+                              <span className="text-[11px] text-[#475569] dark:text-slate-400">
+                                Auto-ranked by corridor, mode, cargo, verification &amp; SLA
+                              </span>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                              {matchedProviders.map(({ vendor, score, matchReasons, isInvited }) => {
+                                const waUrl = buildWhatsAppRfqUrl(
+                                  vendor.contactPhone,
+                                  selectedInquiry.referenceCode,
+                                  `${selectedInquiry.originCity} → ${selectedInquiry.destinationCity}`,
+                                  typeof window !== "undefined" ? window.location.href : "https://psswwe.com/marketplace"
+                                );
+                                return (
+                                  <div
+                                    key={vendor.id}
+                                    className="rounded-xl border border-blue-200/80 dark:border-zinc-800 bg-[#F8FBFF]/80 dark:bg-zinc-950/60 p-3 flex flex-col justify-between gap-2"
+                                  >
+                                    <div className="flex items-start justify-between gap-2">
+                                      <div className="min-w-0">
+                                        <p className="text-xs font-bold text-[#0B1F3A] dark:text-white truncate">
+                                          {vendor.companyName}
+                                        </p>
+                                        <p className="text-[11px] text-[#475569] dark:text-slate-400 truncate">
+                                          {vendor.city}, {vendor.country} · ★ {vendor.rating.toFixed(1)}
+                                        </p>
+                                      </div>
+                                      <span className="rounded-full bg-[#0057FF] px-2 py-0.5 text-[10px] font-bold text-white shrink-0">
+                                        {score}% Match
+                                      </span>
+                                    </div>
+
+                                    <div className="flex flex-wrap gap-1">
+                                      {matchReasons.map((reason) => (
+                                        <span
+                                          key={reason}
+                                          className="rounded bg-white dark:bg-zinc-900 border border-blue-100 dark:border-zinc-800 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:text-slate-300"
+                                        >
+                                          {reason}
+                                        </span>
+                                      ))}
+                                    </div>
+
+                                    <div className="flex items-center justify-between gap-2 pt-1">
+                                      {(selectedInquiry.canManage || isSuperAdmin) && (
+                                        <Button
+                                          type="button"
+                                          size="sm"
+                                          variant={isInvited ? "outline" : "default"}
+                                          disabled={isInvited || invitingVendorId === vendor.id}
+                                          onClick={() => handleInviteVendor(selectedInquiry.id, vendor.id)}
+                                          className={`h-7 text-[11px] font-semibold cursor-pointer ${
+                                            isInvited
+                                              ? "border-emerald-300 text-emerald-700"
+                                              : "bg-[#0B1F3A] hover:bg-slate-800 text-white"
+                                          }`}
+                                        >
+                                          <UserPlus className="w-3 h-3 mr-1" />
+                                          {isInvited
+                                            ? "Invited ✓"
+                                            : invitingVendorId === vendor.id
+                                              ? "Inviting..."
+                                              : "Invite to Quote"}
+                                        </Button>
+                                      )}
+                                      {waUrl && (
+                                        <a
+                                          href={waUrl}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="inline-flex items-center gap-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 text-[11px] font-semibold"
+                                        >
+                                          WhatsApp Alert
+                                        </a>
+                                      )}
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
 
                       {/* Vendor Quote Submission Panel */}
                       {selectedInquiry.status !== "AWARDED" &&

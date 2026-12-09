@@ -1329,6 +1329,7 @@ export async function getMarketplaceSnapshot(opts?: {
         preferredDeliveryTime: inq.preferredDeliveryTime ?? null,
         expiresAt: inq.expiresAt ?? null,
         visibility: inq.visibility ?? "PUBLIC",
+        invitedVendorEmails: parseStringArray(inq.invitedVendorEmails),
         insuranceRequired: inq.insuranceRequired ?? false,
         customsRequired: inq.customsRequired ?? false,
         specialHandling: inq.specialHandling ?? null,

@@ -1,14 +1,17 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import {
   Activity,
   ArrowUpRight,
   Award,
   BarChart3,
+  Bot,
   CheckCircle2,
   Clock,
   DollarSign,
   Globe2,
+  Loader2,
   PackageCheck,
   ShieldCheck,
   Star,
@@ -16,22 +19,76 @@ import {
   Truck,
   Users,
 } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import { convertCurrency, formatMoney } from "@/lib/marketplace/currency";
 import { getShipmentStageLabel, type DashboardAnalytics, type MarketplaceStats } from "@/lib/marketplace/types";
+
+type AutomationStatus = {
+  summary: {
+    openNoQuotes: number;
+    expiringSoon: number;
+    inactiveVendorCount: number;
+  };
+  logs: {
+    id: string;
+    action: string;
+    actorEmail: string | null;
+    createdAt: string;
+  }[];
+};
 
 export default function MarketplaceDashboard({
   stats,
   analytics,
   displayCurrency,
+  isSuperAdmin = false,
   onSelectInquiry,
   onOpenBoard,
 }: {
   stats: MarketplaceStats;
   analytics?: DashboardAnalytics;
   displayCurrency: string;
+  isSuperAdmin?: boolean;
   onSelectInquiry: (inquiryId: number) => void;
   onOpenBoard: () => void;
 }) {
+  const [automation, setAutomation] = useState<AutomationStatus | null>(null);
+  const [runningSweep, setRunningSweep] = useState(false);
+
+  useEffect(() => {
+    if (!isSuperAdmin) return;
+    fetch("/api/marketplace/automation", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.success) setAutomation({ summary: d.summary, logs: d.logs || [] });
+      })
+      .catch(() => {});
+  }, [isSuperAdmin]);
+
+  const handleRunAutomationSweep = async () => {
+    setRunningSweep(true);
+    try {
+      const res = await fetch("/api/marketplace/automation", { method: "POST" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.error || "Automation sweep failed.");
+        return;
+      }
+      toast.success(
+        `Sweep complete: ${data.expiredUpdated} expired, ${data.followUpRemindersSent} reminders sent, ${data.inactiveVendorsDetected} inactive providers flagged.`
+      );
+      const refresh = await fetch("/api/marketplace/automation", { cache: "no-store" });
+      if (refresh.ok) {
+        const d = await refresh.json();
+        if (d?.success) setAutomation({ summary: d.summary, logs: d.logs || [] });
+      }
+    } catch {
+      toast.error("Unable to run automation sweep.");
+    } finally {
+      setRunningSweep(false);
+    }
+  };
   const convertedFreightValue = convertCurrency(
     stats.totalFreightValueUsd,
     "USD",
@@ -452,6 +509,66 @@ export default function MarketplaceDashboard({
           </div>
         </div>
       </div>
+
+      {/* SuperAdmin Automation & Activity Logs */}
+      {isSuperAdmin && automation && (
+        <div className="rounded-2xl border border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 shadow-2xs space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Bot className="w-4 h-4 text-[#0057FF]" />
+              <div>
+                <h3 className="text-sm font-bold text-[#0B1F3A] dark:text-white">
+                  Marketplace Automation &amp; Activity Logs
+                </h3>
+                <p className="text-xs text-slate-500">
+                  {automation.summary.openNoQuotes} unquoted RFQs ·{" "}
+                  {automation.summary.expiringSoon} expiring/due ·{" "}
+                  {automation.summary.inactiveVendorCount} inactive providers detected
+                </p>
+              </div>
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              disabled={runningSweep}
+              onClick={() => void handleRunAutomationSweep()}
+              className="rounded-lg bg-[#0057FF] hover:bg-[#0044CC] text-white text-xs font-semibold cursor-pointer"
+            >
+              {runningSweep ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" />
+                  Running Sweep...
+                </>
+              ) : (
+                "Run Automation Sweep"
+              )}
+            </Button>
+          </div>
+
+          {automation.logs.length > 0 && (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 text-xs">
+              {automation.logs.slice(0, 6).map((log) => (
+                <div
+                  key={log.id}
+                  className="rounded-lg border border-blue-100 dark:border-zinc-800 bg-[#F8FBFF]/60 dark:bg-zinc-950 p-2.5 flex items-center justify-between gap-2"
+                >
+                  <div className="min-w-0">
+                    <p className="font-mono font-bold text-[#0B1F3A] dark:text-white truncate">
+                      {log.action}
+                    </p>
+                    <p className="text-[11px] text-slate-500 truncate">
+                      {log.actorEmail || "System Automation"}
+                    </p>
+                  </div>
+                  <span className="text-[10px] text-slate-400 whitespace-nowrap">
+                    {new Date(log.createdAt).toLocaleString()}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

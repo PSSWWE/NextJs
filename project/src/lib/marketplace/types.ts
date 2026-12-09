@@ -298,6 +298,7 @@ export type PublicInquiry = {
   preferredDeliveryTime: string | null;
   expiresAt: string | null;
   visibility: string;
+  invitedVendorEmails: string[];
   insuranceRequired: boolean;
   customsRequired: boolean;
   specialHandling: string | null;

@@ -3,9 +3,11 @@ import { cookies } from "next/headers";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth/session";
+import { audit } from "@/lib/audit";
 import { getClientIp, rateLimit, rateLimitResponse } from "@/lib/rateLimit";
 import {
   ensureMarketplaceReady,
+  escapeHtml,
   generateAccessToken,
   generateReferenceCode,
   generateVerificationCode,
@@ -13,9 +15,12 @@ import {
   getMarketplaceSnapshot,
   parseOwnedRfqCookie,
   RFQ_COOKIE_NAME,
+  sendMarketplaceNotification,
   sendMarketplaceVerificationEmail,
   VENDOR_COOKIE_NAME,
 } from "@/lib/marketplace/store";
+import { matchProvidersForInquiry } from "@/lib/marketplace/matching";
+import { absoluteUrl } from "@/lib/seo";
 
 const createInquirySchema = z.object({
   customerType: z.enum(["B2B", "B2C"]).default("B2B"),
@@ -80,6 +85,7 @@ const createInquirySchema = z.object({
   preferredDeliveryTime: z.string().trim().max(60).optional().default(""),
   expiresAt: z.string().trim().max(30).optional().default(""),
   visibility: z.enum(["PUBLIC", "PRIVATE", "INVITE_ONLY"]).optional().default("PUBLIC"),
+  invitedVendorIds: z.array(z.coerce.number().int().positive()).max(20).optional().default([]),
   insuranceRequired: z.boolean().optional().default(false),
   customsRequired: z.boolean().optional().default(false),
   specialHandling: z.string().trim().max(400).optional().default(""),
@@ -154,6 +160,15 @@ export async function POST(req: NextRequest) {
         ? Number((((input.lengthCm * input.widthCm * input.heightCm) / 1000000) * input.pieces).toFixed(4))
         : null);
 
+    const invitedVendors =
+      input.invitedVendorIds.length > 0
+        ? await prisma.marketplaceVendor.findMany({
+            where: { id: { in: input.invitedVendorIds }, isActive: true, emailVerified: true },
+            select: { contactEmail: true },
+          })
+        : [];
+    const invitedVendorEmails = invitedVendors.map((v) => v.contactEmail.trim().toLowerCase());
+
     for (let attempt = 0; attempt < 3; attempt++) {
       const referenceCode = generateReferenceCode();
       try {
@@ -192,6 +207,7 @@ export async function POST(req: NextRequest) {
             preferredDeliveryTime: input.preferredDeliveryTime || null,
             expiresAt: input.expiresAt || null,
             visibility: input.visibility,
+            invitedVendorEmails: invitedVendorEmails.length > 0 ? invitedVendorEmails : undefined,
             insuranceRequired: input.insuranceRequired,
             customsRequired: input.customsRequired,
             specialHandling: input.specialHandling || null,
@@ -272,8 +288,55 @@ export async function POST(req: NextRequest) {
       ownedTokens,
       sessionUserId: session?.userId ?? null,
       sessionOrgId: session?.organizationId ?? null,
+      sessionEmail: session?.email ?? null,
       vendorCookieId,
     });
+
+    if (createdInquiry.status === "OPEN") {
+      const matched = matchProvidersForInquiry(
+        {
+          originCountry: createdInquiry.originCountry,
+          destinationCountry: createdInquiry.destinationCountry,
+          serviceMode: createdInquiry.serviceMode,
+          cargoType: createdInquiry.cargoType,
+          customsRequired: createdInquiry.customsRequired,
+          insuranceRequired: createdInquiry.insuranceRequired,
+          budgetMax: createdInquiry.budgetMax,
+          preferredDeliveryTime: createdInquiry.preferredDeliveryTime,
+        },
+        snapshot.vendors,
+        invitedVendorEmails
+      ).slice(0, 5);
+
+      const rfqUrl = absoluteUrl(`/marketplace?rfqId=${createdInquiry.id}`);
+      await Promise.all([
+        audit(
+          session?.userId
+            ? {
+                userId: session.userId,
+                email: session.email,
+                organizationId: session.organizationId ?? null,
+              }
+            : null,
+          req,
+          "marketplace.inquiry.created",
+          "MarketplaceInquiry",
+          createdInquiry.id,
+          {
+            referenceCode: createdInquiry.referenceCode,
+            matchedProviders: matched.map((m) => ({ id: m.vendor.id, score: m.score })),
+          }
+        ),
+        ...matched.map((m) =>
+          sendMarketplaceNotification({
+            to: m.vendor.contactEmail,
+            subject: `${m.isInvited ? "Invited RFQ" : "Matched RFQ"} (${m.score}% Match): ${createdInquiry.referenceCode}`,
+            html: `<p>Hello <strong>${escapeHtml(m.vendor.companyName)}</strong>, inquiry <strong>${escapeHtml(createdInquiry.referenceCode)}</strong> (${escapeHtml(createdInquiry.originCity)} → ${escapeHtml(createdInquiry.destinationCity)}) is a <strong>${m.score}% match</strong> for your capabilities. <a href="${rfqUrl}">Submit Quotation</a>.</p>`,
+            text: `Matched RFQ ${createdInquiry.referenceCode} (${m.score}% match). Quote at ${rfqUrl}`,
+          })
+        ),
+      ]);
+    }
 
     const res = NextResponse.json({
       success: true,

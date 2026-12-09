@@ -53,7 +53,12 @@ export type AuditAction =
   | "vendor.deleted"
   // files
   | "file.uploaded"
-  | "file.deleted";
+  | "file.deleted"
+  // marketplace matching & automation
+  | "marketplace.inquiry.created"
+  | "marketplace.inquiry.invited"
+  | "marketplace.quote.submitted"
+  | "marketplace.automation.run";
 
 export async function audit(
   actor: Pick<SessionPayload, "userId" | "email" | "organizationId"> | null,
