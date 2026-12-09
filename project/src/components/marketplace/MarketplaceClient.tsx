@@ -10,7 +10,6 @@ import {
   BarChart3,
   CheckCircle2,
   Clock,
-  Crown,
   ExternalLink,
   FileUp,
   Globe2,
@@ -109,7 +108,6 @@ import {
 import MarketplaceAdminPanel from "@/components/marketplace/MarketplaceAdminPanel";
 import MarketplaceDashboard from "@/components/marketplace/MarketplaceDashboard";
 import MarketplaceNotificationCenter from "@/components/marketplace/MarketplaceNotificationCenter";
-import MarketplacePlansView from "@/components/marketplace/MarketplacePlansView";
 import MarketplaceProviderDirectory from "@/components/marketplace/MarketplaceProviderDirectory";
 import MarketplaceRfqTable from "@/components/marketplace/MarketplaceRfqTable";
 import {
@@ -118,7 +116,7 @@ import {
   findCountryByName,
 } from "@/components/marketplace/CountryFlagSelect";
 
-type MarketplaceTab = "dashboard" | "board" | "vendors" | "plans" | "admin";
+type MarketplaceTab = "dashboard" | "board" | "vendors" | "admin";
 
 function ServiceModeIcon({ mode, className = "w-4 h-4" }: { mode: string; className?: string }) {
   switch (mode) {
@@ -1463,7 +1461,6 @@ export default function MarketplaceClient({
               { id: "dashboard" as const, label: "Overview Dashboard", icon: BarChart3 },
               { id: "board" as const, label: t.tabBoard, count: snapshot.stats.totalInquiries, icon: Package },
               { id: "vendors" as const, label: t.tabDirectory, count: snapshot.stats.totalVendors, icon: Users },
-              { id: "plans" as const, label: "Plans & Pricing", icon: Crown },
               {
                 id: "post" as const,
                 label: postDialogOpen ? "× Close form" : t.tabInquiry,
@@ -3994,21 +3991,6 @@ export default function MarketplaceClient({
               onExternalSearchChange={setVendorSearch}
               onDirectInquiry={(vendor) => openDirectMessage(vendor)}
               onSnapshotUpdated={(nextSnapshot) => setSnapshot(nextSnapshot)}
-            />
-          )}
-
-          {/* TAB 4: PLANS, SUBSCRIPTIONS & REVENUE STREAMS */}
-          {activeTab === "plans" && (
-            <MarketplacePlansView
-              plans={snapshot.plans ?? []}
-              currentVendor={snapshot.currentVendor}
-              isSuperAdmin={isSuperAdmin}
-              displayCurrency={displayCurrency}
-              onSnapshotUpdated={(next) => setSnapshot(next)}
-              onOpenVendorForm={() => {
-                setPostDialogOpen(false);
-                setVendorFormOpen(true);
-              }}
             />
           )}
 
