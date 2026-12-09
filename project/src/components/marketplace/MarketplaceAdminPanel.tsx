@@ -565,8 +565,7 @@ export default function MarketplaceAdminPanel({
       </Card>
 
       {/* Filters & View Switcher */}
-      <Card className="border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900">
-        <CardContent className="p-4 flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
+      <div className="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
           <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
@@ -642,8 +641,7 @@ export default function MarketplaceAdminPanel({
               </Select>
             )}
           </div>
-        </CardContent>
-      </Card>
+      </div>
 
       {/* Main Admin Registry Table */}
       {(() => {
@@ -662,7 +660,7 @@ export default function MarketplaceAdminPanel({
           const endIdx = Math.min(safePage * pageSize, totalItems);
 
           return (
-            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-blue-100 dark:border-zinc-800 text-xs text-muted-foreground">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-3 text-xs text-muted-foreground">
               <span>
                 Showing {startIdx} to {endIdx} of {totalItems} {noun}
               </span>
@@ -749,7 +747,8 @@ export default function MarketplaceAdminPanel({
           const paginatedInquiries = filteredInquiries.slice(inqStart, inqStart + inqPageSize);
 
           return (
-        <Card className="border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900">
+          <>
+          <Card className="border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900">
           <CardHeader className="pb-3 flex flex-row flex-wrap items-center justify-between gap-3">
             <CardTitle className="text-base">
               All Marketplace Shipping Inquiries &amp; Customer Details ({filteredInquiries.length})
@@ -919,15 +918,16 @@ export default function MarketplaceAdminPanel({
               </TableBody>
             </Table>
           </CardContent>
-          {renderPaginationBar(
-            filteredInquiries.length,
-            inqPage,
-            inqPageSize,
-            setInqPage,
-            setInqPageSize,
-            "inquiries"
-          )}
         </Card>
+        {renderPaginationBar(
+          filteredInquiries.length,
+          inqPage,
+          inqPageSize,
+          setInqPage,
+          setInqPageSize,
+          "inquiries"
+        )}
+        </>
         );
         }
 
@@ -937,6 +937,7 @@ export default function MarketplaceAdminPanel({
         const paginatedVendors = filteredVendors.slice(vendorStart, vendorStart + vendorPageSize);
 
         return (
+        <>
         <Card className="border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900">
           <CardHeader className="pb-3 flex flex-row flex-wrap items-center justify-between gap-3">
             <CardTitle className="text-base">
@@ -1089,15 +1090,16 @@ export default function MarketplaceAdminPanel({
               </TableBody>
             </Table>
           </CardContent>
-          {renderPaginationBar(
-            filteredVendors.length,
-            vendorPage,
-            vendorPageSize,
-            setVendorPage,
-            setVendorPageSize,
-            "vendors"
-          )}
         </Card>
+        {renderPaginationBar(
+          filteredVendors.length,
+          vendorPage,
+          vendorPageSize,
+          setVendorPage,
+          setVendorPageSize,
+          "vendors"
+        )}
+        </>
         );
       })()}
 

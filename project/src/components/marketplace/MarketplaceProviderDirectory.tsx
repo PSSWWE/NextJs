@@ -231,7 +231,7 @@ export default function MarketplaceProviderDirectory({
   return (
     <div className="space-y-5">
       {/* 6-Filter Directory Bar */}
-      <div className="rounded-2xl border border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 shadow-xs">
+      <div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 items-center">
           <div className="sm:col-span-2 lg:col-span-3">
             <Input
@@ -496,7 +496,7 @@ export default function MarketplaceProviderDirectory({
 
       {/* Pagination */}
       {filteredVendors.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200/70 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-4 py-3 text-xs text-slate-500 dark:text-slate-400">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs text-slate-500 dark:text-slate-400">
           <span>
             Showing {(safePage - 1) * pageSize + 1} to{" "}
             {Math.min(safePage * pageSize, filteredVendors.length)} of {filteredVendors.length} providers
