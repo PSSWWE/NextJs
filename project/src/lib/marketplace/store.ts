@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { sendEmail } from "@/lib/email";
 import { absoluteUrl } from "@/lib/seo";
 import { convertCurrency } from "./currency";
+import { ensureOriginalMarketplaceData, runMarketplaceInquiryBot } from "./bot";
 import {
   getServiceModeLabel,
   type DashboardAnalytics,
@@ -1023,6 +1024,7 @@ export async function ensureMarketplaceReady(): Promise<void> {
     `);
 
     await seedMarketplaceIfEmpty();
+    await ensureOriginalMarketplaceData();
     await prisma.marketplaceVendor.updateMany({
       where: {
         companyName: {
@@ -1118,7 +1120,7 @@ export async function sendMarketplaceNotification(opts: {
   text: string;
 }): Promise<void> {
   const email = opts.to?.trim();
-  if (!email || /-example\./i.test(email)) return;
+  if (!email || /-example\.|@demo\.psswwe\.com$/i.test(email)) return;
   try {
     await sendEmail({
       to: email,
@@ -1173,12 +1175,13 @@ export async function getMarketplaceSnapshot(opts?: {
 }): Promise<MarketplaceSnapshot> {
   try {
     await ensureMarketplaceReady();
+    await runMarketplaceInquiryBot().catch(() => null);
 
     const [rawInquiries, rawVendors] = await Promise.all([
       prisma.marketplaceInquiry.findMany({
         where: { emailVerified: true },
         orderBy: { createdAt: "desc" },
-        take: 60,
+        take: 250,
         include: {
           quotes: {
             orderBy: { price: "asc" },

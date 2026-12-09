@@ -58,7 +58,9 @@ export type AuditAction =
   | "marketplace.inquiry.created"
   | "marketplace.inquiry.invited"
   | "marketplace.quote.submitted"
-  | "marketplace.automation.run";
+  | "marketplace.automation.run"
+  | "marketplace.bot.toggle"
+  | "marketplace.bot.run";
 
 export async function audit(
   actor: Pick<SessionPayload, "userId" | "email" | "organizationId"> | null,

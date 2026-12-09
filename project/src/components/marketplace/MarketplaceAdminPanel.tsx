@@ -160,6 +160,12 @@ export default function MarketplaceAdminPanel({
   const [editStatus, setEditStatus] = useState("OPEN");
   const [editEmailVerified, setEditEmailVerified] = useState(true);
   const [editNotes, setEditNotes] = useState("");
+  const [botStatus, setBotStatus] = useState<{
+    enabled: boolean;
+    lastRun: string | null;
+    totalCreated: number;
+  } | null>(null);
+  const [botBusy, setBotBusy] = useState(false);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -175,6 +181,12 @@ export default function MarketplaceAdminPanel({
       setStats(data.stats);
       setInquiries(data.inquiries ?? []);
       setVendors(data.vendors ?? []);
+
+      const autoRes = await fetch("/api/marketplace/automation", { cache: "no-store" });
+      if (autoRes.ok) {
+        const autoData = await autoRes.json();
+        if (autoData.botStatus) setBotStatus(autoData.botStatus);
+      }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to load admin data");
     } finally {
@@ -365,6 +377,48 @@ export default function MarketplaceAdminPanel({
     }
   };
 
+  const handleToggleBot = async () => {
+    if (!botStatus) return;
+    setBotBusy(true);
+    try {
+      const res = await fetch("/api/marketplace/automation", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "toggle_bot", enabled: !botStatus.enabled }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to toggle bot");
+      setBotStatus(data.botStatus);
+      toast.success(data.botStatus.enabled ? "Marketplace Inquiry Bot resumed." : "Marketplace Inquiry Bot paused.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Unable to update bot status");
+    } finally {
+      setBotBusy(false);
+    }
+  };
+
+  const handleRunBotNow = async () => {
+    setBotBusy(true);
+    try {
+      const res = await fetch("/api/marketplace/automation", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "run_bot" }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Bot run failed");
+      if (data.botStatus) setBotStatus(data.botStatus);
+      toast.success(
+        `Bot added ${data.createdCount} inquiries (${data.pakistanCount} Pakistan, ${data.globalCount} Global).`
+      );
+      await syncAfterMutation();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Bot run failed");
+    } finally {
+      setBotBusy(false);
+    }
+  };
+
   if (forbidden) {
     return (
       <Card className="max-w-lg mx-auto border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900">
@@ -441,6 +495,56 @@ export default function MarketplaceAdminPanel({
           </CardContent>
         </Card>
       </div>
+
+      {/* Inquiry Bot Control Card */}
+      <Card className="border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900">
+        <CardContent className="p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-sm font-bold text-[#0B1F3A] dark:text-white">
+                Automated Inquiry Bot (60% Pakistan / 40% Global)
+              </p>
+              <Badge
+                variant={botStatus?.enabled ? "default" : "secondary"}
+                className={
+                  botStatus?.enabled
+                    ? "bg-emerald-600 text-white"
+                    : "bg-slate-200 text-slate-700 dark:bg-zinc-800 dark:text-slate-300"
+                }
+              >
+                {botStatus?.enabled ? "Active (2-3 RFQs/day)" : "Paused"}
+              </Badge>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Automatically posts 2–3 daily shipping inquiries (60% Pakistan, 40% International) using dummy contacts until you pause it.
+              {botStatus ? ` Total bot RFQs: ${botStatus.totalCreated}` : ""}
+              {botStatus?.lastRun ? ` · Last run: ${new Date(botStatus.lastRun).toLocaleString()}` : ""}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={botBusy || !botStatus}
+              onClick={handleToggleBot}
+              className="h-8 text-xs cursor-pointer"
+            >
+              {botStatus?.enabled ? "Pause Bot" : "Resume Bot"}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              disabled={botBusy}
+              onClick={handleRunBotNow}
+              className="h-8 bg-[#0057FF] hover:bg-[#0046D5] text-white text-xs cursor-pointer"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${botBusy ? "animate-spin" : ""}`} />
+              Generate 2–3 RFQs Now
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Filters & View Switcher */}
       <Card className="border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900">

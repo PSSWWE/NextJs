@@ -7,6 +7,11 @@ import {
   escapeHtml,
   sendMarketplaceNotification,
 } from "@/lib/marketplace/store";
+import {
+  getMarketplaceBotStatus,
+  runMarketplaceInquiryBot,
+  setMarketplaceBotEnabled,
+} from "@/lib/marketplace/bot";
 import { absoluteUrl } from "@/lib/seo";
 
 export async function GET(req: NextRequest) {
@@ -17,7 +22,7 @@ export async function GET(req: NextRequest) {
     await ensureMarketplaceReady();
     const todayStr = new Date().toISOString().slice(0, 10);
 
-    const [logs, openNoQuotes, expiringSoon, inactiveVendors] = await Promise.all([
+    const [logs, openNoQuotes, expiringSoon, inactiveVendors, botStatus] = await Promise.all([
       prisma.auditLog.findMany({
         where: { action: { startsWith: "marketplace." } },
         orderBy: { createdAt: "desc" },
@@ -44,10 +49,12 @@ export async function GET(req: NextRequest) {
           createdAt: true,
         },
       }),
+      getMarketplaceBotStatus(),
     ]);
 
     return NextResponse.json({
       success: true,
+      botStatus,
       summary: {
         openNoQuotes,
         expiringSoon,
@@ -79,6 +86,46 @@ export async function POST(req: NextRequest) {
 
   try {
     await ensureMarketplaceReady();
+    const body = (await req.json().catch(() => ({}))) as {
+      action?: string;
+      enabled?: boolean;
+    };
+
+    if (body.action === "toggle_bot") {
+      const botStatus = await setMarketplaceBotEnabled(Boolean(body.enabled));
+      await audit(
+        {
+          userId: auth.session.userId,
+          email: auth.session.email,
+          organizationId: auth.session.organizationId ?? null,
+        },
+        req,
+        "marketplace.bot.toggle",
+        "Marketplace",
+        null,
+        { enabled: botStatus.enabled }
+      );
+      return NextResponse.json({ success: true, botStatus });
+    }
+
+    if (body.action === "run_bot") {
+      const result = await runMarketplaceInquiryBot({ force: true });
+      const botStatus = await getMarketplaceBotStatus();
+      await audit(
+        {
+          userId: auth.session.userId,
+          email: auth.session.email,
+          organizationId: auth.session.organizationId ?? null,
+        },
+        req,
+        "marketplace.bot.run",
+        "Marketplace",
+        null,
+        result
+      );
+      return NextResponse.json({ success: true, ...result, botStatus });
+    }
+
     const todayStr = new Date().toISOString().slice(0, 10);
     const marketplaceUrl = absoluteUrl("/marketplace");
 
