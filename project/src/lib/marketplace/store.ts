@@ -14,6 +14,7 @@ import {
   type PublicQuote,
   type PublicVendor,
   type RfqAttachment,
+  type VendorReview,
 } from "./types";
 
 export const RFQ_COOKIE_NAME = "pss_mkt_rfqs";
@@ -21,6 +22,23 @@ export const VENDOR_COOKIE_NAME = "pss_mkt_vendor";
 
 let tablesBootstrapped = false;
 let bootstrapPromise: Promise<void> | null = null;
+
+function parseVendorReviews(raw: unknown): VendorReview[] {
+  if (Array.isArray(raw)) {
+    return raw.filter((r): r is VendorReview => Boolean(r && typeof r === "object" && "comment" in r));
+  }
+  if (typeof raw === "string") {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        return parsed.filter((r): r is VendorReview => Boolean(r && typeof r === "object" && "comment" in r));
+      }
+    } catch {
+      return [];
+    }
+  }
+  return [];
+}
 
 function parseAttachments(raw: unknown): RfqAttachment[] {
   if (Array.isArray(raw)) {
@@ -654,6 +672,17 @@ export async function ensureMarketplaceReady(): Promise<void> {
     await ensureColumnExists("MarketplaceVendor", "emailVerificationCode", "VARCHAR(191) NULL");
     await ensureColumnExists("MarketplaceVendor", "emailVerificationToken", "VARCHAR(191) NULL");
     await ensureColumnExists("MarketplaceVendor", "emailVerificationExpires", "DATETIME(3) NULL");
+    await ensureColumnExists("MarketplaceVendor", "logoUrl", "VARCHAR(500) NULL");
+    await ensureColumnExists("MarketplaceVendor", "headquarters", "VARCHAR(191) NULL");
+    await ensureColumnExists("MarketplaceVendor", "operatingCountries", "JSON NULL");
+    await ensureColumnExists("MarketplaceVendor", "registrationNumber", "VARCHAR(191) NULL");
+    await ensureColumnExists("MarketplaceVendor", "yearsInOperation", "INTEGER NOT NULL DEFAULT 5");
+    await ensureColumnExists("MarketplaceVendor", "responseRatePct", "INTEGER NOT NULL DEFAULT 96");
+    await ensureColumnExists("MarketplaceVendor", "avgResponseHours", "DOUBLE NOT NULL DEFAULT 2.5");
+    await ensureColumnExists("MarketplaceVendor", "serviceAvailability", "VARCHAR(191) NOT NULL DEFAULT '24/7 Global Desk'");
+    await ensureColumnExists("MarketplaceVendor", "priceRangeTier", "VARCHAR(191) NOT NULL DEFAULT 'MID_MARKET'");
+    await ensureColumnExists("MarketplaceVendor", "typicalDeliveryDays", "VARCHAR(191) NOT NULL DEFAULT '2-5 Days'");
+    await ensureColumnExists("MarketplaceVendor", "reviews", "JSON NULL");
 
     await ensureColumnExists("MarketplaceInquiry", "emailVerified", "BOOLEAN NOT NULL DEFAULT true");
     await ensureColumnExists("MarketplaceInquiry", "emailVerificationCode", "VARCHAR(191) NULL");
@@ -905,24 +934,42 @@ export async function getMarketplaceSnapshot(opts?: {
       }),
     ]);
 
-    const vendors: PublicVendor[] = rawVendors.map((v) => ({
-      id: v.id,
-      organizationId: v.organizationId,
-      accountSource: v.organizationId || v.userId ? "SAAS" : "GUEST",
-      companyName: v.companyName,
-      providerType: v.providerType,
-      country: v.country,
-      countryCode: v.countryCode,
-      city: v.city,
-      serviceModes: parseStringArray(v.serviceModes),
-      regionsServed: parseStringArray(v.regionsServed),
-      website: v.website,
-      description: v.description,
-      verified: v.verified,
-      rating: v.rating,
-      completedShipments: v.completedShipments,
-      quoteCount: v._count.quotes,
-    }));
+    const mapVendor = (v: (typeof rawVendors)[number]): PublicVendor => {
+      const operatingCountries = parseStringArray(v.operatingCountries);
+      return {
+        id: v.id,
+        organizationId: v.organizationId,
+        accountSource: v.organizationId || v.userId ? "SAAS" : "GUEST",
+        companyName: v.companyName,
+        providerType: v.providerType,
+        country: v.country,
+        countryCode: v.countryCode,
+        city: v.city,
+        headquarters: v.headquarters || `${v.city ? `${v.city}, ` : ""}${v.country}`,
+        operatingCountries: operatingCountries.length > 0 ? operatingCountries : [v.country],
+        serviceModes: parseStringArray(v.serviceModes),
+        regionsServed: parseStringArray(v.regionsServed),
+        website: v.website,
+        logoUrl: v.logoUrl ?? null,
+        contactEmail: v.contactEmail,
+        contactPhone: v.contactPhone ?? null,
+        registrationNumber: v.registrationNumber ?? null,
+        yearsInOperation: v.yearsInOperation ?? 5,
+        responseRatePct: v.responseRatePct ?? 96,
+        avgResponseHours: v.avgResponseHours ?? 2.5,
+        serviceAvailability: v.serviceAvailability ?? "24/7 Global Desk",
+        priceRangeTier: v.priceRangeTier ?? "MID_MARKET",
+        typicalDeliveryDays: v.typicalDeliveryDays ?? "2-5 Days",
+        reviews: parseVendorReviews(v.reviews),
+        description: v.description,
+        verified: v.verified,
+        rating: v.rating,
+        completedShipments: v.completedShipments,
+        quoteCount: v._count?.quotes ?? 0,
+      };
+    };
+
+    const vendors: PublicVendor[] = rawVendors.map(mapVendor);
 
     let currentVendor: PublicVendor | null = null;
     if (opts?.sessionOrgId) {
@@ -1346,24 +1393,40 @@ export async function queryPaginatedVendors(opts: {
     include: { _count: { select: { quotes: true } } },
   });
 
-  let items: PublicVendor[] = rows.map((v) => ({
-    id: v.id,
-    organizationId: v.organizationId,
-    accountSource: v.organizationId || v.userId ? "SAAS" : "GUEST",
-    companyName: v.companyName,
-    providerType: v.providerType,
-    country: v.country,
-    countryCode: v.countryCode,
-    city: v.city,
-    serviceModes: parseStringArray(v.serviceModes),
-    regionsServed: parseStringArray(v.regionsServed),
-    website: v.website,
-    description: v.description,
-    verified: v.verified,
-    rating: v.rating,
-    completedShipments: v.completedShipments,
-    quoteCount: v._count.quotes,
-  }));
+  let items: PublicVendor[] = rows.map((v) => {
+    const operatingCountries = parseStringArray(v.operatingCountries);
+    return {
+      id: v.id,
+      organizationId: v.organizationId,
+      accountSource: v.organizationId || v.userId ? "SAAS" : "GUEST",
+      companyName: v.companyName,
+      providerType: v.providerType,
+      country: v.country,
+      countryCode: v.countryCode,
+      city: v.city,
+      headquarters: v.headquarters || `${v.city ? `${v.city}, ` : ""}${v.country}`,
+      operatingCountries: operatingCountries.length > 0 ? operatingCountries : [v.country],
+      serviceModes: parseStringArray(v.serviceModes),
+      regionsServed: parseStringArray(v.regionsServed),
+      website: v.website,
+      logoUrl: v.logoUrl ?? null,
+      contactEmail: v.contactEmail,
+      contactPhone: v.contactPhone ?? null,
+      registrationNumber: v.registrationNumber ?? null,
+      yearsInOperation: v.yearsInOperation ?? 5,
+      responseRatePct: v.responseRatePct ?? 96,
+      avgResponseHours: v.avgResponseHours ?? 2.5,
+      serviceAvailability: v.serviceAvailability ?? "24/7 Global Desk",
+      priceRangeTier: v.priceRangeTier ?? "MID_MARKET",
+      typicalDeliveryDays: v.typicalDeliveryDays ?? "2-5 Days",
+      reviews: parseVendorReviews(v.reviews),
+      description: v.description,
+      verified: v.verified,
+      rating: v.rating,
+      completedShipments: v.completedShipments,
+      quoteCount: v._count.quotes,
+    };
+  });
 
   if (opts.region && opts.region !== "ALL") {
     items = items.filter(

@@ -135,6 +135,29 @@ export const CARGO_TYPES = [
   "General Palletized Cargo",
 ] as const;
 
+export type VendorReview = {
+  id: string;
+  authorName: string;
+  company?: string | null;
+  rating: number;
+  comment: string;
+  createdAt: string;
+};
+
+export const PRICE_RANGE_TIERS = [
+  { value: "ECONOMY", label: "Economy / Budget" },
+  { value: "MID_MARKET", label: "Competitive / Mid-Market" },
+  { value: "PREMIUM", label: "Premium Express" },
+] as const;
+
+export type PriceRangeTier = (typeof PRICE_RANGE_TIERS)[number]["value"];
+
+export const DELIVERY_TIME_WINDOWS = [
+  { value: "EXPRESS_1_3", label: "Express (1–3 Days)" },
+  { value: "STANDARD_3_7", label: "Standard (3–7 Days)" },
+  { value: "FREIGHT_7_21", label: "Ocean / Rail (7–21+ Days)" },
+] as const;
+
 export type PublicVendor = {
   id: number;
   organizationId: number | null;
@@ -144,9 +167,22 @@ export type PublicVendor = {
   country: string;
   countryCode: string;
   city: string;
+  headquarters: string;
+  operatingCountries: string[];
   serviceModes: string[];
   regionsServed: string[];
   website: string | null;
+  logoUrl: string | null;
+  contactEmail: string;
+  contactPhone: string | null;
+  registrationNumber: string | null;
+  yearsInOperation: number;
+  responseRatePct: number;
+  avgResponseHours: number;
+  serviceAvailability: string;
+  priceRangeTier: string;
+  typicalDeliveryDays: string;
+  reviews: VendorReview[];
   description: string;
   verified: boolean;
   rating: number;

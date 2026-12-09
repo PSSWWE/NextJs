@@ -9,13 +9,8 @@ import {
   Award,
   BarChart3,
   CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
-  ChevronsLeft,
-  ChevronsRight,
   Clock,
   ExternalLink,
-  Eye,
   FileUp,
   Globe2,
   Handshake,
@@ -72,6 +67,7 @@ import {
   CUSTOMER_SEGMENTS,
   GLOBAL_REGIONS,
   INCOTERMS,
+  PRICE_RANGE_TIERS,
   PROVIDER_TYPES,
   RFQ_VISIBILITIES,
   SERVICE_MODES,
@@ -96,6 +92,7 @@ import {
 } from "@/lib/marketplace/i18n";
 import MarketplaceAdminPanel from "@/components/marketplace/MarketplaceAdminPanel";
 import MarketplaceDashboard from "@/components/marketplace/MarketplaceDashboard";
+import MarketplaceProviderDirectory from "@/components/marketplace/MarketplaceProviderDirectory";
 import MarketplaceRfqTable from "@/components/marketplace/MarketplaceRfqTable";
 import {
   CitySelect,
@@ -191,12 +188,8 @@ export default function MarketplaceClient({
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [quoteSort, setQuoteSort] = useState<"price" | "speed">("price");
 
-  // Directory Filters & Pagination
+  // Directory Search
   const [vendorSearch, setVendorSearch] = useState("");
-  const [vendorTypeFilter, setVendorTypeFilter] = useState<string>("ALL");
-  const [vendorRegionFilter, setVendorRegionFilter] = useState<string>("ALL");
-  const [vendorPage, setVendorPage] = useState(1);
-  const [vendorPageSize, setVendorPageSize] = useState(10);
 
   // Inquiry Form State
   const [rfqCustomerType, setRfqCustomerType] = useState<"B2B" | "B2C">("B2B");
@@ -296,6 +289,14 @@ export default function MarketplaceClient({
   const [vEmail, setVEmail] = useState(defaultEmail);
   const [vPhone, setVPhone] = useState("");
   const [vWebsite, setVWebsite] = useState("");
+  const [vHeadquarters, setVHeadquarters] = useState("");
+  const [vLogoUrl, setVLogoUrl] = useState("");
+  const [vRegistrationNumber, setVRegistrationNumber] = useState("");
+  const [vYearsInOperation, setVYearsInOperation] = useState("5");
+  const [vServiceAvailability, setVServiceAvailability] = useState("24/7 Global Desk");
+  const [vPriceRangeTier, setVPriceRangeTier] = useState("MID_MARKET");
+  const [vTypicalDeliveryDays, setVTypicalDeliveryDays] = useState("2-5 Days");
+  const [vOperatingCountries, setVOperatingCountries] = useState("");
   const [vDescription, setVDescription] = useState("");
   const [vSubmitting, setVSubmitting] = useState(false);
 
@@ -532,38 +533,6 @@ export default function MarketplaceClient({
       (a, b) => a.transitDaysMin - b.transitDaysMin
     )[0]?.id ?? null;
   }, [selectedInquiry]);
-
-  const filteredVendors = useMemo(() => {
-    const q = vendorSearch.trim().toLowerCase();
-    return snapshot.vendors.filter((v) => {
-      if (vendorTypeFilter !== "ALL" && v.providerType !== vendorTypeFilter) return false;
-      if (
-        vendorRegionFilter !== "ALL" &&
-        !v.regionsServed.includes(vendorRegionFilter) &&
-        !v.regionsServed.includes("Global")
-      ) {
-        return false;
-      }
-      if (!q) return true;
-      return (
-        v.companyName.toLowerCase().includes(q) ||
-        v.country.toLowerCase().includes(q) ||
-        v.city.toLowerCase().includes(q) ||
-        v.description.toLowerCase().includes(q)
-      );
-    });
-  }, [snapshot.vendors, vendorSearch, vendorTypeFilter, vendorRegionFilter]);
-
-  const vendorTotalPages = Math.max(1, Math.ceil(filteredVendors.length / vendorPageSize));
-  const safeVendorPage = Math.min(vendorPage, vendorTotalPages);
-  const paginatedVendors = useMemo(() => {
-    const start = (safeVendorPage - 1) * vendorPageSize;
-    return filteredVendors.slice(start, start + vendorPageSize);
-  }, [filteredVendors, safeVendorPage, vendorPageSize]);
-
-  useEffect(() => {
-    setVendorPage(1);
-  }, [vendorSearch, vendorTypeFilter, vendorRegionFilter, vendorPageSize]);
 
   const handleAttachmentUpload = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
@@ -933,6 +902,16 @@ export default function MarketplaceClient({
           contactEmail: vEmail,
           contactPhone: vPhone,
           website: vWebsite,
+          headquarters: vHeadquarters,
+          logoUrl: vLogoUrl,
+          registrationNumber: vRegistrationNumber,
+          yearsInOperation: Number(vYearsInOperation) || 5,
+          serviceAvailability: vServiceAvailability,
+          priceRangeTier: vPriceRangeTier,
+          typicalDeliveryDays: vTypicalDeliveryDays,
+          operatingCountries: vOperatingCountries
+            ? vOperatingCountries.split(",").map((s) => s.trim()).filter(Boolean)
+            : [],
           description: vDescription,
         }),
       });
@@ -2095,6 +2074,97 @@ export default function MarketplaceClient({
                         />
                       </div>
                     </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <div className="space-y-1">
+                          <Label className="text-[11px] font-semibold text-[#0B1F3A] dark:text-slate-200">
+                            Headquarters Address / Hub
+                          </Label>
+                          <Input
+                            value={vHeadquarters}
+                            onChange={(e) => setVHeadquarters(e.target.value)}
+                            placeholder="e.g. Dubai Logistics City, UAE"
+                            className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-[11px] font-semibold text-[#0B1F3A] dark:text-slate-200">
+                            Company Registration / License #
+                          </Label>
+                          <Input
+                            value={vRegistrationNumber}
+                            onChange={(e) => setVRegistrationNumber(e.target.value)}
+                            placeholder="e.g. IATA-12345 / SECP-9981"
+                            className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-[11px] font-semibold text-[#0B1F3A] dark:text-slate-200">
+                            Company Logo URL
+                          </Label>
+                          <Input
+                            value={vLogoUrl}
+                            onChange={(e) => setVLogoUrl(e.target.value)}
+                            placeholder="https://.../logo.png"
+                            className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                        <div className="space-y-1">
+                          <Label className="text-[11px] font-semibold">Years in Operation</Label>
+                          <Input
+                            type="number"
+                            min="1"
+                            value={vYearsInOperation}
+                            onChange={(e) => setVYearsInOperation(e.target.value)}
+                            className="h-9 text-xs"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-[11px] font-semibold">Availability</Label>
+                          <Input
+                            value={vServiceAvailability}
+                            onChange={(e) => setVServiceAvailability(e.target.value)}
+                            placeholder="24/7 Global Desk"
+                            className="h-9 text-xs"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-[11px] font-semibold">Price Tier</Label>
+                          <Select value={vPriceRangeTier} onValueChange={setVPriceRangeTier}>
+                            <SelectTrigger className="h-9 text-xs">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {PRICE_RANGE_TIERS.map((p) => (
+                                <SelectItem key={p.value} value={p.value}>
+                                  {p.label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-[11px] font-semibold">Typical Delivery</Label>
+                          <Input
+                            value={vTypicalDeliveryDays}
+                            onChange={(e) => setVTypicalDeliveryDays(e.target.value)}
+                            placeholder="2-5 Days"
+                            className="h-9 text-xs"
+                          />
+                        </div>
+                        <div className="space-y-1 col-span-2 sm:col-span-1">
+                          <Label className="text-[11px] font-semibold">Operating Countries</Label>
+                          <Input
+                            value={vOperatingCountries}
+                            onChange={(e) => setVOperatingCountries(e.target.value)}
+                            placeholder="Pakistan, UAE, UK..."
+                            className="h-9 text-xs"
+                          />
+                        </div>
+                      </div>
 
                   {/* Capabilities Overview */}
                     <div className="space-y-1">
@@ -3569,208 +3639,13 @@ export default function MarketplaceClient({
 
           {/* TAB 3: GLOBAL PROVIDER DIRECTORY */}
           {activeTab === "vendors" && (
-            <div className="space-y-6">
-              <div className="rounded-2xl border border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 sm:p-5 shadow-xs grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
-                <div className="md:col-span-6 relative">
-                  <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  <Input
-                    value={vendorSearch}
-                    onChange={(e) => setVendorSearch(e.target.value)}
-                    placeholder="Search providers by company, city, country, or capabilities..."
-                    className="pl-9 h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100"
-                  />
-                </div>
-
-                <div className="md:col-span-3">
-                  <Select value={vendorTypeFilter} onValueChange={setVendorTypeFilter}>
-                    <SelectTrigger className="w-full h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100">
-                      <SelectValue placeholder="Provider type" />
-                    </SelectTrigger>
-                    <SelectContent className="bg-white dark:bg-zinc-900 border-blue-200 dark:border-zinc-700">
-                      <SelectItem value="ALL">All Provider Types</SelectItem>
-                      {PROVIDER_TYPES.map((pt) => (
-                        <SelectItem key={pt.value} value={pt.value}>
-                          {pt.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="md:col-span-3">
-                  <Select value={vendorRegionFilter} onValueChange={setVendorRegionFilter}>
-                    <SelectTrigger className="w-full h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100">
-                      <SelectValue placeholder="Region" />
-                    </SelectTrigger>
-                    <SelectContent className="bg-white dark:bg-zinc-900 border-blue-200 dark:border-zinc-700">
-                      <SelectItem value="ALL">All Regions</SelectItem>
-                      {GLOBAL_REGIONS.map((reg) => (
-                        <SelectItem key={reg} value={reg}>
-                          {reg}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2.5">
-                {paginatedVendors.map((vendor) => (
-                  <div
-                    key={vendor.id}
-                    className="rounded-xl border border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-3 flex flex-col justify-between gap-2.5 shadow-2xs hover:-translate-y-0.5 hover:border-[#0057FF]/45 hover:shadow-md transition-all"
-                  >
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between gap-1.5">
-                        <span className="inline-block rounded-full bg-blue-50 dark:bg-blue-950/60 border border-blue-200/70 dark:border-blue-800/70 px-2 py-0.5 text-[10px] font-bold text-[#0057FF] dark:text-sky-400 truncate">
-                          {getProviderTypeLabel(vendor.providerType)}
-                        </span>
-                        {vendor.verified && (
-                          <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/70 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 shrink-0">
-                            <ShieldCheck className="w-2.5 h-2.5" />
-                            Verified
-                          </span>
-                        )}
-                      </div>
-
-                      <h3 className="text-sm font-bold text-[#0B1F3A] dark:text-white truncate">
-                        {vendor.companyName}
-                      </h3>
-
-                      <div className="flex items-center justify-between gap-1.5 text-[11px] font-medium text-[#475569] dark:text-slate-400">
-                        <span className="inline-flex items-center gap-1 truncate">
-                          <MapPin className="w-3 h-3 text-[#0057FF] dark:text-sky-400 shrink-0" />
-                          <span className="truncate">{vendor.city}, {vendor.country}</span>
-                        </span>
-                      </div>
-
-                      <div className="flex items-center gap-2 text-[11px] text-[#475569] dark:text-slate-400">
-                        <span className="inline-flex items-center gap-0.5 font-bold text-[#0B1F3A] dark:text-white">
-                          <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
-                          {vendor.rating.toFixed(1)}
-                        </span>
-                        <span className="tabular-nums">
-                          · {vendor.completedShipments.toLocaleString()} jobs
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="pt-2 border-t border-blue-100 dark:border-zinc-800 flex items-center gap-1.5">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setSelectedVendorProfile(vendor)}
-                        className="h-7 px-2 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-[11px] font-semibold text-[#0B1F3A] dark:text-slate-200 hover:border-[#0057FF] cursor-pointer flex-1"
-                      >
-                        <Eye className="w-3 h-3 mr-1 text-[#0057FF] dark:text-sky-400" />
-                        View Profile
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        onClick={() => openDirectMessage(vendor)}
-                        className="h-7 px-2 rounded-lg bg-[#0057FF] hover:bg-[#0046D5] text-[11px] font-semibold text-white cursor-pointer flex-1"
-                      >
-                        <MessageSquare className="w-3 h-3 mr-1" />
-                        Direct Msg
-                      </Button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Provider Directory Pagination Bar */}
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2 text-xs text-slate-600 dark:text-slate-400">
-                <div>
-                  Showing{" "}
-                  <span className="font-semibold text-[#0B1F3A] dark:text-white tabular-nums">
-                    {filteredVendors.length === 0 ? 0 : (safeVendorPage - 1) * vendorPageSize + 1}
-                  </span>{" "}
-                  to{" "}
-                  <span className="font-semibold text-[#0B1F3A] dark:text-white tabular-nums">
-                    {Math.min(safeVendorPage * vendorPageSize, filteredVendors.length)}
-                  </span>{" "}
-                  of{" "}
-                  <span className="font-semibold text-[#0B1F3A] dark:text-white tabular-nums">
-                    {filteredVendors.length}
-                  </span>{" "}
-                  providers
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3">
-                  <div className="flex items-center gap-2">
-                    <span>Rows per page</span>
-                    <Select
-                      value={String(vendorPageSize)}
-                      onValueChange={(val) => setVendorPageSize(Number(val))}
-                    >
-                      <SelectTrigger className="h-8 w-[70px] rounded-lg border-blue-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-xs font-medium">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent className="bg-white dark:bg-zinc-900 border-blue-200 dark:border-zinc-700">
-                        {[10, 20, 50, 100].map((size) => (
-                          <SelectItem key={size} value={String(size)}>
-                            {size}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <span className="tabular-nums font-medium text-[#0B1F3A] dark:text-slate-200">
-                    Page {safeVendorPage} of {vendorTotalPages}
-                  </span>
-
-                  <div className="flex items-center gap-1">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="icon"
-                      onClick={() => setVendorPage(1)}
-                      disabled={safeVendorPage <= 1}
-                      aria-label="First page"
-                      className="h-8 w-8 rounded-lg border-blue-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 cursor-pointer"
-                    >
-                      <ChevronsLeft className="w-3.5 h-3.5" />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="icon"
-                      onClick={() => setVendorPage((p) => Math.max(1, p - 1))}
-                      disabled={safeVendorPage <= 1}
-                      aria-label="Previous page"
-                      className="h-8 w-8 rounded-lg border-blue-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 cursor-pointer"
-                    >
-                      <ChevronLeft className="w-3.5 h-3.5" />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="icon"
-                      onClick={() => setVendorPage((p) => Math.min(vendorTotalPages, p + 1))}
-                      disabled={safeVendorPage >= vendorTotalPages}
-                      aria-label="Next page"
-                      className="h-8 w-8 rounded-lg border-blue-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 cursor-pointer"
-                    >
-                      <ChevronRight className="w-3.5 h-3.5" />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="icon"
-                      onClick={() => setVendorPage(vendorTotalPages)}
-                      disabled={safeVendorPage >= vendorTotalPages}
-                      aria-label="Last page"
-                      className="h-8 w-8 rounded-lg border-blue-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 cursor-pointer"
-                    >
-                      <ChevronsRight className="w-3.5 h-3.5" />
-                    </Button>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <MarketplaceProviderDirectory
+              vendors={snapshot.vendors}
+              externalSearch={vendorSearch}
+              onExternalSearchChange={setVendorSearch}
+              onDirectInquiry={(vendor) => openDirectMessage(vendor)}
+              onSnapshotUpdated={(nextSnapshot) => setSnapshot(nextSnapshot)}
+            />
           )}
 
           {/* TAB 5: SUPER ADMIN MARKETPLACE DASHBOARD (Integrated right inside /marketplace) */}

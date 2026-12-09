@@ -719,6 +719,17 @@ model MarketplaceVendor {
   contactEmail             String
   contactPhone             String?
   website                  String?
+  logoUrl                  String?
+  headquarters             String?
+  operatingCountries       Json?
+  registrationNumber       String?
+  yearsInOperation         Int                @default(5)
+  responseRatePct          Int                @default(96)
+  avgResponseHours         Float              @default(2.5)
+  serviceAvailability      String             @default("24/7 Global Desk")
+  priceRangeTier           String             @default("MID_MARKET")
+  typicalDeliveryDays      String             @default("2-5 Days")
+  reviews                  Json?
   description              String             @db.Text
   verified                 Boolean            @default(false)
   emailVerified            Boolean            @default(true)
