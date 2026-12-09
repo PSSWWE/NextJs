@@ -68,8 +68,7 @@ const shipmentColumns: ColumnOption[] = [
   { id: "parties", label: "Sender / Recipient" },
   { id: "country", label: "Country" },
   { id: "type", label: "Type" },
-  { id: "pieces", label: "Pcs" },
-  { id: "weight", label: "Weight" },
+  { id: "weight", label: "Weight / CBM" },
   { id: "tracking", label: "Tracking" },
   { id: "totalValue", label: "Total Value" },
   { id: "actions", label: "Actions" },
@@ -95,7 +94,6 @@ export default function ShipmentsPage() {
     parties: true,
     country: true,
     type: true,
-    pieces: true,
     weight: true,
     tracking: true,
     totalValue: true,
@@ -1514,26 +1512,14 @@ export default function ShipmentsPage() {
                       </button>
                     </th>
                   )}
-                  {visibleColumns.pieces !== false && (
-                    <th className="px-2 sm:px-3 lg:px-4 py-2 text-left">
-                      <button
-                        onClick={() => handleSort("amount")}
-                        className="flex items-center hover:text-gray-700 dark:hover:text-gray-200"
-                      >
-                        <span className="hidden sm:inline">Pcs</span>
-                        <span className="sm:hidden">P</span>
-                        {getSortIcon("amount")}
-                      </button>
-                    </th>
-                  )}
                   {visibleColumns.weight !== false && (
-                    <th className="px-2 sm:px-3 lg:px-4 py-2 text-left">
+                    <th className="px-2 sm:px-3 lg:px-4 py-2 text-left whitespace-nowrap">
                       <button
                         onClick={() => handleSort("totalWeight")}
                         className="flex items-center hover:text-gray-700 dark:hover:text-gray-200"
                       >
-                        <span className="hidden sm:inline">Weight</span>
-                        <span className="sm:hidden">W</span>
+                        <span className="hidden sm:inline">Weight / CBM</span>
+                        <span className="sm:hidden">W / Pcs</span>
                         {getSortIcon("totalWeight")}
                       </button>
                     </th>
@@ -1641,12 +1627,26 @@ export default function ShipmentsPage() {
                       {visibleColumns.type !== false && (
                         <td className="px-2 sm:px-3 lg:px-4 py-2 sm:py-3">{shipment.packaging || "N/A"}</td>
                       )}
-                      {visibleColumns.pieces !== false && (
-                        <td className="px-2 sm:px-3 lg:px-4 py-2 sm:py-3">{shipment.amount || 1}</td>
-                      )}
-                      {visibleColumns.weight !== false && (
-                        <td className="px-2 sm:px-3 lg:px-4 py-2 sm:py-3">{shipment.totalWeight || shipment.weight || 0}</td>
-                      )}
+                      {visibleColumns.weight !== false && (() => {
+                        const l = Number(shipment.length || 0);
+                        const w = Number(shipment.width || 0);
+                        const h = Number(shipment.height || 0);
+                        const pcs = Number(shipment.amount || 1);
+                        const cbmVal =
+                          l > 0 && w > 0 && h > 0
+                            ? Number(((l * w * h * pcs) / 1000000).toFixed(2))
+                            : 0;
+                        return (
+                          <td className="px-2 sm:px-3 lg:px-4 py-2 sm:py-3 whitespace-nowrap">
+                            <div className="font-semibold text-slate-900 dark:text-white tabular-nums">
+                              {shipment.totalWeight || shipment.weight || 0} kg
+                            </div>
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                              {pcs} pcs{cbmVal > 0 ? ` · ${cbmVal} CBM` : ""}
+                            </div>
+                          </td>
+                        );
+                      })()}
                       {visibleColumns.tracking !== false && (
                         <td className="px-2 sm:px-3 lg:px-4 py-2 sm:py-3">
                           <div className="flex min-w-0 flex-col items-start gap-1">
