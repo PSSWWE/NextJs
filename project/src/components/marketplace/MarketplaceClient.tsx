@@ -1444,292 +1444,18 @@ export default function MarketplaceClient({
       {/* ————————————————──────────────── HERO──────────────── COMMAND──────────────── HEADER ————————————————— */}
       <section className="bg-gradient-to-br from-[#FFFFFF] via-[#F0F6FF] to-[#DFECFF] dark:from-zinc-950 dark:via-zinc-900 dark:to-slate-900/90 border-b border-blue-200/70 dark:border-zinc-800 pt-6 pb-7 sm:pt-7 sm:pb-8 transition-colors">
         <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12 space-y-5">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
-            <div className="lg:col-span-7 space-y-2.5">
-              <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 dark:border-sky-800/70 bg-white/95 dark:bg-zinc-900/90 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-[#0057FF] dark:text-sky-400 shadow-xs">
-                <Globe2 className="w-3.5 h-3.5" />
-                <span>Global B2B &amp; B2C Freight Marketplace</span>
-              </div>
-              <h1 className="font-display font-extrabold text-[#0B1F3A] dark:text-white text-[clamp(1.75rem,3.1vw,2.75rem)] leading-[1.06] tracking-[-0.03em]">
-                Compare global courier, cargo &amp;{" "}
-                <span className="text-[#0057FF] dark:text-sky-400">freight quotes</span> in one place.
-              </h1>
-              <p className="text-xs sm:text-sm text-[#475569] dark:text-slate-300 leading-[1.55] max-w-2xl">
-                {t.heroSubtitle}
-              </p>
+          <div className="max-w-4xl space-y-2.5">
+            <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 dark:border-sky-800/70 bg-white/95 dark:bg-zinc-900/90 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-[#0057FF] dark:text-sky-400 shadow-xs">
+              <Globe2 className="w-3.5 h-3.5" />
+              <span>Global B2B &amp; B2C Freight Marketplace</span>
             </div>
-
-            {/* Upper-Right Tab-Specific Live Tiles */}
-            <div className="lg:col-span-5 grid grid-cols-2 gap-2.5">
-              {(() => {
-                const newInquiriesCount = snapshot.inquiries.filter(
-                  (i) => (i.viewCount ?? 0) === 0 && i.quotes.length === 0
-                ).length;
-                const matchedVendorsCount = snapshot.vendors.filter((v) =>
-                  v.serviceModes.includes(rfqMode)
-                ).length;
-
-                const tiles =
-                  activeTab === "dashboard"
-                    ? [
-                        {
-                          label: "Total Shipping RFQs",
-                          value: snapshot.stats.totalInquiries.toLocaleString(),
-                          sub: `${snapshot.stats.openInquiries.toLocaleString()} active open`,
-                          badge: "OVERVIEW",
-                          cardClass:
-                            "from-sky-50/90 via-white to-blue-50/70 border-sky-200/80 dark:from-sky-950/30 dark:via-zinc-900 dark:to-zinc-900 dark:border-sky-900/50",
-                          badgeClass: "bg-sky-100 text-sky-700 dark:bg-sky-900/50 dark:text-sky-300",
-                        },
-                        {
-                          label: "Verified Providers",
-                          value: snapshot.stats.verifiedVendors.toLocaleString(),
-                          sub: `of ${snapshot.stats.totalVendors.toLocaleString()} registered`,
-                          badge: "TRUST",
-                          cardClass:
-                            "from-emerald-50/90 via-white to-teal-50/70 border-emerald-200/80 dark:from-emerald-950/30 dark:via-zinc-900 dark:to-zinc-900 dark:border-emerald-900/50",
-                          badgeClass: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300",
-                        },
-                        {
-                          label: "Total Freight Value",
-                          value: formatMoney(
-                            convertCurrency(snapshot.stats.totalFreightValueUsd, "USD", displayCurrency, liveRates),
-                            displayCurrency
-                          ),
-                          sub: `${snapshot.stats.completedShipments.toLocaleString()} delivered`,
-                          badge: "VOLUME",
-                          cardClass:
-                            "from-violet-50/90 via-white to-indigo-50/70 border-violet-200/80 dark:from-violet-950/30 dark:via-zinc-900 dark:to-zinc-900 dark:border-violet-900/50",
-                          badgeClass: "bg-violet-100 text-violet-700 dark:bg-violet-900/50 dark:text-violet-300",
-                        },
-                        {
-                          label: "Countries Connected",
-                          value: snapshot.stats.countriesCovered.toLocaleString(),
-                          sub: `~${snapshot.stats.avgQuotesPerRfq} quotes / RFQ`,
-                          badge: "GLOBAL",
-                          cardClass:
-                            "from-amber-50/90 via-white to-orange-50/70 border-amber-200/80 dark:from-amber-950/30 dark:via-zinc-900 dark:to-zinc-900 dark:border-amber-900/50",
-                          badgeClass: "bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300",
-                        },
-                      ]
-                    : activeTab === "board"
-                      ? [
-                          {
-                            label: "Open RFQs",
-                            value: snapshot.stats.openInquiries.toLocaleString(),
-                            sub: `${snapshot.stats.totalInquiries.toLocaleString()} total on board`,
-                            badge: "LIVE BOARD",
-                            cardClass:
-                              "from-sky-50/90 via-white to-blue-50/70 border-sky-200/80 dark:from-sky-950/30 dark:via-zinc-900 dark:to-zinc-900 dark:border-sky-900/50",
-                            badgeClass: "bg-sky-100 text-sky-700 dark:bg-sky-900/50 dark:text-sky-300",
-                          },
-                          {
-                            label: "New Unread RFQs",
-                            value: newInquiriesCount.toLocaleString(),
-                            sub: "Awaiting vendor views",
-                            badge: "NEW",
-                            cardClass:
-                              "from-emerald-50/90 via-white to-teal-50/70 border-emerald-200/80 dark:from-emerald-950/30 dark:via-zinc-900 dark:to-zinc-900 dark:border-emerald-900/50",
-                            badgeClass: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300",
-                          },
-                          {
-                            label: "Competitive Quotes",
-                            value: snapshot.stats.totalQuotes.toLocaleString(),
-                            sub: `~${snapshot.stats.avgQuotesPerRfq} quotes / RFQ`,
-                            badge: "BIDS",
-                            cardClass:
-                              "from-violet-50/90 via-white to-indigo-50/70 border-violet-200/80 dark:from-violet-950/30 dark:via-zinc-900 dark:to-zinc-900 dark:border-violet-900/50",
-                            badgeClass: "bg-violet-100 text-violet-700 dark:bg-violet-900/50 dark:text-violet-300",
-                          },
-                          {
-                            label: "Awarded Shipments",
-                            value: snapshot.stats.activeShipments.toLocaleString(),
-                            sub: `${snapshot.stats.completedShipments.toLocaleString()} delivered`,
-                            badge: "AWARDS",
-                            cardClass:
-                              "from-amber-50/90 via-white to-orange-50/70 border-amber-200/80 dark:from-amber-950/30 dark:via-zinc-900 dark:to-zinc-900 dark:border-amber-900/50",
-                            badgeClass: "bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300",
-                          },
-                        ]
-                      : activeTab === "vendors"
-                        ? [
-                            {
-                              label: "Registered Providers",
-                              value: snapshot.stats.totalVendors.toLocaleString(),
-                              sub: "Global logistics network",
-                              badge: "DIRECTORY",
-                              cardClass:
-                                "from-sky-50/90 via-white to-blue-50/70 border-sky-200/80 dark:from-sky-950/30 dark:via-zinc-900 dark:to-zinc-900 dark:border-sky-900/50",
-                              badgeClass: "bg-sky-100 text-sky-700 dark:bg-sky-900/50 dark:text-sky-300",
-                            },
-                            {
-                              label: "Verified Partners",
-                              value: snapshot.stats.verifiedVendors.toLocaleString(),
-                              sub: `${Math.round((snapshot.stats.verifiedVendors / Math.max(1, snapshot.stats.totalVendors)) * 100)}% verified`,
-                              badge: "VERIFIED",
-                              cardClass:
-                                "from-emerald-50/90 via-white to-teal-50/70 border-emerald-200/80 dark:from-emerald-950/30 dark:via-zinc-900 dark:to-zinc-900 dark:border-emerald-900/50",
-                              badgeClass: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300",
-                            },
-                            {
-                              label: "Countries Covered",
-                              value: snapshot.stats.countriesCovered.toLocaleString(),
-                              sub: "International gateways",
-                              badge: "COVERAGE",
-                              cardClass:
-                                "from-violet-50/90 via-white to-indigo-50/70 border-violet-200/80 dark:from-violet-950/30 dark:via-zinc-900 dark:to-zinc-900 dark:border-violet-900/50",
-                              badgeClass: "bg-violet-100 text-violet-700 dark:bg-violet-900/50 dark:text-violet-300",
-                            },
-                            {
-                              label: "Quotes Submitted",
-                              value: snapshot.stats.totalQuotes.toLocaleString(),
-                              sub: "Active provider bids",
-                              badge: "ACTIVITY",
-                              cardClass:
-                                "from-amber-50/90 via-white to-orange-50/70 border-amber-200/80 dark:from-amber-950/30 dark:via-zinc-900 dark:to-zinc-900 dark:border-amber-900/50",
-                              badgeClass: "bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300",
-                            },
-                          ]
-                        : activeTab === "post"
-                          ? [
-                              {
-                                label: "Selected Mode",
-                                value: getServiceModeLabel(rfqMode),
-                                sub: `${rfqIncoterm} terms`,
-                                badge: "MODE",
-                                cardClass:
-                                  "from-sky-50/90 via-white to-blue-50/70 border-sky-200/80 dark:from-sky-950/30 dark:via-zinc-900 dark:to-zinc-900 dark:border-sky-900/50",
-                                badgeClass: "bg-sky-100 text-sky-700 dark:bg-sky-900/50 dark:text-sky-300",
-                              },
-                              {
-                                label: "Trade Corridor",
-                                value: `${rfqOriginCountry} → ${rfqDestCountry}`,
-                                sub: `${rfqOriginCity || "Origin"} to ${rfqDestCity || "Dest."}`,
-                                badge: "LANE",
-                                cardClass:
-                                  "from-emerald-50/90 via-white to-teal-50/70 border-emerald-200/80 dark:from-emerald-950/30 dark:via-zinc-900 dark:to-zinc-900 dark:border-emerald-900/50",
-                                badgeClass: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300",
-                              },
-                              {
-                                label: "Cargo Load",
-                                value: `${rfqWeight || "0"} kg`,
-                                sub: `${rfqPieces || "1"} pcs · ${rfqCargoType}`,
-                                badge: "CARGO",
-                                cardClass:
-                                  "from-violet-50/90 via-white to-indigo-50/70 border-violet-200/80 dark:from-violet-950/30 dark:via-zinc-900 dark:to-zinc-900 dark:border-violet-900/50",
-                                badgeClass: "bg-violet-100 text-violet-700 dark:bg-violet-900/50 dark:text-violet-300",
-                              },
-                              {
-                                label: "Matched Providers",
-                                value: matchedVendorsCount.toLocaleString(),
-                                sub: "Ready for this mode",
-                                badge: "MATCH",
-                                cardClass:
-                                  "from-amber-50/90 via-white to-orange-50/70 border-amber-200/80 dark:from-amber-950/30 dark:via-zinc-900 dark:to-zinc-900 dark:border-amber-900/50",
-                                badgeClass: "bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300",
-                              },
-                            ]
-                          : activeTab === "register"
-                            ? [
-                                {
-                                  label: "Company Profile",
-                                  value: vCompany.trim() || "New Provider",
-                                  sub: getProviderTypeLabel(vType),
-                                  badge: "PROFILE",
-                                  cardClass:
-                                    "from-sky-50/90 via-white to-blue-50/70 border-sky-200/80 dark:from-sky-950/30 dark:via-zinc-900 dark:to-zinc-900 dark:border-sky-900/50",
-                                  badgeClass: "bg-sky-100 text-sky-700 dark:bg-sky-900/50 dark:text-sky-300",
-                                },
-                                {
-                                  label: "Primary Hub",
-                                  value: vCity || vCountry,
-                                  sub: vCountry,
-                                  badge: "HUB",
-                                  cardClass:
-                                    "from-emerald-50/90 via-white to-teal-50/70 border-emerald-200/80 dark:from-emerald-950/30 dark:via-zinc-900 dark:to-zinc-900 dark:border-emerald-900/50",
-                                  badgeClass: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300",
-                                },
-                                {
-                                  label: "Service Modes",
-                                  value: `${vModes.length} selected`,
-                                  sub: `${vRegions.length} corridor regions`,
-                                  badge: "MODES",
-                                  cardClass:
-                                    "from-violet-50/90 via-white to-indigo-50/70 border-violet-200/80 dark:from-violet-950/30 dark:via-zinc-900 dark:to-zinc-900 dark:border-violet-900/50",
-                                  badgeClass: "bg-violet-100 text-violet-700 dark:bg-violet-900/50 dark:text-violet-300",
-                                },
-                                {
-                                  label: "Open RFQs Available",
-                                  value: snapshot.stats.openInquiries.toLocaleString(),
-                                  sub: "Ready to quote today",
-                                  badge: "OPPORTUNITY",
-                                  cardClass:
-                                    "from-amber-50/90 via-white to-orange-50/70 border-amber-200/80 dark:from-amber-950/30 dark:via-zinc-900 dark:to-zinc-900 dark:border-amber-900/50",
-                                  badgeClass: "bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300",
-                                },
-                              ]
-                            : [
-                                {
-                                  label: "Total Inquiries",
-                                  value: snapshot.stats.totalInquiries.toLocaleString(),
-                                  sub: `${snapshot.stats.openInquiries.toLocaleString()} open`,
-                                  badge: "ADMIN RFQS",
-                                  cardClass:
-                                    "from-sky-50/90 via-white to-blue-50/70 border-sky-200/80 dark:from-sky-950/30 dark:via-zinc-900 dark:to-zinc-900 dark:border-sky-900/50",
-                                  badgeClass: "bg-sky-100 text-sky-700 dark:bg-sky-900/50 dark:text-sky-300",
-                                },
-                                {
-                                  label: "Registered Vendors",
-                                  value: snapshot.stats.totalVendors.toLocaleString(),
-                                  sub: `${snapshot.stats.verifiedVendors.toLocaleString()} verified`,
-                                  badge: "VENDORS",
-                                  cardClass:
-                                    "from-emerald-50/90 via-white to-teal-50/70 border-emerald-200/80 dark:from-emerald-950/30 dark:via-zinc-900 dark:to-zinc-900 dark:border-emerald-900/50",
-                                  badgeClass: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300",
-                                },
-                                {
-                                  label: "Active Customers",
-                                  value: snapshot.stats.activeCustomers.toLocaleString(),
-                                  sub: "Verified shippers",
-                                  badge: "SHIPPERS",
-                                  cardClass:
-                                    "from-violet-50/90 via-white to-indigo-50/70 border-violet-200/80 dark:from-violet-950/30 dark:via-zinc-900 dark:to-zinc-900 dark:border-violet-900/50",
-                                  badgeClass: "bg-violet-100 text-violet-700 dark:bg-violet-900/50 dark:text-violet-300",
-                                },
-                                {
-                                  label: "Pending Quotations",
-                                  value: snapshot.stats.pendingQuotations.toLocaleString(),
-                                  sub: "RFQs with 0 quotes",
-                                  badge: "QUEUE",
-                                  cardClass:
-                                    "from-amber-50/90 via-white to-orange-50/70 border-amber-200/80 dark:from-amber-950/30 dark:via-zinc-900 dark:to-zinc-900 dark:border-amber-900/50",
-                                  badgeClass: "bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300",
-                                },
-                              ];
-
-                return tiles.map((tile) => (
-                  <div
-                    key={tile.label}
-                    className={`text-left rounded-xl border bg-gradient-to-br ${tile.cardClass} p-3 shadow-2xs`}
-                  >
-                    <div className="flex items-center justify-between gap-1.5 mb-1">
-                      <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 truncate">
-                        {tile.label}
-                      </span>
-                      <span className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider shrink-0 ${tile.badgeClass}`}>
-                        {tile.badge}
-                      </span>
-                    </div>
-                    <p className="text-base sm:text-xl font-extrabold text-[#0B1F3A] dark:text-white tabular-nums leading-tight truncate">
-                      {tile.value}
-                    </p>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                      {tile.sub}
-                    </p>
-                  </div>
-                ));
-              })()}
-            </div>
+            <h1 className="font-display font-extrabold text-[#0B1F3A] dark:text-white text-[clamp(1.75rem,3.1vw,2.75rem)] leading-[1.06] tracking-[-0.03em]">
+              Compare global courier, cargo &amp;{" "}
+              <span className="text-[#0057FF] dark:text-sky-400">freight quotes</span> in one place.
+            </h1>
+            <p className="text-xs sm:text-sm text-[#475569] dark:text-slate-300 leading-[1.55]">
+              {t.heroSubtitle}
+            </p>
           </div>
 
           {/* Marketplace Navigation Tabs */}
