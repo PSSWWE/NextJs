@@ -2511,7 +2511,7 @@ export default function MarketplaceClient({
           {activeTab === "board" && (
             <div className="space-y-6">
               {/* Filter Controls + Split/Table View Toggle (Single Line Grid) */}
-              <div className="rounded-2xl border border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 shadow-xs">
+              <div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 items-center">
                   <div className="sm:col-span-2 lg:col-span-2 relative">
                     <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
