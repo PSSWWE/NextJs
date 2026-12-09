@@ -232,16 +232,16 @@ export default function MarketplaceProviderDirectory({
     <div className="space-y-5">
       {/* 6-Filter Directory Bar */}
       <div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 items-center">
-          <div className="sm:col-span-2 lg:col-span-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[minmax(280px,2fr)_repeat(3,minmax(130px,1fr))_auto] gap-2.5 items-center">
+          <div className="sm:col-span-2 lg:col-span-1">
             <Input
               value={externalSearch}
               onChange={(e) => onExternalSearchChange(e.target.value)}
               placeholder="Search company, country, city..."
-              className="w-full h-9 text-xs bg-white dark:bg-zinc-900 border-0 shadow-none focus-visible:ring-0"
+              className="w-full h-9 text-xs bg-white dark:bg-zinc-900 border border-blue-200 dark:border-zinc-700"
             />
           </div>
-          <div className="lg:col-span-2">
+          <div>
             <Select value={countryFilter} onValueChange={setCountryFilter}>
               <SelectTrigger className="w-full h-9 text-xs">
                 <SelectValue placeholder="All Countries" />
@@ -256,7 +256,7 @@ export default function MarketplaceProviderDirectory({
               </SelectContent>
             </Select>
           </div>
-          <div className="lg:col-span-2">
+          <div>
             <Select value={modeFilter} onValueChange={setModeFilter}>
               <SelectTrigger className="w-full h-9 text-xs">
                 <SelectValue placeholder="All Shipping Modes" />
@@ -271,7 +271,7 @@ export default function MarketplaceProviderDirectory({
               </SelectContent>
             </Select>
           </div>
-          <div className="lg:col-span-2">
+          <div>
             <Select value={typeFilter} onValueChange={setTypeFilter}>
               <SelectTrigger className="w-full h-9 text-xs">
                 <SelectValue placeholder="All Categories" />
@@ -286,7 +286,7 @@ export default function MarketplaceProviderDirectory({
               </SelectContent>
             </Select>
           </div>
-          <div className="sm:col-span-2 lg:col-span-3 grid grid-cols-2 gap-2">
+          <div className="sm:col-span-2 lg:col-span-1 grid grid-cols-2 gap-2">
             <button
               type="button"
               onClick={() => setVerifiedOnly((v) => !v)}

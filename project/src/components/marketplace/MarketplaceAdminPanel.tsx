@@ -600,14 +600,14 @@ export default function MarketplaceAdminPanel({
             </Button>
           </div>
 
-          <div className="flex flex-col sm:flex-row gap-2.5 flex-1 lg:max-w-2xl justify-end">
-            <div className="relative flex-1">
+          <div className="flex flex-col sm:flex-row gap-2.5 flex-1 justify-end">
+            <div className="relative flex-1 min-w-[240px]">
               <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search email, name, RFQ code, company, or route..."
-                className="pl-9 h-9 bg-white dark:bg-zinc-900 border-0 shadow-none focus-visible:ring-0"
+                className="w-full pl-9 h-9 bg-white dark:bg-zinc-900 border border-blue-200 dark:border-zinc-700"
               />
             </div>
 
