@@ -1401,18 +1401,88 @@ export default function MarketplaceClient({
       {/* ————————————————──────────────── HERO──────────────── COMMAND──────────────── HEADER ————————————————— */}
       <section className="bg-gradient-to-br from-[#FFFFFF] via-[#F0F6FF] to-[#DFECFF] dark:from-zinc-950 dark:via-zinc-900 dark:to-slate-900/90 border-b border-blue-200/70 dark:border-zinc-800 pt-6 pb-7 sm:pt-7 sm:pb-8 transition-colors">
         <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12 space-y-5">
-          <div className="max-w-4xl space-y-2.5">
-            <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 dark:border-sky-800/70 bg-white/95 dark:bg-zinc-900/90 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-[#0057FF] dark:text-sky-400 shadow-xs">
-              <Globe2 className="w-3.5 h-3.5" />
-              <span>Global B2B &amp; B2C Freight Marketplace</span>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+            <div className="lg:col-span-7 space-y-2.5">
+              <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 dark:border-sky-800/70 bg-white/95 dark:bg-zinc-900/90 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-[#0057FF] dark:text-sky-400 shadow-xs">
+                <Globe2 className="w-3.5 h-3.5" />
+                <span>Global B2B &amp; B2C Freight Marketplace</span>
+              </div>
+              <h1 className="font-display font-extrabold text-[#0B1F3A] dark:text-white text-[clamp(1.75rem,3.1vw,2.75rem)] leading-[1.06] tracking-[-0.03em]">
+                Compare global courier, cargo &amp;{" "}
+                <span className="text-[#0057FF] dark:text-sky-400">freight quotes</span> in one place.
+              </h1>
+              <p className="text-xs sm:text-sm text-[#475569] dark:text-slate-300 leading-[1.55] max-w-2xl">
+                {t.heroSubtitle}
+              </p>
             </div>
-            <h1 className="font-display font-extrabold text-[#0B1F3A] dark:text-white text-[clamp(1.75rem,3.1vw,2.75rem)] leading-[1.06] tracking-[-0.03em]">
-              Compare global courier, cargo &amp;{" "}
-              <span className="text-[#0057FF] dark:text-sky-400">freight quotes</span> in one place.
-            </h1>
-            <p className="text-xs sm:text-sm text-[#475569] dark:text-slate-300 leading-[1.55]">
-              {t.heroSubtitle}
-            </p>
+
+            {/* Upper-Right Live Marketplace Tiles */}
+            <div className="lg:col-span-5 grid grid-cols-2 gap-2.5">
+              {[
+                {
+                  label: "Open RFQs",
+                  value: snapshot.stats.openInquiries.toLocaleString(),
+                  sub: `${snapshot.stats.totalInquiries.toLocaleString()} total inquiries`,
+                  badge: "LIVE BOARD",
+                  cardClass:
+                    "from-sky-50/90 via-white to-blue-50/70 border-sky-200/80 dark:from-sky-950/30 dark:via-zinc-900 dark:to-zinc-900 dark:border-sky-900/50",
+                  badgeClass: "bg-sky-100 text-sky-700 dark:bg-sky-900/50 dark:text-sky-300",
+                  tab: "board" as const,
+                },
+                {
+                  label: "Global Providers",
+                  value: snapshot.stats.totalVendors.toLocaleString(),
+                  sub: `${snapshot.stats.verifiedVendors.toLocaleString()} verified partners`,
+                  badge: "DIRECTORY",
+                  cardClass:
+                    "from-emerald-50/90 via-white to-teal-50/70 border-emerald-200/80 dark:from-emerald-950/30 dark:via-zinc-900 dark:to-zinc-900 dark:border-emerald-900/50",
+                  badgeClass: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300",
+                  tab: "vendors" as const,
+                },
+                {
+                  label: "Competitive Quotes",
+                  value: snapshot.stats.totalQuotes.toLocaleString(),
+                  sub: `~${snapshot.stats.avgQuotesPerRfq} quotes / RFQ`,
+                  badge: "LIVE BIDS",
+                  cardClass:
+                    "from-violet-50/90 via-white to-indigo-50/70 border-violet-200/80 dark:from-violet-950/30 dark:via-zinc-900 dark:to-zinc-900 dark:border-violet-900/50",
+                  badgeClass: "bg-violet-100 text-violet-700 dark:bg-violet-900/50 dark:text-violet-300",
+                  tab: "board" as const,
+                },
+                {
+                  label: "Countries Connected",
+                  value: snapshot.stats.countriesCovered.toLocaleString(),
+                  sub: `${snapshot.stats.completedShipments.toLocaleString()} delivered`,
+                  badge: "GLOBAL",
+                  cardClass:
+                    "from-amber-50/90 via-white to-orange-50/70 border-amber-200/80 dark:from-amber-950/30 dark:via-zinc-900 dark:to-zinc-900 dark:border-amber-900/50",
+                  badgeClass: "bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300",
+                  tab: "dashboard" as const,
+                },
+              ].map((tile) => (
+                <button
+                  key={tile.label}
+                  type="button"
+                  onClick={() => setActiveTab(tile.tab)}
+                  className={`text-left rounded-xl border bg-gradient-to-br ${tile.cardClass} p-3 shadow-2xs hover:shadow-sm transition-all cursor-pointer`}
+                >
+                  <div className="flex items-center justify-between gap-1.5 mb-1">
+                    <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 truncate">
+                      {tile.label}
+                    </span>
+                    <span className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider shrink-0 ${tile.badgeClass}`}>
+                      {tile.badge}
+                    </span>
+                  </div>
+                  <p className="text-xl sm:text-2xl font-extrabold text-[#0B1F3A] dark:text-white tabular-nums leading-tight">
+                    {tile.value}
+                  </p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                    {tile.sub}
+                  </p>
+                </button>
+              ))}
+            </div>
           </div>
 
           {/* Marketplace Navigation Tabs */}
