@@ -6,6 +6,8 @@ import {
   Building2,
   ChevronLeft,
   ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
   Eye,
   GitCompare,
   Globe2,
@@ -493,47 +495,86 @@ export default function MarketplaceProviderDirectory({
       )}
 
       {/* Pagination */}
-      <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500 pt-2">
-        <span>
-          Showing {pagedVendors.length} of {filteredVendors.length} providers
-        </span>
-        <div className="flex items-center gap-2">
-          <select
-            value={pageSize}
-            onChange={(e) => setPageSize(Number(e.target.value))}
-            className="h-8 rounded-lg border border-blue-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-2 text-xs"
-          >
-            {[10, 20, 50].map((s) => (
-              <option key={s} value={s}>
-                {s} / page
-              </option>
-            ))}
-          </select>
-          <Button
-            type="button"
-            size="icon"
-            variant="outline"
-            disabled={safePage <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            className="h-8 w-8 cursor-pointer"
-          >
-            <ChevronLeft className="w-3.5 h-3.5" />
-          </Button>
-          <span className="font-semibold text-[#0B1F3A] dark:text-white tabular-nums">
-            {safePage} / {totalPages}
+      {filteredVendors.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200/70 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-4 py-3 text-xs text-slate-500 dark:text-slate-400">
+          <span>
+            Showing {(safePage - 1) * pageSize + 1} to{" "}
+            {Math.min(safePage * pageSize, filteredVendors.length)} of {filteredVendors.length} providers
           </span>
-          <Button
-            type="button"
-            size="icon"
-            variant="outline"
-            disabled={safePage >= totalPages}
-            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            className="h-8 w-8 cursor-pointer"
-          >
-            <ChevronRight className="w-3.5 h-3.5" />
-          </Button>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-2">
+              <span>Rows per page</span>
+              <Select
+                value={String(pageSize)}
+                onValueChange={(val) => {
+                  setPageSize(Number(val));
+                  setPage(1);
+                }}
+              >
+                <SelectTrigger className="h-8 w-[68px] rounded-lg border-blue-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-xs font-medium text-[#0B1F3A] dark:text-white">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-white dark:bg-zinc-900 border-blue-200 dark:border-zinc-700">
+                  {[10, 20, 50, 100].map((s) => (
+                    <SelectItem key={s} value={String(s)}>
+                      {s}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <span className="font-semibold text-[#0B1F3A] dark:text-white tabular-nums">
+              Page {safePage} of {totalPages}
+            </span>
+            <div className="flex items-center gap-1">
+              <Button
+                type="button"
+                size="icon"
+                variant="outline"
+                disabled={safePage <= 1}
+                onClick={() => setPage(1)}
+                aria-label="First page"
+                className="h-8 w-8 rounded-lg border-blue-200/80 dark:border-zinc-700 cursor-pointer"
+              >
+                <ChevronsLeft className="w-3.5 h-3.5" />
+              </Button>
+              <Button
+                type="button"
+                size="icon"
+                variant="outline"
+                disabled={safePage <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                aria-label="Previous page"
+                className="h-8 w-8 rounded-lg border-blue-200/80 dark:border-zinc-700 cursor-pointer"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+              </Button>
+              <Button
+                type="button"
+                size="icon"
+                variant="outline"
+                disabled={safePage >= totalPages}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                aria-label="Next page"
+                className="h-8 w-8 rounded-lg border-blue-200/80 dark:border-zinc-700 cursor-pointer"
+              >
+                <ChevronRight className="w-3.5 h-3.5" />
+              </Button>
+              <Button
+                type="button"
+                size="icon"
+                variant="outline"
+                disabled={safePage >= totalPages}
+                onClick={() => setPage(totalPages)}
+                aria-label="Last page"
+                className="h-8 w-8 rounded-lg border-blue-200/80 dark:border-zinc-700 cursor-pointer"
+              >
+                <ChevronsRight className="w-3.5 h-3.5" />
+              </Button>
+            </div>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Rich Provider Profile Modal */}
       <Dialog open={Boolean(selectedVendor)} onOpenChange={(o) => !o && setSelectedVendorId(null)}>

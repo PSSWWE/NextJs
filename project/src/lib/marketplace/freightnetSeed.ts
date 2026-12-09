@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { prisma } from "@/lib/prisma";
 
 const FREIGHTNET_SEED_KEY = "marketplace_freightnet_seed_v1";
+const FREIGHTNET_12M_KEY = "marketplace_freightnet_12m_v1";
 
 type CountryHub = {
   country: string;
@@ -422,6 +423,44 @@ function daysFromNow(offsetDays: number): string {
  * with multi-month timestamps and competitive quotes so the Overview Dashboard,
  * RFQ Board, and Global Provider Directory reflect a full-scale marketplace.
  */
+async function ensureFreightnet12MonthSpread(): Promise<void> {
+  const spreadMarker = await prisma.appSetting.findUnique({
+    where: { key: FREIGHTNET_12M_KEY },
+  });
+  if (spreadMarker?.value === "1") return;
+
+  const fnRows = await prisma.marketplaceInquiry.findMany({
+    where: { referenceCode: { startsWith: "RFQ-FN-" } },
+    orderBy: { id: "asc" },
+    select: { id: true },
+  });
+
+  if (fnRows.length > 0) {
+    const now = new Date();
+    const chunkSize = 25;
+    for (let start = 0; start < fnRows.length; start += chunkSize) {
+      const slice = fnRows.slice(start, start + chunkSize);
+      await Promise.all(
+        slice.map((row, offset) => {
+          const i = start + offset;
+          const d = new Date(now);
+          d.setDate(d.getDate() - ((i * 3) % 360));
+          return prisma.marketplaceInquiry.update({
+            where: { id: row.id },
+            data: { createdAt: d },
+          });
+        })
+      );
+    }
+  }
+
+  await prisma.appSetting.upsert({
+    where: { key: FREIGHTNET_12M_KEY },
+    update: { value: "1" },
+    create: { key: FREIGHTNET_12M_KEY, value: "1" },
+  });
+}
+
 export async function ensureFreightnetSeedData(): Promise<{
   seeded: boolean;
   vendorsAdded: number;
@@ -432,6 +471,7 @@ export async function ensureFreightnetSeedData(): Promise<{
     where: { key: FREIGHTNET_SEED_KEY },
   });
   if (marker?.value === "1") {
+    await ensureFreightnet12MonthSpread();
     return { seeded: false, vendorsAdded: 0, inquiriesAdded: 0, quotesAdded: 0 };
   }
 
@@ -582,7 +622,7 @@ export async function ensureFreightnetSeedData(): Promise<{
     const shipmentStage = status === "AWARDED" && i % 10 !== 0 ? "DELIVERED" : status;
 
     const createdAt = new Date();
-    createdAt.setDate(createdAt.getDate() - ((i * 2) % 150));
+    createdAt.setDate(createdAt.getDate() - ((i * 3) % 360));
 
     inquiriesToCreate.push({
       referenceCode: `RFQ-FN-${1001 + i}`,

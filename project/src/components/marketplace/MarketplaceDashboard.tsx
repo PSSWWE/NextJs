@@ -263,27 +263,27 @@ export default function MarketplaceDashboard({
               No monthly activity recorded yet.
             </p>
           ) : (
-            <div className="grid grid-cols-6 gap-2 items-end h-44 pt-4">
+            <div className="grid grid-cols-6 sm:grid-cols-12 gap-1.5 items-end h-44 pt-4">
               {monthlyTrends.map((m) => (
-                <div key={m.month} className="flex flex-col items-center gap-1.5 h-full justify-end">
-                  <div className="w-full flex items-end justify-center gap-1 h-32">
+                <div key={m.month} className="flex flex-col items-center gap-1.5 h-full justify-end min-w-0">
+                  <div className="w-full flex items-end justify-center gap-0.5 sm:gap-1 h-32">
                     <div
                       title={`RFQs: ${m.rfqs}`}
                       style={{ height: `${Math.max(8, (m.rfqs / maxTrendVal) * 100)}%` }}
-                      className="w-2.5 rounded-t bg-[#0057FF] transition-all"
+                      className="w-1.5 sm:w-2 rounded-t bg-[#0057FF] transition-all"
                     />
                     <div
                       title={`Awarded: ${m.awarded}`}
                       style={{ height: `${Math.max(6, (m.awarded / maxTrendVal) * 100)}%` }}
-                      className="w-2.5 rounded-t bg-emerald-500 transition-all"
+                      className="w-1.5 sm:w-2 rounded-t bg-emerald-500 transition-all"
                     />
                     <div
                       title={`Quotes: ${m.quotes}`}
                       style={{ height: `${Math.max(6, (m.quotes / maxTrendVal) * 100)}%` }}
-                      className="w-2.5 rounded-t bg-amber-400 transition-all"
+                      className="w-1.5 sm:w-2 rounded-t bg-amber-400 transition-all"
                     />
                   </div>
-                  <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                  <span className="text-[9px] sm:text-[10px] font-semibold text-slate-500 dark:text-slate-400 whitespace-nowrap">
                     {m.month}
                   </span>
                 </div>
@@ -368,13 +368,13 @@ export default function MarketplaceDashboard({
       {/* Top Providers + 4 Live Activity Feeds */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
         {/* Top Performing Providers */}
-        <div className="rounded-2xl border border-blue-200/70 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 shadow-2xs space-y-3">
+        <div className="rounded-2xl border border-blue-200/70 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 shadow-2xs flex flex-col gap-3">
           <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             Top Performing Providers
           </h3>
-          <div className="space-y-2.5">
-            {(analytics?.topProviders ?? []).map((p) => (
-              <div key={p.id} className="flex items-center justify-between gap-2 text-xs">
+          <div className="flex-1 flex flex-col justify-between gap-2">
+            {(analytics?.topProviders ?? []).slice(0, 6).map((p) => (
+              <div key={p.id} className="flex items-center justify-between gap-2 text-xs py-0.5">
                 <div className="min-w-0">
                   <p className="font-bold text-[#0B1F3A] dark:text-white truncate">
                     {p.companyName}
@@ -393,12 +393,12 @@ export default function MarketplaceDashboard({
         </div>
 
         {/* Recent RFQ Activities */}
-        <div className="rounded-2xl border border-blue-200/70 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 shadow-2xs space-y-3">
+        <div className="rounded-2xl border border-blue-200/70 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 shadow-2xs flex flex-col gap-3">
           <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             Recent RFQ Activities
           </h3>
-          <div className="space-y-2">
-            {(analytics?.recentActivities ?? []).map((a) => (
+          <div className="flex-1 flex flex-col justify-between gap-1.5">
+            {(analytics?.recentActivities ?? []).slice(0, 6).map((a) => (
               <button
                 key={a.id}
                 type="button"
@@ -457,11 +457,11 @@ export default function MarketplaceDashboard({
         </div>
 
         {/* Pending Customer Actions & Recent Awards */}
-        <div className="rounded-2xl border border-blue-200/70 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 shadow-2xs space-y-3">
+        <div className="rounded-2xl border border-blue-200/70 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 shadow-2xs flex flex-col gap-3">
           <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             Pending Actions &amp; Awards
           </h3>
-          <div className="space-y-2">
+          <div className="flex-1 flex flex-col justify-between gap-2">
             {(analytics?.pendingActions ?? []).slice(0, 3).map((p) => (
               <button
                 key={`pend-${p.id}`}
@@ -483,7 +483,7 @@ export default function MarketplaceDashboard({
                 <span className="text-[10px] font-bold text-amber-800 shrink-0">Review</span>
               </button>
             ))}
-            {(analytics?.recentAwards ?? []).slice(0, 2).map((aw) => (
+            {(analytics?.recentAwards ?? []).slice(0, 3).map((aw) => (
               <button
                 key={`aw-${aw.id}`}
                 type="button"

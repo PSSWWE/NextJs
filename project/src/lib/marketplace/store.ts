@@ -1487,8 +1487,14 @@ export async function getMarketplaceSnapshot(opts?: {
         ? Number((totalQuotesCount / totalInquiriesCount).toFixed(1))
         : 0;
 
-    // Build real DB-driven monthly trends, mode distribution, and country breakdown
+    // Build real DB-driven monthly trends (last 12 calendar months), mode distribution, and country breakdown
     const monthBuckets = new Map<string, { rfqs: number; awarded: number; quotes: number }>();
+    const nowRef = new Date();
+    for (let offset = 11; offset >= 0; offset--) {
+      const d = new Date(nowRef.getFullYear(), nowRef.getMonth() - offset, 1);
+      const key = d.toLocaleString("en-US", { month: "short", year: "2-digit" });
+      monthBuckets.set(key, { rfqs: 0, awarded: 0, quotes: 0 });
+    }
     const modeCounts = new Map<string, number>();
     const countryCounts = new Map<string, number>();
 
@@ -1497,11 +1503,12 @@ export async function getMarketplaceSnapshot(opts?: {
         month: "short",
         year: "2-digit",
       });
-      const existing = monthBuckets.get(monthKey) ?? { rfqs: 0, awarded: 0, quotes: 0 };
-      existing.rfqs += 1;
-      if (inq.status === "AWARDED") existing.awarded += 1;
-      existing.quotes += inq.quotes.length;
-      monthBuckets.set(monthKey, existing);
+      const existing = monthBuckets.get(monthKey);
+      if (existing) {
+        existing.rfqs += 1;
+        if (inq.status === "AWARDED") existing.awarded += 1;
+        existing.quotes += inq.quotes.length;
+      }
 
       modeCounts.set(inq.serviceMode, (modeCounts.get(inq.serviceMode) ?? 0) + 1);
       if (inq.originCountry) {
@@ -1517,10 +1524,10 @@ export async function getMarketplaceSnapshot(opts?: {
 
     const totalModeItems = Math.max(1, inquiries.length);
     const analytics: DashboardAnalytics = {
-      monthlyTrends: Array.from(monthBuckets.entries())
-        .slice(0, 6)
-        .reverse()
-        .map(([month, v]) => ({ month, ...v })),
+      monthlyTrends: Array.from(monthBuckets.entries()).map(([month, v]) => ({
+        month,
+        ...v,
+      })),
       modeDistribution: Array.from(modeCounts.entries())
         .sort((a, b) => b[1] - a[1])
         .slice(0, 6)
@@ -1539,7 +1546,7 @@ export async function getMarketplaceSnapshot(opts?: {
           (a, b) =>
             b.completedShipments - a.completedShipments || b.rating - a.rating
         )
-        .slice(0, 5)
+        .slice(0, 6)
         .map((v) => ({
           id: v.id,
           companyName: v.companyName,
@@ -1550,7 +1557,7 @@ export async function getMarketplaceSnapshot(opts?: {
           quoteCount: v.quoteCount ?? 0,
           verified: v.verified,
         })),
-      recentActivities: inquiries.slice(0, 5).map((i) => ({
+      recentActivities: inquiries.slice(0, 6).map((i) => ({
         id: i.id,
         referenceCode: i.referenceCode,
         route: `${i.originCity} → ${i.destinationCity}`,
