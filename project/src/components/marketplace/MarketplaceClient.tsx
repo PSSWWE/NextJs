@@ -4040,7 +4040,11 @@ export default function MarketplaceClient({
 
           {/* TAB 5: SUPER ADMIN MARKETPLACE DASHBOARD (Integrated right inside /marketplace) */}
           {activeTab === "admin" && isSuperAdmin && (
-            <MarketplaceAdminPanel onMutated={refreshSnapshot} />
+            <MarketplaceAdminPanel
+              onMutated={refreshSnapshot}
+              onAddInquiry={() => setActiveTab("post")}
+              onAddVendor={() => setActiveTab("register")}
+            />
           )}
         </div>
       </section>

@@ -5,9 +5,12 @@ import { toast } from "sonner";
 import {
   Building2,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Mail,
   Pencil,
   Phone,
+  Plus,
   RefreshCw,
   Search,
   ShieldAlert,
@@ -133,10 +136,17 @@ type AdminStats = {
 
 export default function MarketplaceAdminPanel({
   onMutated,
+  onAddInquiry,
+  onAddVendor,
 }: {
   onMutated?: () => Promise<void> | void;
+  onAddInquiry?: () => void;
+  onAddVendor?: () => void;
 }) {
+  const ADMIN_PAGE_SIZE = 20;
   const [view, setView] = useState<"inquiries" | "vendors">("inquiries");
+  const [inqPage, setInqPage] = useState(1);
+  const [vendorPage, setVendorPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [forbidden, setForbidden] = useState(false);
   const [stats, setStats] = useState<AdminStats | null>(null);
@@ -197,6 +207,11 @@ export default function MarketplaceAdminPanel({
   useEffect(() => {
     void loadData();
   }, [loadData]);
+
+  useEffect(() => {
+    setInqPage(1);
+    setVendorPage(1);
+  }, [search, sourceFilter, statusFilter, view]);
 
   const filteredInquiries = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -628,12 +643,29 @@ export default function MarketplaceAdminPanel({
       </Card>
 
       {/* Main Admin Registry Table */}
-      {view === "inquiries" ? (
+      {view === "inquiries" ? (() => {
+        const inqTotalPages = Math.max(1, Math.ceil(filteredInquiries.length / ADMIN_PAGE_SIZE));
+        const safeInqPage = Math.min(inqPage, inqTotalPages);
+        const inqStart = (safeInqPage - 1) * ADMIN_PAGE_SIZE;
+        const paginatedInquiries = filteredInquiries.slice(inqStart, inqStart + ADMIN_PAGE_SIZE);
+
+        return (
         <Card className="border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900">
-          <CardHeader className="pb-3">
+          <CardHeader className="pb-3 flex flex-row flex-wrap items-center justify-between gap-3">
             <CardTitle className="text-base">
               All Marketplace Shipping Inquiries &amp; Customer Details ({filteredInquiries.length})
             </CardTitle>
+            {onAddInquiry && (
+              <Button
+                type="button"
+                size="sm"
+                onClick={onAddInquiry}
+                className="h-8 rounded-lg bg-[#0057FF] hover:bg-[#0046D5] text-white text-xs font-semibold cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5 mr-1.5" />
+                Add New
+              </Button>
+            )}
           </CardHeader>
           <CardContent className="p-0 overflow-x-auto">
             <Table>
@@ -649,14 +681,14 @@ export default function MarketplaceAdminPanel({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredInquiries.length === 0 ? (
+                {paginatedInquiries.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
                       No matching marketplace inquiries found.
                     </TableCell>
                   </TableRow>
                 ) : (
-                  filteredInquiries.map((inq) => (
+                  paginatedInquiries.map((inq) => (
                     <TableRow key={inq.id}>
                       <TableCell className="align-top whitespace-nowrap">
                         <div className="font-bold text-xs text-[#0057FF] dark:text-sky-400">
@@ -788,13 +820,66 @@ export default function MarketplaceAdminPanel({
               </TableBody>
             </Table>
           </CardContent>
+          {filteredInquiries.length > ADMIN_PAGE_SIZE && (
+            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-blue-100 dark:border-zinc-800 text-xs text-muted-foreground">
+              <span>
+                Showing {inqStart + 1}–{Math.min(inqStart + ADMIN_PAGE_SIZE, filteredInquiries.length)} of{" "}
+                {filteredInquiries.length} inquiries
+              </span>
+              <div className="flex items-center gap-1.5">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={safeInqPage <= 1}
+                  onClick={() => setInqPage((p) => Math.max(1, p - 1))}
+                  className="h-7 px-2.5 text-xs cursor-pointer"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5 mr-1" />
+                  Prev
+                </Button>
+                <span className="px-2 font-semibold text-foreground tabular-nums">
+                  Page {safeInqPage} of {inqTotalPages}
+                </span>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={safeInqPage >= inqTotalPages}
+                  onClick={() => setInqPage((p) => Math.min(inqTotalPages, p + 1))}
+                  className="h-7 px-2.5 text-xs cursor-pointer"
+                >
+                  Next
+                  <ChevronRight className="w-3.5 h-3.5 ml-1" />
+                </Button>
+              </div>
+            </div>
+          )}
         </Card>
-      ) : (
+        );
+      })() : (() => {
+        const vendorTotalPages = Math.max(1, Math.ceil(filteredVendors.length / ADMIN_PAGE_SIZE));
+        const safeVendorPage = Math.min(vendorPage, vendorTotalPages);
+        const vendorStart = (safeVendorPage - 1) * ADMIN_PAGE_SIZE;
+        const paginatedVendors = filteredVendors.slice(vendorStart, vendorStart + ADMIN_PAGE_SIZE);
+
+        return (
         <Card className="border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900">
-          <CardHeader className="pb-3">
+          <CardHeader className="pb-3 flex flex-row flex-wrap items-center justify-between gap-3">
             <CardTitle className="text-base">
               All Logistics Vendors &amp; Account Sources ({filteredVendors.length})
             </CardTitle>
+            {onAddVendor && (
+              <Button
+                type="button"
+                size="sm"
+                onClick={onAddVendor}
+                className="h-8 rounded-lg bg-[#0057FF] hover:bg-[#0046D5] text-white text-xs font-semibold cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5 mr-1.5" />
+                Add New
+              </Button>
+            )}
           </CardHeader>
           <CardContent className="p-0 overflow-x-auto">
             <Table>
@@ -809,14 +894,14 @@ export default function MarketplaceAdminPanel({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredVendors.length === 0 ? (
+                {paginatedVendors.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
                       No matching logistics vendors found.
                     </TableCell>
                   </TableRow>
                 ) : (
-                  filteredVendors.map((v) => (
+                  paginatedVendors.map((v) => (
                     <TableRow key={v.id}>
                       <TableCell className="align-top">
                         <div className="font-bold text-xs">{v.companyName}</div>
@@ -931,8 +1016,44 @@ export default function MarketplaceAdminPanel({
               </TableBody>
             </Table>
           </CardContent>
+          {filteredVendors.length > ADMIN_PAGE_SIZE && (
+            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-blue-100 dark:border-zinc-800 text-xs text-muted-foreground">
+              <span>
+                Showing {vendorStart + 1}–{Math.min(vendorStart + ADMIN_PAGE_SIZE, filteredVendors.length)} of{" "}
+                {filteredVendors.length} vendors
+              </span>
+              <div className="flex items-center gap-1.5">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={safeVendorPage <= 1}
+                  onClick={() => setVendorPage((p) => Math.max(1, p - 1))}
+                  className="h-7 px-2.5 text-xs cursor-pointer"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5 mr-1" />
+                  Prev
+                </Button>
+                <span className="px-2 font-semibold text-foreground tabular-nums">
+                  Page {safeVendorPage} of {vendorTotalPages}
+                </span>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={safeVendorPage >= vendorTotalPages}
+                  onClick={() => setVendorPage((p) => Math.min(vendorTotalPages, p + 1))}
+                  className="h-7 px-2.5 text-xs cursor-pointer"
+                >
+                  Next
+                  <ChevronRight className="w-3.5 h-3.5 ml-1" />
+                </Button>
+              </div>
+            </div>
+          )}
         </Card>
-      )}
+        );
+      })()}
 
       {/* Review & Edit Inquiry Modal */}
       <Dialog
