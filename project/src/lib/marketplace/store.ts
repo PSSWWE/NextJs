@@ -1024,6 +1024,8 @@ export async function ensureMarketplaceReady(): Promise<void> {
       ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
     `);
 
+    await ensureColumnExists("MarketplaceInquiry", "viewCount", "INT NOT NULL DEFAULT 0");
+    await ensureColumnExists("MarketplaceInquiry", "viewedVendorIds", "JSON NULL");
     await seedMarketplaceIfEmpty();
     await ensureOriginalMarketplaceData();
     await ensureFreightnetSeedData();
@@ -1396,6 +1398,7 @@ export async function getMarketplaceSnapshot(opts?: {
         shipmentStage: inq.shipmentStage ?? (inq.status === "AWARDED" ? "AWARDED" : inq.status),
         trackingReference: inq.trackingReference ?? null,
         journeyEvents: parseJourneyEvents(inq.journeyEvents),
+        viewCount: Math.max(Number(inq.viewCount ?? 0), quotes.length),
         createdAt: inq.createdAt.toISOString(),
         accountSource: inq.customerUserId ? "SAAS" : "GUEST",
         canManage,

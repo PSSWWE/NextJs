@@ -341,6 +341,7 @@ export type PublicInquiry = {
   shipmentStage: string;
   trackingReference: string | null;
   journeyEvents: JourneyEvent[];
+  viewCount: number;
   createdAt: string;
   accountSource: "SAAS" | "GUEST";
   canManage: boolean;
@@ -442,6 +443,52 @@ export function getCustomerSegmentLabel(value: string): string {
 
 export function getShipmentStageLabel(value: string): string {
   return SHIPMENT_STAGES.find((s) => s.value === value)?.label ?? value;
+}
+
+export type ListingDayBucket = "today" | "yesterday" | "week" | "month" | "older";
+
+export function getListingDayInfo(createdAtIso: string): {
+  label: string;
+  bucket: ListingDayBucket;
+} {
+  const created = new Date(createdAtIso);
+  if (Number.isNaN(created.getTime())) {
+    return { label: "Recent", bucket: "older" };
+  }
+
+  const now = new Date();
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const startOfCreated = new Date(
+    created.getFullYear(),
+    created.getMonth(),
+    created.getDate()
+  ).getTime();
+  const diffDays = Math.round((startOfToday - startOfCreated) / (24 * 60 * 60 * 1000));
+
+  if (diffDays <= 0) {
+    return { label: "Today", bucket: "today" };
+  }
+  if (diffDays === 1) {
+    return { label: "Yesterday", bucket: "yesterday" };
+  }
+  if (diffDays <= 6) {
+    return { label: "This Week", bucket: "week" };
+  }
+  if (
+    (created.getFullYear() === now.getFullYear() && created.getMonth() === now.getMonth()) ||
+    diffDays <= 30
+  ) {
+    return { label: "This Month", bucket: "month" };
+  }
+
+  return {
+    label: created.toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    }),
+    bucket: "older",
+  };
 }
 
 export function getServiceModeLabel(value: string): string {

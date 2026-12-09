@@ -14,6 +14,7 @@ import {
 import { Button } from "@/components/ui/button";
 import {
   getCustomerSegmentLabel,
+  getListingDayInfo,
   getServiceModeLabel,
   type PublicInquiry,
 } from "@/lib/marketplace/types";
@@ -198,15 +199,27 @@ export default function MarketplaceRfqTable({
                 >
                   {visibleCols.reference && (
                     <td className="py-2.5 px-3 whitespace-nowrap">
-                      <button
-                        type="button"
-                        onClick={() => onSelectInquiry(inq)}
-                        className="font-mono font-bold text-[#0057FF] dark:text-sky-400 hover:underline cursor-pointer"
-                      >
-                        {inq.referenceCode}
-                      </button>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => onSelectInquiry(inq)}
+                          className="font-mono font-bold text-[#0057FF] dark:text-sky-400 hover:underline cursor-pointer"
+                        >
+                          {inq.referenceCode}
+                        </button>
+                        {Math.max(inq.viewCount ?? 0, inq.quotes.length) === 0 ? (
+                          <span className="rounded bg-emerald-500 text-white px-1.5 py-0.5 text-[9px] font-extrabold uppercase">
+                            NEW
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-0.5 rounded bg-slate-100 dark:bg-zinc-800 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
+                            <Eye className="w-2.5 h-2.5 text-[#0057FF]" />
+                            {Math.max(inq.viewCount ?? 0, inq.quotes.length)}
+                          </span>
+                        )}
+                      </div>
                       <p className="text-[11px] text-slate-500">
-                        {new Date(inq.createdAt).toLocaleDateString()}
+                        {getListingDayInfo(inq.createdAt).label}
                       </p>
                     </td>
                   )}
