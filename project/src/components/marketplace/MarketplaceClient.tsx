@@ -2419,94 +2419,90 @@ export default function MarketplaceClient({
           {/* TAB 1: LIVE RFQ BOARD & QUOTE COMPARISON */}
           {activeTab === "board" && (
             <div className="space-y-6">
-              {/* Filter Controls + Split/Table View Toggle */}
-              <div className="rounded-2xl border border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 sm:p-5 shadow-xs space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-[#0B1F3A] dark:text-white">
-                    Global RFQ Marketplace ({filteredInquiries.length})
-                  </span>
-                  <div className="inline-flex rounded-full border border-blue-200 dark:border-zinc-700 bg-[#F0F6FF] dark:bg-zinc-950 p-0.5 text-xs">
+              {/* Filter Controls + Split/Table View Toggle (Single Line Grid) */}
+              <div className="rounded-2xl border border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 shadow-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 items-center">
+                  <div className="sm:col-span-2 lg:col-span-4 relative">
+                    <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <Input
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Search corridor, city, country, cargo, or RFQ ID..."
+                      className="w-full pl-9 h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100 text-xs"
+                    />
+                  </div>
+
+                  <div className="lg:col-span-2">
+                    <Select value={modeFilter} onValueChange={setModeFilter}>
+                      <SelectTrigger className="w-full h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100 text-xs">
+                        <SelectValue placeholder="All modes" />
+                      </SelectTrigger>
+                      <SelectContent className="bg-white dark:bg-zinc-900 border-blue-200 dark:border-zinc-700">
+                        <SelectItem value="ALL">All Service Modes</SelectItem>
+                        {SERVICE_MODES.map((m) => (
+                          <SelectItem key={m.value} value={m.value}>
+                            {m.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="lg:col-span-2">
+                    <Select value={customerTypeFilter} onValueChange={setCustomerTypeFilter}>
+                      <SelectTrigger className="w-full h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100 text-xs">
+                        <SelectValue placeholder="B2B / B2C" />
+                      </SelectTrigger>
+                      <SelectContent className="bg-white dark:bg-zinc-900 border-blue-200 dark:border-zinc-700">
+                        <SelectItem value="ALL">B2B &amp; B2C</SelectItem>
+                        <SelectItem value="B2B">B2B Commercial</SelectItem>
+                        <SelectItem value="B2C">B2C Personal</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="lg:col-span-2">
+                    <Select value={statusFilter} onValueChange={setStatusFilter}>
+                      <SelectTrigger className="w-full h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100 text-xs">
+                        <SelectValue placeholder="Status" />
+                      </SelectTrigger>
+                      <SelectContent className="bg-white dark:bg-zinc-900 border-blue-200 dark:border-zinc-700">
+                        <SelectItem value="ALL">All Statuses</SelectItem>
+                        <SelectItem value="OPEN">Open (No Bids)</SelectItem>
+                        <SelectItem value="QUOTED">Quoted</SelectItem>
+                        <SelectItem value="AWARDED">Awarded</SelectItem>
+                        <SelectItem value="DRAFT">Drafts</SelectItem>
+                        <SelectItem value="CANCELLED">Cancelled</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="sm:col-span-2 lg:col-span-2 grid grid-cols-2 rounded-lg border border-blue-200 dark:border-zinc-700 bg-[#F0F6FF] dark:bg-zinc-950 p-0.5 h-9 text-xs">
                     <button
                       type="button"
                       onClick={() => setBoardLayout("split")}
-                      className={`inline-flex items-center gap-1 rounded-full px-3 py-1 font-semibold cursor-pointer ${
+                      className={`inline-flex items-center justify-center gap-1 rounded-md font-semibold cursor-pointer ${
                         boardLayout === "split"
                           ? "bg-[#0057FF] text-white"
                           : "text-[#475569] dark:text-slate-400"
                       }`}
                     >
-                      <LayoutGrid className="w-3 h-3" />
-                      Board View
+                      <LayoutGrid className="w-3.5 h-3.5 shrink-0" />
+                      Board
                     </button>
                     <button
                       type="button"
                       onClick={() => setBoardLayout("table")}
-                      className={`inline-flex items-center gap-1 rounded-full px-3 py-1 font-semibold cursor-pointer ${
+                      className={`inline-flex items-center justify-center gap-1 rounded-md font-semibold cursor-pointer ${
                         boardLayout === "table"
                           ? "bg-[#0057FF] text-white"
                           : "text-[#475569] dark:text-slate-400"
                       }`}
                     >
-                      <Table2 className="w-3 h-3" />
-                      Enterprise Table
+                      <Table2 className="w-3.5 h-3.5 shrink-0" />
+                      Table
                     </button>
                   </div>
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
-                <div className="md:col-span-5 relative">
-                  <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  <Input
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search corridor, city, country, cargo, or RFQ ID..."
-                    className="pl-9 h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100 text-sm"
-                  />
-                </div>
-
-                <div className="md:col-span-3">
-                  <Select value={modeFilter} onValueChange={setModeFilter}>
-                    <SelectTrigger className="w-full h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100 text-sm">
-                      <SelectValue placeholder="All modes" />
-                    </SelectTrigger>
-                    <SelectContent className="bg-white dark:bg-zinc-900 border-blue-200 dark:border-zinc-700">
-                      <SelectItem value="ALL">All Service Modes</SelectItem>
-                      {SERVICE_MODES.map((m) => (
-                        <SelectItem key={m.value} value={m.value}>
-                          {m.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="md:col-span-2">
-                  <Select value={customerTypeFilter} onValueChange={setCustomerTypeFilter}>
-                    <SelectTrigger className="w-full h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100 text-sm">
-                      <SelectValue placeholder="B2B / B2C" />
-                    </SelectTrigger>
-                    <SelectContent className="bg-white dark:bg-zinc-900 border-blue-200 dark:border-zinc-700">
-                      <SelectItem value="ALL">B2B &amp; B2C</SelectItem>
-                      <SelectItem value="B2B">B2B Commercial</SelectItem>
-                      <SelectItem value="B2C">B2C Personal</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="md:col-span-2">
-                  <Select value={statusFilter} onValueChange={setStatusFilter}>
-                    <SelectTrigger className="w-full h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100 text-sm">
-                      <SelectValue placeholder="Status" />
-                    </SelectTrigger>
-                    <SelectContent className="bg-white dark:bg-zinc-900 border-blue-200 dark:border-zinc-700">
-                      <SelectItem value="ALL">All Statuses</SelectItem>
-                      <SelectItem value="OPEN">Open (No Bids)</SelectItem>
-                      <SelectItem value="QUOTED">Quoted</SelectItem>
-                      <SelectItem value="AWARDED">Awarded</SelectItem>
-                      <SelectItem value="DRAFT">Drafts</SelectItem>
-                      <SelectItem value="CANCELLED">Cancelled</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
                 </div>
               </div>
 
