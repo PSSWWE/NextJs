@@ -4,6 +4,7 @@ import { sendEmail } from "@/lib/email";
 import { absoluteUrl } from "@/lib/seo";
 import { convertCurrency } from "./currency";
 import { ensureOriginalMarketplaceData, runMarketplaceInquiryBot } from "./bot";
+import { ensureFreightnetSeedData } from "./freightnetSeed";
 import {
   getServiceModeLabel,
   type DashboardAnalytics,
@@ -1025,6 +1026,7 @@ export async function ensureMarketplaceReady(): Promise<void> {
 
     await seedMarketplaceIfEmpty();
     await ensureOriginalMarketplaceData();
+    await ensureFreightnetSeedData();
     await prisma.marketplaceVendor.updateMany({
       where: {
         companyName: {
@@ -1181,7 +1183,7 @@ export async function getMarketplaceSnapshot(opts?: {
       prisma.marketplaceInquiry.findMany({
         where: { emailVerified: true },
         orderBy: { createdAt: "desc" },
-        take: 250,
+        take: 400,
         include: {
           quotes: {
             orderBy: { price: "asc" },
