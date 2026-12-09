@@ -2512,18 +2512,18 @@ export default function MarketplaceClient({
             <div className="space-y-6">
               {/* Filter Controls + Split/Table View Toggle (Single Line Grid) */}
               <div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 items-center">
-                  <div className="sm:col-span-2 lg:col-span-2 relative">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[380px_repeat(4,minmax(0,1fr))_160px] gap-2.5 items-center">
+                  <div className="sm:col-span-2 lg:col-span-1 relative">
                     <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
                     <Input
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="Search corridor, cargo, or RFQ ID..."
-                      className="w-full pl-9 h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100 text-xs"
+                      placeholder="Search RFQs, lanes, cities, cargo, or ID..."
+                      className="w-full pl-9 h-9 rounded-lg border border-blue-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 dark:text-slate-100 text-xs"
                     />
                   </div>
 
-                  <div className="lg:col-span-2">
+                  <div>
                     <Select value={modeFilter} onValueChange={setModeFilter}>
                       <SelectTrigger className="w-full h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100 text-xs">
                         <SelectValue placeholder="All modes" />
@@ -2539,7 +2539,7 @@ export default function MarketplaceClient({
                     </Select>
                   </div>
 
-                  <div className="lg:col-span-2">
+                  <div>
                     <Select value={customerTypeFilter} onValueChange={setCustomerTypeFilter}>
                       <SelectTrigger className="w-full h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100 text-xs">
                         <SelectValue placeholder="B2B / B2C" />
@@ -2552,7 +2552,7 @@ export default function MarketplaceClient({
                     </Select>
                   </div>
 
-                  <div className="lg:col-span-2">
+                  <div>
                     <Select value={statusFilter} onValueChange={setStatusFilter}>
                       <SelectTrigger className="w-full h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100 text-xs">
                         <SelectValue placeholder="Status" />
@@ -2568,7 +2568,7 @@ export default function MarketplaceClient({
                     </Select>
                   </div>
 
-                  <div className="lg:col-span-2">
+                  <div>
                     <Select value={listingDayFilter} onValueChange={setListingDayFilter}>
                       <SelectTrigger className="w-full h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100 text-xs">
                         <SelectValue placeholder="Listing Day" />
@@ -2583,7 +2583,7 @@ export default function MarketplaceClient({
                     </Select>
                   </div>
 
-                  <div className="sm:col-span-2 lg:col-span-2 grid grid-cols-2 rounded-lg border border-blue-200 dark:border-zinc-700 bg-[#F0F6FF] dark:bg-zinc-950 p-0.5 h-9 text-xs">
+                  <div className="sm:col-span-2 lg:col-span-1 grid grid-cols-2 rounded-lg border border-blue-200 dark:border-zinc-700 bg-[#F0F6FF] dark:bg-zinc-950 p-0.5 h-9 text-xs">
                     <button
                       type="button"
                       onClick={() => setBoardLayout("split")}

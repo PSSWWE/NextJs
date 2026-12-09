@@ -19,6 +19,7 @@ import {
   Package,
   Phone,
   Plane,
+  Search,
   ShieldCheck,
   Star,
   TrainFront,
@@ -232,13 +233,14 @@ export default function MarketplaceProviderDirectory({
     <div className="space-y-5">
       {/* 6-Filter Directory Bar */}
       <div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[minmax(280px,2fr)_repeat(3,minmax(130px,1fr))_auto] gap-2.5 items-center">
-          <div className="sm:col-span-2 lg:col-span-1">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[380px_repeat(3,minmax(0,1fr))_auto] gap-2.5 items-center">
+          <div className="sm:col-span-2 lg:col-span-1 relative">
+            <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
             <Input
               value={externalSearch}
               onChange={(e) => onExternalSearchChange(e.target.value)}
-              placeholder="Search company, country, city..."
-              className="w-full h-9 text-xs bg-white dark:bg-zinc-900 border border-blue-200 dark:border-zinc-700"
+              placeholder="Search providers, countries, cities, or modes..."
+              className="w-full pl-9 h-9 rounded-lg text-xs bg-white dark:bg-zinc-900 border border-blue-200 dark:border-zinc-700"
             />
           </div>
           <div>
