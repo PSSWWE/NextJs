@@ -501,6 +501,11 @@ export default function MarketplaceProviderDirectory({
                     <span className="font-semibold text-slate-600 dark:text-slate-300">
                       {v.completedShipments.toLocaleString()} jobs
                     </span>
+                    {v.isFeatured && (
+                      <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
+                        Featured
+                      </span>
+                    )}
                     {v.verified && (
                       <span className="inline-flex items-center gap-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 px-1.5 py-0.5 text-[10px] font-bold text-[#0057FF] dark:text-sky-400">
                         <ShieldCheck className="w-2.5 h-2.5" />

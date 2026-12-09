@@ -10,6 +10,7 @@ import {
   BarChart3,
   CheckCircle2,
   Clock,
+  Crown,
   ExternalLink,
   FileUp,
   Globe2,
@@ -92,6 +93,7 @@ import {
 } from "@/lib/marketplace/i18n";
 import MarketplaceAdminPanel from "@/components/marketplace/MarketplaceAdminPanel";
 import MarketplaceDashboard from "@/components/marketplace/MarketplaceDashboard";
+import MarketplacePlansView from "@/components/marketplace/MarketplacePlansView";
 import MarketplaceProviderDirectory from "@/components/marketplace/MarketplaceProviderDirectory";
 import MarketplaceRfqTable from "@/components/marketplace/MarketplaceRfqTable";
 import {
@@ -100,7 +102,7 @@ import {
   findCountryByName,
 } from "@/components/marketplace/CountryFlagSelect";
 
-type MarketplaceTab = "dashboard" | "board" | "vendors" | "admin";
+type MarketplaceTab = "dashboard" | "board" | "vendors" | "plans" | "admin";
 
 function ServiceModeIcon({ mode, className = "w-4 h-4" }: { mode: string; className?: string }) {
   switch (mode) {
@@ -1308,6 +1310,7 @@ export default function MarketplaceClient({
               { id: "dashboard" as const, label: "Overview Dashboard", icon: BarChart3 },
               { id: "board" as const, label: t.tabBoard, count: snapshot.stats.totalInquiries, icon: Package },
               { id: "vendors" as const, label: t.tabDirectory, count: snapshot.stats.totalVendors, icon: Users },
+              { id: "plans" as const, label: "Plans & Pricing", icon: Crown },
               {
                 id: "post" as const,
                 label: postDialogOpen ? "× Close form" : t.tabInquiry,
@@ -2940,6 +2943,11 @@ export default function MarketplaceClient({
                                             Winning Quote
                                           </span>
                                         )}
+                                        {!isAwarded && quote.isPriority && (
+                                          <span className="inline-flex items-center gap-1 rounded-full bg-violet-50 dark:bg-violet-950/50 border border-violet-200 dark:border-violet-800/70 px-2 py-0.5 text-[10px] font-bold text-violet-700 dark:text-violet-300">
+                                            Priority Quote
+                                          </span>
+                                        )}
                                         {!isAwarded && isLowest && (
                                           <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/70 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
                                             <Sparkles className="w-3 h-3" />
@@ -3645,6 +3653,21 @@ export default function MarketplaceClient({
               onExternalSearchChange={setVendorSearch}
               onDirectInquiry={(vendor) => openDirectMessage(vendor)}
               onSnapshotUpdated={(nextSnapshot) => setSnapshot(nextSnapshot)}
+            />
+          )}
+
+          {/* TAB 4: PLANS, SUBSCRIPTIONS & REVENUE STREAMS */}
+          {activeTab === "plans" && (
+            <MarketplacePlansView
+              plans={snapshot.plans ?? []}
+              currentVendor={snapshot.currentVendor}
+              isSuperAdmin={isSuperAdmin}
+              displayCurrency={displayCurrency}
+              onSnapshotUpdated={(next) => setSnapshot(next)}
+              onOpenVendorForm={() => {
+                setPostDialogOpen(false);
+                setVendorFormOpen(true);
+              }}
             />
           )}
 

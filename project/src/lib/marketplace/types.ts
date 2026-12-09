@@ -158,6 +158,32 @@ export const DELIVERY_TIME_WINDOWS = [
   { value: "FREIGHT_7_21", label: "Ocean / Rail (7–21+ Days)" },
 ] as const;
 
+export type SubscriptionTier = "FREE" | "PRO" | "ENTERPRISE";
+
+export type MarketplacePlanTier = {
+  id: number;
+  tier: SubscriptionTier;
+  name: string;
+  tagline: string;
+  monthlyPrice: number;
+  annualPrice: number;
+  currency: string;
+  monthlyRfqLimit: number;
+  maxEmployees: number;
+  payPerLeadPrice: number;
+  featuredListingPrice: number;
+  featuredRfqPrice: number;
+  commissionPct: number;
+  featuredListingIncluded: boolean;
+  priorityQuotation: boolean;
+  analyticsAccess: boolean;
+  apiAccess: boolean;
+  automationAccess: boolean;
+  premiumSupport: boolean;
+  features: string[];
+  isActive: boolean;
+};
+
 export type PublicVendor = {
   id: number;
   organizationId: number | null;
@@ -187,6 +213,10 @@ export type PublicVendor = {
   verified: boolean;
   rating: number;
   completedShipments: number;
+  subscriptionTier: string;
+  billingCycle: string;
+  isFeatured: boolean;
+  leadCredits: number;
   quoteCount?: number;
 };
 
@@ -214,6 +244,8 @@ export type PublicQuote = {
   insuranceIncluded: boolean;
   notes: string;
   status: string;
+  isPriority: boolean;
+  commissionPct: number;
   counterPrice: number | null;
   counterNote: string | null;
   negotiationStatus: string;
@@ -274,6 +306,7 @@ export type PublicInquiry = {
   currency: string;
   notes: string;
   status: string;
+  isFeatured: boolean;
   awardedQuoteId: number | null;
   shipmentStage: string;
   trackingReference: string | null;
@@ -363,6 +396,7 @@ export type PaginatedResult<T> = {
 export type MarketplaceSnapshot = {
   stats: MarketplaceStats;
   analytics?: DashboardAnalytics;
+  plans?: MarketplacePlanTier[];
   inquiries: PublicInquiry[];
   vendors: PublicVendor[];
   currentVendor: PublicVendor | null;

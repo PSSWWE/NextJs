@@ -104,6 +104,12 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const vendorPlan = await prisma.marketplacePlanConfig.findUnique({
+      where: { tier: vendor.subscriptionTier || "FREE" },
+    });
+    const isPriorityQuote = Boolean(vendorPlan?.priorityQuotation);
+    const commissionPct = vendorPlan?.commissionPct ?? 0;
+
     const [savedQuote] = await prisma.$transaction([
       prisma.marketplaceQuote.upsert({
         where: {
@@ -123,6 +129,8 @@ export async function POST(req: NextRequest) {
           insuranceIncluded: input.insuranceIncluded,
           notes: input.notes,
           status: "SUBMITTED",
+          isPriority: isPriorityQuote,
+          commissionPct,
         },
         create: {
           inquiryId: inquiry.id,
@@ -137,6 +145,8 @@ export async function POST(req: NextRequest) {
           insuranceIncluded: input.insuranceIncluded,
           notes: input.notes,
           status: "SUBMITTED",
+          isPriority: isPriorityQuote,
+          commissionPct,
         },
       }),
       ...(inquiry.status === "OPEN"

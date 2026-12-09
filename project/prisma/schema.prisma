@@ -738,6 +738,10 @@ model MarketplaceVendor {
   emailVerificationExpires DateTime?
   rating                   Float              @default(4.8)
   completedShipments       Int                @default(0)
+  subscriptionTier         String             @default("FREE")
+  billingCycle             String             @default("MONTHLY")
+  isFeatured               Boolean            @default(false)
+  leadCredits              Int                @default(0)
   isActive                 Boolean            @default(true)
   createdAt                DateTime           @default(now())
   updatedAt                DateTime           @updatedAt
@@ -793,6 +797,7 @@ model MarketplaceInquiry {
   currency                 String               @default("USD")
   notes                    String               @db.Text
   status                   String               @default("OPEN")
+  isFeatured               Boolean              @default(false)
   emailVerified            Boolean              @default(true)
   emailVerificationCode    String?
   emailVerificationToken   String?
@@ -845,6 +850,8 @@ model MarketplaceQuote {
   insuranceIncluded Boolean            @default(false)
   notes             String             @db.Text
   status            String             @default("SUBMITTED")
+  isPriority        Boolean            @default(false)
+  commissionPct     Float              @default(0)
   counterPrice      Float?
   counterNote       String?            @db.Text
   negotiationStatus String             @default("NONE")
@@ -855,4 +862,29 @@ model MarketplaceQuote {
   @@unique([inquiryId, vendorId])
   @@index([inquiryId])
   @@index([vendorId])
+}
+
+model MarketplacePlanConfig {
+  id                      Int      @id @default(autoincrement())
+  tier                    String   @unique
+  name                    String
+  tagline                 String
+  monthlyPrice            Float    @default(0)
+  annualPrice             Float    @default(0)
+  currency                String   @default("USD")
+  monthlyRfqLimit         Int      @default(10)
+  maxEmployees            Int      @default(1)
+  payPerLeadPrice         Float    @default(12)
+  featuredListingPrice    Float    @default(49)
+  featuredRfqPrice        Float    @default(19)
+  commissionPct           Float    @default(2.5)
+  featuredListingIncluded Boolean  @default(false)
+  priorityQuotation       Boolean  @default(false)
+  analyticsAccess         Boolean  @default(false)
+  apiAccess               Boolean  @default(false)
+  automationAccess        Boolean  @default(false)
+  premiumSupport          Boolean  @default(false)
+  features                Json
+  isActive                Boolean  @default(true)
+  updatedAt               DateTime @updatedAt
 }

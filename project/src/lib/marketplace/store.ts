@@ -7,6 +7,7 @@ import {
   getServiceModeLabel,
   type DashboardAnalytics,
   type JourneyEvent,
+  type MarketplacePlanTier,
   type MarketplaceSnapshot,
   type PaginatedResult,
   type PublicInquiry,
@@ -14,6 +15,7 @@ import {
   type PublicQuote,
   type PublicVendor,
   type RfqAttachment,
+  type SubscriptionTier,
   type VendorReview,
 } from "./types";
 
@@ -683,6 +685,10 @@ export async function ensureMarketplaceReady(): Promise<void> {
     await ensureColumnExists("MarketplaceVendor", "priceRangeTier", "VARCHAR(191) NOT NULL DEFAULT 'MID_MARKET'");
     await ensureColumnExists("MarketplaceVendor", "typicalDeliveryDays", "VARCHAR(191) NOT NULL DEFAULT '2-5 Days'");
     await ensureColumnExists("MarketplaceVendor", "reviews", "JSON NULL");
+    await ensureColumnExists("MarketplaceVendor", "subscriptionTier", "VARCHAR(191) NOT NULL DEFAULT 'FREE'");
+    await ensureColumnExists("MarketplaceVendor", "billingCycle", "VARCHAR(191) NOT NULL DEFAULT 'MONTHLY'");
+    await ensureColumnExists("MarketplaceVendor", "isFeatured", "BOOLEAN NOT NULL DEFAULT false");
+    await ensureColumnExists("MarketplaceVendor", "leadCredits", "INTEGER NOT NULL DEFAULT 0");
 
     await ensureColumnExists("MarketplaceInquiry", "emailVerified", "BOOLEAN NOT NULL DEFAULT true");
     await ensureColumnExists("MarketplaceInquiry", "emailVerificationCode", "VARCHAR(191) NULL");
@@ -708,11 +714,135 @@ export async function ensureMarketplaceReady(): Promise<void> {
     await ensureColumnExists("MarketplaceInquiry", "customsRequired", "BOOLEAN NOT NULL DEFAULT false");
     await ensureColumnExists("MarketplaceInquiry", "specialHandling", "VARCHAR(500) NULL");
     await ensureColumnExists("MarketplaceInquiry", "attachments", "JSON NULL");
+    await ensureColumnExists("MarketplaceInquiry", "isFeatured", "BOOLEAN NOT NULL DEFAULT false");
 
     await ensureColumnExists("MarketplaceQuote", "counterPrice", "DOUBLE NULL");
     await ensureColumnExists("MarketplaceQuote", "counterNote", "TEXT NULL");
     await ensureColumnExists("MarketplaceQuote", "negotiationStatus", "VARCHAR(191) NOT NULL DEFAULT 'NONE'");
     await ensureColumnExists("MarketplaceQuote", "revisedAt", "DATETIME(3) NULL");
+    await ensureColumnExists("MarketplaceQuote", "isPriority", "BOOLEAN NOT NULL DEFAULT false");
+    await ensureColumnExists("MarketplaceQuote", "commissionPct", "DOUBLE NOT NULL DEFAULT 0");
+
+    await prisma.$executeRawUnsafe(`
+      CREATE TABLE IF NOT EXISTS \`MarketplacePlanConfig\` (
+        \`id\` INTEGER NOT NULL AUTO_INCREMENT,
+        \`tier\` VARCHAR(191) NOT NULL,
+        \`name\` VARCHAR(191) NOT NULL,
+        \`tagline\` VARCHAR(191) NOT NULL,
+        \`monthlyPrice\` DOUBLE NOT NULL DEFAULT 0,
+        \`annualPrice\` DOUBLE NOT NULL DEFAULT 0,
+        \`currency\` VARCHAR(191) NOT NULL DEFAULT 'USD',
+        \`monthlyRfqLimit\` INTEGER NOT NULL DEFAULT 10,
+        \`maxEmployees\` INTEGER NOT NULL DEFAULT 1,
+        \`payPerLeadPrice\` DOUBLE NOT NULL DEFAULT 12,
+        \`featuredListingPrice\` DOUBLE NOT NULL DEFAULT 49,
+        \`featuredRfqPrice\` DOUBLE NOT NULL DEFAULT 19,
+        \`commissionPct\` DOUBLE NOT NULL DEFAULT 2.5,
+        \`featuredListingIncluded\` BOOLEAN NOT NULL DEFAULT false,
+        \`priorityQuotation\` BOOLEAN NOT NULL DEFAULT false,
+        \`analyticsAccess\` BOOLEAN NOT NULL DEFAULT false,
+        \`apiAccess\` BOOLEAN NOT NULL DEFAULT false,
+        \`automationAccess\` BOOLEAN NOT NULL DEFAULT false,
+        \`premiumSupport\` BOOLEAN NOT NULL DEFAULT false,
+        \`features\` JSON NOT NULL,
+        \`isActive\` BOOLEAN NOT NULL DEFAULT true,
+        \`updatedAt\` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+        UNIQUE INDEX \`MarketplacePlanConfig_tier_key\`(\`tier\`),
+        PRIMARY KEY (\`id\`)
+      ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
+    `);
+
+    const planCount = await prisma.marketplacePlanConfig.count();
+    if (planCount === 0) {
+      await prisma.marketplacePlanConfig.createMany({
+        data: [
+          {
+            tier: "FREE",
+            name: "Free Starter",
+            tagline: "Basic company profile & limited RFQ access",
+            monthlyPrice: 0,
+            annualPrice: 0,
+            currency: "USD",
+            monthlyRfqLimit: 10,
+            maxEmployees: 1,
+            payPerLeadPrice: 12,
+            featuredListingPrice: 49,
+            featuredRfqPrice: 19,
+            commissionPct: 3.5,
+            featuredListingIncluded: false,
+            priorityQuotation: false,
+            analyticsAccess: false,
+            apiAccess: false,
+            automationAccess: false,
+            premiumSupport: false,
+            features: [
+              "Free customer & provider registration",
+              "Basic company profile in global directory",
+              "Up to 10 RFQ responses / month",
+              "1 team seat",
+              "Optional pay-per-lead unlock",
+            ],
+            isActive: true,
+          },
+          {
+            tier: "PRO",
+            name: "Pro Logistics",
+            tagline: "Enhanced visibility, analytics & priority listing",
+            monthlyPrice: 79,
+            annualPrice: 758,
+            currency: "USD",
+            monthlyRfqLimit: 150,
+            maxEmployees: 5,
+            payPerLeadPrice: 6,
+            featuredListingPrice: 29,
+            featuredRfqPrice: 12,
+            commissionPct: 1.5,
+            featuredListingIncluded: true,
+            priorityQuotation: true,
+            analyticsAccess: true,
+            apiAccess: false,
+            automationAccess: false,
+            premiumSupport: false,
+            features: [
+              "Featured company directory placement",
+              "Up to 150 RFQ responses / month",
+              "Priority quotation badge on RFQ bids",
+              "Corridor & win-rate analytics",
+              "Up to 5 team seats",
+            ],
+            isActive: true,
+          },
+          {
+            tier: "ENTERPRISE",
+            name: "Enterprise Global",
+            tagline: "Multi-employee, API access, automation & 24/7 support",
+            monthlyPrice: 249,
+            annualPrice: 2390,
+            currency: "USD",
+            monthlyRfqLimit: 10000,
+            maxEmployees: 50,
+            payPerLeadPrice: 0,
+            featuredListingPrice: 0,
+            featuredRfqPrice: 0,
+            commissionPct: 0,
+            featuredListingIncluded: true,
+            priorityQuotation: true,
+            analyticsAccess: true,
+            apiAccess: true,
+            automationAccess: true,
+            premiumSupport: true,
+            features: [
+              "Unlimited RFQ responses & 0% commission",
+              "Up to 50 employee seats & multi-branch",
+              "REST API & webhook automation access",
+              "Featured listings & priority quotes included",
+              "Dedicated 24/7 enterprise account support",
+            ],
+            isActive: true,
+          },
+        ],
+      });
+    }
 
     await prisma.$executeRawUnsafe(`
       CREATE TABLE IF NOT EXISTS \`MarketplaceQuote\` (
@@ -965,6 +1095,10 @@ export async function getMarketplaceSnapshot(opts?: {
         verified: v.verified,
         rating: v.rating,
         completedShipments: v.completedShipments,
+        subscriptionTier: v.subscriptionTier ?? "FREE",
+        billingCycle: v.billingCycle ?? "MONTHLY",
+        isFeatured: Boolean(v.isFeatured),
+        leadCredits: v.leadCredits ?? 0,
         quoteCount: v._count?.quotes ?? 0,
       };
     };
@@ -1032,6 +1166,8 @@ export async function getMarketplaceSnapshot(opts?: {
           insuranceIncluded: q.insuranceIncluded,
           notes: q.notes,
           status: q.status,
+          isPriority: Boolean(q.isPriority),
+          commissionPct: q.commissionPct ?? 0,
           counterPrice: q.counterPrice ?? null,
           counterNote: q.counterNote ?? null,
           negotiationStatus: q.negotiationStatus ?? "NONE",
@@ -1105,6 +1241,7 @@ export async function getMarketplaceSnapshot(opts?: {
         currency: inq.currency,
         notes: inq.notes,
         status: inq.status,
+        isFeatured: Boolean(inq.isFeatured),
         awardedQuoteId: inq.awardedQuoteId,
         shipmentStage: inq.shipmentStage ?? (inq.status === "AWARDED" ? "AWARDED" : inq.status),
         trackingReference: inq.trackingReference ?? null,
@@ -1303,6 +1440,33 @@ export async function getMarketplaceSnapshot(opts?: {
         })),
     };
 
+    const planRows = await prisma.marketplacePlanConfig.findMany({
+      orderBy: { monthlyPrice: "asc" },
+    });
+    const plans: MarketplacePlanTier[] = planRows.map((p) => ({
+      id: p.id,
+      tier: (p.tier as SubscriptionTier) || "FREE",
+      name: p.name,
+      tagline: p.tagline,
+      monthlyPrice: p.monthlyPrice,
+      annualPrice: p.annualPrice,
+      currency: p.currency,
+      monthlyRfqLimit: p.monthlyRfqLimit,
+      maxEmployees: p.maxEmployees,
+      payPerLeadPrice: p.payPerLeadPrice,
+      featuredListingPrice: p.featuredListingPrice,
+      featuredRfqPrice: p.featuredRfqPrice,
+      commissionPct: p.commissionPct,
+      featuredListingIncluded: p.featuredListingIncluded,
+      priorityQuotation: p.priorityQuotation,
+      analyticsAccess: p.analyticsAccess,
+      apiAccess: p.apiAccess,
+      automationAccess: p.automationAccess,
+      premiumSupport: p.premiumSupport,
+      features: parseStringArray(p.features),
+      isActive: p.isActive,
+    }));
+
     return {
       stats: {
         openInquiries: openInquiriesCount,
@@ -1319,6 +1483,7 @@ export async function getMarketplaceSnapshot(opts?: {
         avgQuotesPerRfq,
       },
       analytics,
+      plans,
       inquiries: inquiries.filter(
         (inq) =>
           (inq.status !== "DRAFT" || inq.canManage) &&
@@ -1424,6 +1589,10 @@ export async function queryPaginatedVendors(opts: {
       verified: v.verified,
       rating: v.rating,
       completedShipments: v.completedShipments,
+      subscriptionTier: v.subscriptionTier ?? "FREE",
+      billingCycle: v.billingCycle ?? "MONTHLY",
+      isFeatured: Boolean(v.isFeatured),
+      leadCredits: v.leadCredits ?? 0,
       quoteCount: v._count.quotes,
     };
   });
