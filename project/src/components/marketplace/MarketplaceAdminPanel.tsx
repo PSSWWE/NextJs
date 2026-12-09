@@ -7,6 +7,8 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
   Mail,
   Pencil,
   Phone,
@@ -143,10 +145,11 @@ export default function MarketplaceAdminPanel({
   onAddInquiry?: () => void;
   onAddVendor?: () => void;
 }) {
-  const ADMIN_PAGE_SIZE = 20;
   const [view, setView] = useState<"inquiries" | "vendors">("inquiries");
   const [inqPage, setInqPage] = useState(1);
+  const [inqPageSize, setInqPageSize] = useState(10);
   const [vendorPage, setVendorPage] = useState(1);
+  const [vendorPageSize, setVendorPageSize] = useState(10);
   const [loading, setLoading] = useState(true);
   const [forbidden, setForbidden] = useState(false);
   const [stats, setStats] = useState<AdminStats | null>(null);
@@ -643,13 +646,109 @@ export default function MarketplaceAdminPanel({
       </Card>
 
       {/* Main Admin Registry Table */}
-      {view === "inquiries" ? (() => {
-        const inqTotalPages = Math.max(1, Math.ceil(filteredInquiries.length / ADMIN_PAGE_SIZE));
-        const safeInqPage = Math.min(inqPage, inqTotalPages);
-        const inqStart = (safeInqPage - 1) * ADMIN_PAGE_SIZE;
-        const paginatedInquiries = filteredInquiries.slice(inqStart, inqStart + ADMIN_PAGE_SIZE);
+      {(() => {
+        const renderPaginationBar = (
+          totalItems: number,
+          currentPage: number,
+          pageSize: number,
+          onPageChange: (next: number) => void,
+          onPageSizeChange: (nextSize: number) => void,
+          noun: string
+        ) => {
+          if (totalItems === 0) return null;
+          const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+          const safePage = Math.min(currentPage, totalPages);
+          const startIdx = (safePage - 1) * pageSize + 1;
+          const endIdx = Math.min(safePage * pageSize, totalItems);
 
-        return (
+          return (
+            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-blue-100 dark:border-zinc-800 text-xs text-muted-foreground">
+              <span>
+                Showing {startIdx} to {endIdx} of {totalItems} {noun}
+              </span>
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="flex items-center gap-2">
+                  <span>Rows per page</span>
+                  <Select
+                    value={String(pageSize)}
+                    onValueChange={(val) => {
+                      onPageSizeChange(Number(val));
+                      onPageChange(1);
+                    }}
+                  >
+                    <SelectTrigger className="h-8 w-[68px] rounded-lg border-blue-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-xs font-medium text-foreground">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="bg-white dark:bg-zinc-900 border-blue-200 dark:border-zinc-700">
+                      {[10, 20, 50, 100].map((size) => (
+                        <SelectItem key={size} value={String(size)}>
+                          {size}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <span className="font-medium text-foreground tabular-nums">
+                  Page {safePage} of {totalPages}
+                </span>
+                <div className="flex items-center gap-1">
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="outline"
+                    disabled={safePage <= 1}
+                    onClick={() => onPageChange(1)}
+                    aria-label="First page"
+                    className="h-8 w-8 rounded-lg border-blue-200/80 dark:border-zinc-700 cursor-pointer"
+                  >
+                    <ChevronsLeft className="w-3.5 h-3.5" />
+                  </Button>
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="outline"
+                    disabled={safePage <= 1}
+                    onClick={() => onPageChange(Math.max(1, safePage - 1))}
+                    aria-label="Previous page"
+                    className="h-8 w-8 rounded-lg border-blue-200/80 dark:border-zinc-700 cursor-pointer"
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5" />
+                  </Button>
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="outline"
+                    disabled={safePage >= totalPages}
+                    onClick={() => onPageChange(Math.min(totalPages, safePage + 1))}
+                    aria-label="Next page"
+                    className="h-8 w-8 rounded-lg border-blue-200/80 dark:border-zinc-700 cursor-pointer"
+                  >
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </Button>
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="outline"
+                    disabled={safePage >= totalPages}
+                    onClick={() => onPageChange(totalPages)}
+                    aria-label="Last page"
+                    className="h-8 w-8 rounded-lg border-blue-200/80 dark:border-zinc-700 cursor-pointer"
+                  >
+                    <ChevronsRight className="w-3.5 h-3.5" />
+                  </Button>
+                </div>
+              </div>
+            </div>
+          );
+        };
+
+        if (view === "inquiries") {
+          const inqTotalPages = Math.max(1, Math.ceil(filteredInquiries.length / inqPageSize));
+          const safeInqPage = Math.min(inqPage, inqTotalPages);
+          const inqStart = (safeInqPage - 1) * inqPageSize;
+          const paginatedInquiries = filteredInquiries.slice(inqStart, inqStart + inqPageSize);
+
+          return (
         <Card className="border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900">
           <CardHeader className="pb-3 flex flex-row flex-wrap items-center justify-between gap-3">
             <CardTitle className="text-base">
@@ -820,48 +919,22 @@ export default function MarketplaceAdminPanel({
               </TableBody>
             </Table>
           </CardContent>
-          {filteredInquiries.length > ADMIN_PAGE_SIZE && (
-            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-blue-100 dark:border-zinc-800 text-xs text-muted-foreground">
-              <span>
-                Showing {inqStart + 1}–{Math.min(inqStart + ADMIN_PAGE_SIZE, filteredInquiries.length)} of{" "}
-                {filteredInquiries.length} inquiries
-              </span>
-              <div className="flex items-center gap-1.5">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={safeInqPage <= 1}
-                  onClick={() => setInqPage((p) => Math.max(1, p - 1))}
-                  className="h-7 px-2.5 text-xs cursor-pointer"
-                >
-                  <ChevronLeft className="w-3.5 h-3.5 mr-1" />
-                  Prev
-                </Button>
-                <span className="px-2 font-semibold text-foreground tabular-nums">
-                  Page {safeInqPage} of {inqTotalPages}
-                </span>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={safeInqPage >= inqTotalPages}
-                  onClick={() => setInqPage((p) => Math.min(inqTotalPages, p + 1))}
-                  className="h-7 px-2.5 text-xs cursor-pointer"
-                >
-                  Next
-                  <ChevronRight className="w-3.5 h-3.5 ml-1" />
-                </Button>
-              </div>
-            </div>
+          {renderPaginationBar(
+            filteredInquiries.length,
+            inqPage,
+            inqPageSize,
+            setInqPage,
+            setInqPageSize,
+            "inquiries"
           )}
         </Card>
         );
-      })() : (() => {
-        const vendorTotalPages = Math.max(1, Math.ceil(filteredVendors.length / ADMIN_PAGE_SIZE));
+        }
+
+        const vendorTotalPages = Math.max(1, Math.ceil(filteredVendors.length / vendorPageSize));
         const safeVendorPage = Math.min(vendorPage, vendorTotalPages);
-        const vendorStart = (safeVendorPage - 1) * ADMIN_PAGE_SIZE;
-        const paginatedVendors = filteredVendors.slice(vendorStart, vendorStart + ADMIN_PAGE_SIZE);
+        const vendorStart = (safeVendorPage - 1) * vendorPageSize;
+        const paginatedVendors = filteredVendors.slice(vendorStart, vendorStart + vendorPageSize);
 
         return (
         <Card className="border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900">
@@ -1016,40 +1089,13 @@ export default function MarketplaceAdminPanel({
               </TableBody>
             </Table>
           </CardContent>
-          {filteredVendors.length > ADMIN_PAGE_SIZE && (
-            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-blue-100 dark:border-zinc-800 text-xs text-muted-foreground">
-              <span>
-                Showing {vendorStart + 1}–{Math.min(vendorStart + ADMIN_PAGE_SIZE, filteredVendors.length)} of{" "}
-                {filteredVendors.length} vendors
-              </span>
-              <div className="flex items-center gap-1.5">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={safeVendorPage <= 1}
-                  onClick={() => setVendorPage((p) => Math.max(1, p - 1))}
-                  className="h-7 px-2.5 text-xs cursor-pointer"
-                >
-                  <ChevronLeft className="w-3.5 h-3.5 mr-1" />
-                  Prev
-                </Button>
-                <span className="px-2 font-semibold text-foreground tabular-nums">
-                  Page {safeVendorPage} of {vendorTotalPages}
-                </span>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={safeVendorPage >= vendorTotalPages}
-                  onClick={() => setVendorPage((p) => Math.min(vendorTotalPages, p + 1))}
-                  className="h-7 px-2.5 text-xs cursor-pointer"
-                >
-                  Next
-                  <ChevronRight className="w-3.5 h-3.5 ml-1" />
-                </Button>
-              </div>
-            </div>
+          {renderPaginationBar(
+            filteredVendors.length,
+            vendorPage,
+            vendorPageSize,
+            setVendorPage,
+            setVendorPageSize,
+            "vendors"
           )}
         </Card>
         );
