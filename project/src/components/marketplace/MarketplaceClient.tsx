@@ -28,8 +28,6 @@ import {
   MessageSquare,
   Navigation,
   Package,
-  PanelLeftClose,
-  PanelLeftOpen,
   Pencil,
   Phone,
   Plane,
@@ -182,7 +180,6 @@ export default function MarketplaceClient({
   const [locale, setLocale] = useState<MarketplaceLocale>("en");
   const [displayCurrency, setDisplayCurrency] = useState<string>("USD");
   const [quoteViewMode, setQuoteViewMode] = useState<"cards" | "matrix">("cards");
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [boardLayout, setBoardLayout] = useState<"split" | "table">("split");
   const t = useMemo(() => getMarketplaceTranslations(locale), [locale]);
   const dir = useMemo(() => getMarketplaceDirection(locale), [locale]);
@@ -360,25 +357,6 @@ export default function MarketplaceClient({
       return next;
     });
   };
-
-  const analytics = useMemo(() => {
-    const verifiedVendors = snapshot.vendors.filter((v) => v.verified).length;
-    const awardedRfqs = snapshot.inquiries.filter((i) => i.status === "AWARDED").length;
-    const verifiedPct =
-      snapshot.vendors.length > 0
-        ? Math.round((verifiedVendors / snapshot.vendors.length) * 100)
-        : 0;
-    const avgBidsPerRfq =
-      snapshot.inquiries.length > 0
-        ? (snapshot.stats.totalQuotes / snapshot.inquiries.length).toFixed(1)
-        : "0.0";
-    return {
-      verifiedVendors,
-      awardedRfqs,
-      verifiedPct,
-      avgBidsPerRfq,
-    };
-  }, [snapshot]);
 
   const openDirectMessage = (vendor: PublicVendor) => {
     setDirectMsgVendor(vendor);
@@ -1246,32 +1224,18 @@ export default function MarketplaceClient({
       {/* ————————————————──────────────── STANDALONE──────────────── TOP──────────────── BAR (LOGO +──────────────── THEME +──────────────── CLOSE) ————————————————— */}
       <header className="w-full border-b border-blue-200/70 dark:border-zinc-800/90 bg-white/90 dark:bg-zinc-950/90 backdrop-blur-md sticky top-0 z-40 transition-colors">
         <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12 h-20 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 shrink-0">
-            <button
-              type="button"
-              onClick={() => setSidebarCollapsed((c) => !c)}
-              aria-label="Toggle navigation sidebar"
-              className="hidden lg:inline-flex items-center justify-center h-9 w-9 rounded-lg border border-blue-200/80 dark:border-zinc-800 bg-[#F8FBFF] dark:bg-zinc-900 text-[#0B1F3A] dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-zinc-800 cursor-pointer"
-            >
-              {sidebarCollapsed ? (
-                <PanelLeftOpen className="w-4 h-4" />
-              ) : (
-                <PanelLeftClose className="w-4 h-4" />
-              )}
-            </button>
-            <Link
-              href="/"
-              aria-label="Proxima Smart Solutions Home"
-              className="flex items-center gap-3 shrink-0"
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/SaaS-Logo.png"
-                alt="Proxima Smart Solutions (PSS) Logo"
-                className="h-11 sm:h-12 w-auto object-contain rounded-lg dark:bg-white/95 dark:px-2 dark:py-1"
-              />
-            </Link>
-          </div>
+          <Link
+            href="/"
+            aria-label="Proxima Smart Solutions Home"
+            className="flex items-center gap-3 shrink-0"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/SaaS-Logo.png"
+              alt="Proxima Smart Solutions (PSS) Logo"
+              className="h-11 sm:h-12 w-auto object-contain rounded-lg dark:bg-white/95 dark:px-2 dark:py-1"
+            />
+          </Link>
 
           {/* Global Marketplace Search */}
           <div className="hidden md:block flex-1 max-w-md relative">
@@ -1341,126 +1305,18 @@ export default function MarketplaceClient({
       {/* ————————————————──────────────── HERO──────────────── COMMAND──────────────── HEADER ————————————————— */}
       <section className="bg-gradient-to-br from-[#FFFFFF] via-[#F0F6FF] to-[#DFECFF] dark:from-zinc-950 dark:via-zinc-900 dark:to-slate-900/90 border-b border-blue-200/70 dark:border-zinc-800 pt-6 pb-7 sm:pt-7 sm:pb-8 transition-colors">
         <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12 space-y-5">
-          <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-center">
-            {/* Left: Heading & Details */}
-            <div className="xl:col-span-5 space-y-2.5">
-              <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 dark:border-sky-800/70 bg-white/95 dark:bg-zinc-900/90 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-[#0057FF] dark:text-sky-400 shadow-xs">
-                <Globe2 className="w-3.5 h-3.5" />
-                <span>Global B2B &amp; B2C Freight Marketplace</span>
-              </div>
-              <h1 className="font-display font-extrabold text-[#0B1F3A] dark:text-white text-[clamp(1.75rem,3.1vw,2.75rem)] leading-[1.06] tracking-[-0.03em]">
-                Compare global courier, cargo &amp;{" "}
-                <span className="text-[#0057FF] dark:text-sky-400">freight quotes</span> in one place.
-              </h1>
-              <p className="text-xs sm:text-sm text-[#475569] dark:text-slate-300 leading-[1.55]">
-                {t.heroSubtitle}
-              </p>
+          <div className="max-w-4xl space-y-2.5">
+            <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 dark:border-sky-800/70 bg-white/95 dark:bg-zinc-900/90 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-[#0057FF] dark:text-sky-400 shadow-xs">
+              <Globe2 className="w-3.5 h-3.5" />
+              <span>Global B2B &amp; B2C Freight Marketplace</span>
             </div>
-
-            {/* Top Right: 6 Soft-Gradient Analytics Cards beside Header & Detail */}
-            <div className="xl:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-            <div className="rounded-xl bg-gradient-to-br from-emerald-50/90 via-white to-white dark:from-emerald-950/35 dark:via-zinc-900 dark:to-zinc-900 p-3.5 border border-emerald-200/80 dark:border-emerald-800/60 shadow-2xs">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-[11px] font-medium text-slate-600 dark:text-slate-300 truncate">
-                  Open Shipping RFQs
-                </p>
-                <span className="rounded-md bg-emerald-100/90 dark:bg-emerald-900/60 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 shrink-0">
-                  LIVE
-                </span>
-              </div>
-              <p className="font-display text-2xl font-extrabold text-[#0B1F3A] dark:text-white tabular-nums mt-1.5">
-                {snapshot.stats.openInquiries}
-              </p>
-              <p className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400 mt-1">
-                ↗ B2B &amp; B2C active lanes
-              </p>
-            </div>
-
-            <div className="rounded-xl bg-gradient-to-br from-indigo-50/90 via-white to-white dark:from-indigo-950/35 dark:via-zinc-900 dark:to-zinc-900 p-3.5 border border-indigo-200/80 dark:border-indigo-800/60 shadow-2xs">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-[11px] font-medium text-slate-600 dark:text-slate-300 truncate">
-                  Registered Providers
-                </p>
-                <span className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 shrink-0">
-                  {snapshot.stats.totalVendors} Active
-                </span>
-              </div>
-              <p className="font-display text-2xl font-extrabold text-[#0B1F3A] dark:text-white tabular-nums mt-1.5">
-                {snapshot.stats.totalVendors}
-              </p>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-                Couriers, forwarders &amp; lines
-              </p>
-            </div>
-
-            <div className="rounded-xl bg-gradient-to-br from-rose-50/90 via-white to-white dark:from-rose-950/35 dark:via-zinc-900 dark:to-zinc-900 p-3.5 border border-rose-200/80 dark:border-rose-800/60 shadow-2xs">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-[11px] font-medium text-slate-600 dark:text-slate-300 truncate">
-                  Verified Partners
-                </p>
-                <span className="text-[10px] font-bold text-rose-600 dark:text-rose-400 shrink-0">
-                  {analytics.verifiedPct}%
-                </span>
-              </div>
-              <p className="font-display text-2xl font-extrabold text-rose-700 dark:text-rose-400 tabular-nums mt-1.5">
-                {analytics.verifiedVendors}
-              </p>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-                Email &amp; SaaS verified badge
-              </p>
-            </div>
-
-            <div className="rounded-xl bg-gradient-to-br from-amber-50/90 via-white to-white dark:from-amber-950/35 dark:via-zinc-900 dark:to-zinc-900 p-3.5 border border-amber-200/80 dark:border-amber-800/60 shadow-2xs">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-[11px] font-medium text-slate-600 dark:text-slate-300 truncate">
-                  Competitive Bids
-                </p>
-                <span className="rounded-md bg-amber-100/90 dark:bg-amber-900/60 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300 shrink-0">
-                  {analytics.avgBidsPerRfq} / RFQ
-                </span>
-              </div>
-              <p className="font-display text-2xl font-extrabold text-amber-700 dark:text-amber-400 tabular-nums mt-1.5">
-                {snapshot.stats.totalQuotes}
-              </p>
-              <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-1">
-                Live transparent quotes
-              </p>
-            </div>
-
-            <div className="rounded-xl bg-gradient-to-br from-cyan-50/90 via-white to-white dark:from-cyan-950/35 dark:via-zinc-900 dark:to-zinc-900 p-3.5 border border-cyan-200/80 dark:border-cyan-800/60 shadow-2xs">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-[11px] font-medium text-slate-600 dark:text-slate-300 truncate">
-                  Awarded Shipments
-                </p>
-                <span className="text-[10px] font-bold text-cyan-700 dark:text-cyan-400 shrink-0">
-                  Matched
-                </span>
-              </div>
-              <p className="font-display text-2xl font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums mt-1.5">
-                +{analytics.awardedRfqs}
-              </p>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-                Confirmed RFQ awards
-              </p>
-            </div>
-
-            <div className="rounded-xl bg-gradient-to-br from-violet-50/90 via-white to-white dark:from-violet-950/35 dark:via-zinc-900 dark:to-zinc-900 p-3.5 border border-violet-200/80 dark:border-violet-800/60 shadow-2xs">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-[11px] font-medium text-slate-600 dark:text-slate-300 truncate">
-                  Countries Connected
-                </p>
-                <span className="rounded-md bg-emerald-100/90 dark:bg-emerald-900/60 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 shrink-0">
-                  GLOBAL: ON
-                </span>
-              </div>
-              <p className="font-display text-2xl font-extrabold text-[#0B1F3A] dark:text-white tabular-nums mt-1.5">
-                {snapshot.stats.countriesCovered}
-              </p>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-                Cross-border trade hubs
-              </p>
-            </div>
-            </div>
+            <h1 className="font-display font-extrabold text-[#0B1F3A] dark:text-white text-[clamp(1.75rem,3.1vw,2.75rem)] leading-[1.06] tracking-[-0.03em]">
+              Compare global courier, cargo &amp;{" "}
+              <span className="text-[#0057FF] dark:text-sky-400">freight quotes</span> in one place.
+            </h1>
+            <p className="text-xs sm:text-sm text-[#475569] dark:text-slate-300 leading-[1.55]">
+              {t.heroSubtitle}
+            </p>
           </div>
 
           {/* Marketplace Navigation Tabs */}
@@ -1470,21 +1326,24 @@ export default function MarketplaceClient({
             className="flex flex-wrap items-center gap-2 pt-1"
           >
             {[
-              { id: "dashboard" as const, label: "Overview Dashboard" },
-              { id: "board" as const, label: t.tabBoard, count: snapshot.stats.totalInquiries },
-              { id: "vendors" as const, label: t.tabDirectory, count: snapshot.stats.totalVendors },
+              { id: "dashboard" as const, label: "Overview Dashboard", icon: BarChart3 },
+              { id: "board" as const, label: t.tabBoard, count: snapshot.stats.totalInquiries, icon: Package },
+              { id: "vendors" as const, label: t.tabDirectory, count: snapshot.stats.totalVendors, icon: Users },
               {
                 id: "post" as const,
                 label: postDialogOpen ? "× Close form" : t.tabInquiry,
+                icon: Send,
               },
               {
                 id: "register" as const,
                 label: vendorFormOpen ? "× Close form" : t.tabVendor,
+                icon: ShieldCheck,
               },
               ...(isSuperAdmin
-                ? [{ id: "admin" as const, label: "Admin Dashboard" }]
+                ? [{ id: "admin" as const, label: "Admin Dashboard", icon: Lock }]
                 : []),
             ].map((tab) => {
+              const Icon = tab.icon;
               const active =
                 tab.id === "post"
                   ? postDialogOpen
@@ -1508,10 +1367,11 @@ export default function MarketplaceClient({
                   }}
                   className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
                     active
-                      ? "bg-[#0B1F3A] dark:bg-[#0057FF] text-white shadow-sm"
+                      ? "bg-[#0057FF] text-white shadow-sm"
                       : "bg-white dark:bg-zinc-900 border border-blue-200/80 dark:border-zinc-800 text-[#475569] dark:text-slate-300 hover:text-[#0B1F3A] dark:hover:text-white hover:border-blue-300 dark:hover:border-zinc-700"
                   }`}
                 >
+                  <Icon className="w-4 h-4 shrink-0" />
                   <span>{tab.label}</span>
                   {tab.count !== undefined && (
                     <span
@@ -1532,57 +1392,8 @@ export default function MarketplaceClient({
       </section>
 
       {/* ————————————————──────────────── TAB──────────────── CONTENT ————————————————— */}
-      <section className="py-6 sm:py-8 flex-1">
-        <div className="mx-auto max-w-screen-2xl px-4 sm:px-8 lg:px-10 flex flex-col lg:flex-row gap-6 items-start">
-          {/* Collapsible Enterprise Left Sidebar */}
-          <aside
-            className={`hidden lg:flex flex-col shrink-0 rounded-2xl border border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-2.5 shadow-2xs sticky top-24 transition-all duration-200 ${
-              sidebarCollapsed ? "w-16" : "w-60"
-            }`}
-          >
-            <nav aria-label="Marketplace Sidebar" className="space-y-1">
-              {[
-                { id: "dashboard" as const, label: "Overview Dashboard", icon: BarChart3 },
-                { id: "board" as const, label: t.tabBoard, icon: Package },
-                { id: "vendors" as const, label: t.tabDirectory, icon: Users },
-                { id: "post" as const, label: t.tabInquiry, icon: Send },
-                { id: "register" as const, label: t.tabVendor, icon: ShieldCheck },
-                ...(isSuperAdmin
-                  ? [{ id: "admin" as const, label: "Admin Dashboard", icon: Lock }]
-                  : []),
-              ].map((item) => {
-                const Icon = item.icon;
-                const active =
-                  item.id === "post"
-                    ? postDialogOpen
-                    : item.id === "register"
-                      ? vendorFormOpen
-                      : activeTab === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    title={item.label}
-                    onClick={() => {
-                      if (item.id === "post") togglePostForm();
-                      else if (item.id === "register") toggleVendorForm();
-                      else setActiveTab(item.id);
-                    }}
-                    className={`w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
-                      active
-                        ? "bg-[#0057FF] text-white shadow-2xs"
-                        : "text-[#475569] dark:text-slate-300 hover:bg-[#F0F6FF] dark:hover:bg-zinc-800 hover:text-[#0B1F3A] dark:hover:text-white"
-                    } ${sidebarCollapsed ? "justify-center px-2" : ""}`}
-                  >
-                    <Icon className="w-4 h-4 shrink-0" />
-                    {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
-                  </button>
-                );
-              })}
-            </nav>
-          </aside>
-
-          <div ref={dropdownContainerRef} className="flex-1 min-w-0 w-full">
+      <section className="py-8 sm:py-10 flex-1">
+        <div ref={dropdownContainerRef} className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12">
           {/* ————————————————──────────────── DROPDOWN──────────────── FORM 1:──────────────── POST──────────────── SHIPPING──────────────── INQUIRY (REVIEW-STYLE) ————————————————— */}
           <AnimatePresence initial={false}>
             {postDialogOpen && (
@@ -3966,7 +3777,6 @@ export default function MarketplaceClient({
           {activeTab === "admin" && isSuperAdmin && (
             <MarketplaceAdminPanel onMutated={refreshSnapshot} />
           )}
-          </div>
         </div>
       </section>
 
