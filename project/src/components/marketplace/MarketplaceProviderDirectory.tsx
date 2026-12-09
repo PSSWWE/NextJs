@@ -238,7 +238,7 @@ export default function MarketplaceProviderDirectory({
               value={externalSearch}
               onChange={(e) => onExternalSearchChange(e.target.value)}
               placeholder="Search company, country, city..."
-              className="w-full h-9 text-xs"
+              className="w-full h-9 text-xs bg-white dark:bg-zinc-900 border-0 shadow-none focus-visible:ring-0"
             />
           </div>
           <div className="lg:col-span-2">
@@ -511,7 +511,7 @@ export default function MarketplaceProviderDirectory({
                   setPage(1);
                 }}
               >
-                <SelectTrigger className="h-8 w-[68px] rounded-lg border-blue-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-xs font-medium text-[#0B1F3A] dark:text-white">
+                <SelectTrigger className="h-8 w-[68px] rounded-lg border-0 shadow-none bg-white dark:bg-zinc-900 text-xs font-medium text-[#0B1F3A] dark:text-white">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="bg-white dark:bg-zinc-900 border-blue-200 dark:border-zinc-700">
@@ -530,44 +530,44 @@ export default function MarketplaceProviderDirectory({
               <Button
                 type="button"
                 size="icon"
-                variant="outline"
+                variant="ghost"
                 disabled={safePage <= 1}
                 onClick={() => setPage(1)}
                 aria-label="First page"
-                className="h-8 w-8 rounded-lg border-blue-200/80 dark:border-zinc-700 cursor-pointer"
+                className="h-8 w-8 rounded-lg bg-white/80 dark:bg-zinc-900 hover:bg-blue-50 dark:hover:bg-zinc-800 cursor-pointer"
               >
                 <ChevronsLeft className="w-3.5 h-3.5" />
               </Button>
               <Button
                 type="button"
                 size="icon"
-                variant="outline"
+                variant="ghost"
                 disabled={safePage <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 aria-label="Previous page"
-                className="h-8 w-8 rounded-lg border-blue-200/80 dark:border-zinc-700 cursor-pointer"
+                className="h-8 w-8 rounded-lg bg-white/80 dark:bg-zinc-900 hover:bg-blue-50 dark:hover:bg-zinc-800 cursor-pointer"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
               </Button>
               <Button
                 type="button"
                 size="icon"
-                variant="outline"
+                variant="ghost"
                 disabled={safePage >= totalPages}
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                 aria-label="Next page"
-                className="h-8 w-8 rounded-lg border-blue-200/80 dark:border-zinc-700 cursor-pointer"
+                className="h-8 w-8 rounded-lg bg-white/80 dark:bg-zinc-900 hover:bg-blue-50 dark:hover:bg-zinc-800 cursor-pointer"
               >
                 <ChevronRight className="w-3.5 h-3.5" />
               </Button>
               <Button
                 type="button"
                 size="icon"
-                variant="outline"
+                variant="ghost"
                 disabled={safePage >= totalPages}
                 onClick={() => setPage(totalPages)}
                 aria-label="Last page"
-                className="h-8 w-8 rounded-lg border-blue-200/80 dark:border-zinc-700 cursor-pointer"
+                className="h-8 w-8 rounded-lg bg-white/80 dark:bg-zinc-900 hover:bg-blue-50 dark:hover:bg-zinc-800 cursor-pointer"
               >
                 <ChevronsRight className="w-3.5 h-3.5" />
               </Button>

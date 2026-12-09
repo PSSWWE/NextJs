@@ -607,7 +607,7 @@ export default function MarketplaceAdminPanel({
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search email, name, RFQ code, company, or route..."
-                className="pl-9 h-9 bg-[#F8FBFF] dark:bg-zinc-950 border-blue-200 dark:border-zinc-700"
+                className="pl-9 h-9 bg-white dark:bg-zinc-900 border-0 shadow-none focus-visible:ring-0"
               />
             </div>
 
