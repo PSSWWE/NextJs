@@ -19,6 +19,10 @@ import {
 
 const createInquirySchema = z.object({
   customerType: z.enum(["B2B", "B2C"]).default("B2B"),
+  customerSegment: z
+    .enum(["B2B_EXPORTER", "B2B_IMPORTER", "ECOMMERCE", "B2B_ENTERPRISE", "INDIVIDUAL_B2C"])
+    .optional()
+    .default("B2B_ENTERPRISE"),
   customerName: z.string().trim().min(2, "Contact name is required.").max(80),
   companyName: z.string().trim().max(100).optional().default(""),
   customerEmail: z.string().trim().email("Valid email address is required.").max(120),
@@ -55,7 +59,9 @@ const createInquirySchema = z.object({
     (v) => (v === "" || v === null || v === undefined ? undefined : Number(v)),
     z.number().positive().max(10000000).optional()
   ),
-  currency: z.enum(["USD", "PKR", "EUR", "GBP", "AED"]).default("USD"),
+  currency: z
+    .enum(["USD", "EUR", "GBP", "AED", "SAR", "PKR", "CNY", "SGD", "CAD", "AUD", "TRY", "INR"])
+    .default("USD"),
   notes: z
     .string()
     .trim()
@@ -102,6 +108,9 @@ export async function POST(req: NextRequest) {
           data: {
             referenceCode,
             customerType: input.customerType,
+            customerSegment:
+              input.customerSegment ||
+              (input.customerType === "B2C" ? "INDIVIDUAL_B2C" : "B2B_ENTERPRISE"),
             customerName: input.customerName,
             companyName: input.companyName || null,
             customerEmail: input.customerEmail,

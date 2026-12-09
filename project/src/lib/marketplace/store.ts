@@ -3,7 +3,9 @@ import { prisma } from "@/lib/prisma";
 import { sendEmail } from "@/lib/email";
 import { absoluteUrl } from "@/lib/seo";
 import type {
+  JourneyEvent,
   MarketplaceSnapshot,
+  PaginatedResult,
   PublicInquiry,
   PublicMarketplaceMessage,
   PublicQuote,
@@ -15,6 +17,23 @@ export const VENDOR_COOKIE_NAME = "pss_mkt_vendor";
 
 let tablesBootstrapped = false;
 let bootstrapPromise: Promise<void> | null = null;
+
+function parseJourneyEvents(raw: unknown): JourneyEvent[] {
+  if (Array.isArray(raw)) {
+    return raw.filter((e): e is JourneyEvent => Boolean(e && typeof e === "object"));
+  }
+  if (typeof raw === "string") {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        return parsed.filter((e): e is JourneyEvent => Boolean(e && typeof e === "object"));
+      }
+    } catch {
+      return [];
+    }
+  }
+  return [];
+}
 
 function parseStringArray(raw: unknown): string[] {
   if (Array.isArray(raw)) {
@@ -514,7 +533,7 @@ async function seedMarketplaceIfEmpty() {
 }
 
 async function ensureColumnExists(
-  table: "MarketplaceVendor" | "MarketplaceInquiry",
+  table: "MarketplaceVendor" | "MarketplaceInquiry" | "MarketplaceQuote",
   column: string,
   definition: string
 ): Promise<void> {
@@ -619,6 +638,15 @@ export async function ensureMarketplaceReady(): Promise<void> {
     await ensureColumnExists("MarketplaceInquiry", "emailVerificationCode", "VARCHAR(191) NULL");
     await ensureColumnExists("MarketplaceInquiry", "emailVerificationToken", "VARCHAR(191) NULL");
     await ensureColumnExists("MarketplaceInquiry", "emailVerificationExpires", "DATETIME(3) NULL");
+    await ensureColumnExists("MarketplaceInquiry", "customerSegment", "VARCHAR(191) NOT NULL DEFAULT 'B2B_ENTERPRISE'");
+    await ensureColumnExists("MarketplaceInquiry", "shipmentStage", "VARCHAR(191) NOT NULL DEFAULT 'OPEN'");
+    await ensureColumnExists("MarketplaceInquiry", "trackingReference", "VARCHAR(191) NULL");
+    await ensureColumnExists("MarketplaceInquiry", "journeyEvents", "JSON NULL");
+
+    await ensureColumnExists("MarketplaceQuote", "counterPrice", "DOUBLE NULL");
+    await ensureColumnExists("MarketplaceQuote", "counterNote", "TEXT NULL");
+    await ensureColumnExists("MarketplaceQuote", "negotiationStatus", "VARCHAR(191) NOT NULL DEFAULT 'NONE'");
+    await ensureColumnExists("MarketplaceQuote", "revisedAt", "DATETIME(3) NULL");
 
     await prisma.$executeRawUnsafe(`
       CREATE TABLE IF NOT EXISTS \`MarketplaceQuote\` (
@@ -920,6 +948,10 @@ export async function getMarketplaceSnapshot(opts?: {
           insuranceIncluded: q.insuranceIncluded,
           notes: q.notes,
           status: q.status,
+          counterPrice: q.counterPrice ?? null,
+          counterNote: q.counterNote ?? null,
+          negotiationStatus: q.negotiationStatus ?? "NONE",
+          revisedAt: q.revisedAt ? q.revisedAt.toISOString() : null,
           createdAt: q.createdAt.toISOString(),
           vendor: {
             id: q.vendor.id,
@@ -956,6 +988,7 @@ export async function getMarketplaceSnapshot(opts?: {
         id: inq.id,
         referenceCode: inq.referenceCode,
         customerType: inq.customerType,
+        customerSegment: inq.customerSegment ?? (inq.customerType === "B2C" ? "INDIVIDUAL_B2C" : "B2B_ENTERPRISE"),
         customerName: inq.customerName,
         companyName: inq.companyName,
         serviceMode: inq.serviceMode,
@@ -974,6 +1007,9 @@ export async function getMarketplaceSnapshot(opts?: {
         notes: inq.notes,
         status: inq.status,
         awardedQuoteId: inq.awardedQuoteId,
+        shipmentStage: inq.shipmentStage ?? (inq.status === "AWARDED" ? "AWARDED" : inq.status),
+        trackingReference: inq.trackingReference ?? null,
+        journeyEvents: parseJourneyEvents(inq.journeyEvents),
         createdAt: inq.createdAt.toISOString(),
         accountSource: inq.customerUserId ? "SAAS" : "GUEST",
         canManage,
@@ -998,18 +1034,27 @@ export async function getMarketplaceSnapshot(opts?: {
       if (inq.destinationCountry) countrySet.add(inq.destinationCountry.toLowerCase());
     }
 
-    const totalQuotes = inquiries.reduce((sum, i) => sum + i.quotes.length, 0);
-    const openInquiries = inquiries.filter(
-      (i) => i.status === "OPEN" || i.status === "QUOTED"
-    ).length;
+    const [totalInquiriesCount, openInquiriesCount, totalVendorsCount, totalQuotesCount, activeShipmentsCount] =
+      await Promise.all([
+        prisma.marketplaceInquiry.count({ where: { emailVerified: true } }),
+        prisma.marketplaceInquiry.count({
+          where: { emailVerified: true, status: { in: ["OPEN", "QUOTED"] } },
+        }),
+        prisma.marketplaceVendor.count({ where: { isActive: true, emailVerified: true } }),
+        prisma.marketplaceQuote.count(),
+        prisma.marketplaceInquiry.count({
+          where: { emailVerified: true, status: "AWARDED" },
+        }),
+      ]);
 
     return {
       stats: {
-        openInquiries,
-        totalInquiries: inquiries.length,
-        totalVendors: vendors.length,
+        openInquiries: openInquiriesCount,
+        totalInquiries: totalInquiriesCount,
+        totalVendors: totalVendorsCount,
         countriesCovered: countrySet.size,
-        totalQuotes,
+        totalQuotes: totalQuotesCount,
+        activeShipments: activeShipmentsCount,
       },
       inquiries,
       vendors,
@@ -1024,10 +1069,81 @@ export async function getMarketplaceSnapshot(opts?: {
         totalVendors: 0,
         countriesCovered: 0,
         totalQuotes: 0,
+        activeShipments: 0,
       },
       inquiries: [],
       vendors: [],
       currentVendor: null,
     };
   }
+}
+
+export async function queryPaginatedVendors(opts: {
+  page?: number;
+  pageSize?: number;
+  q?: string;
+  providerType?: string;
+  region?: string;
+  country?: string;
+}): Promise<PaginatedResult<PublicVendor>> {
+  await ensureMarketplaceReady();
+  const pageSize = Math.min(50, Math.max(1, opts.pageSize ?? 12));
+  const requestedPage = Math.max(1, opts.page ?? 1);
+  const q = (opts.q ?? "").trim();
+
+  const where = {
+    isActive: true,
+    emailVerified: true,
+    ...(opts.providerType && opts.providerType !== "ALL" ? { providerType: opts.providerType } : {}),
+    ...(opts.country && opts.country !== "ALL" ? { country: opts.country } : {}),
+    ...(q
+      ? {
+          OR: [
+            { companyName: { contains: q } },
+            { city: { contains: q } },
+            { country: { contains: q } },
+            { description: { contains: q } },
+          ],
+        }
+      : {}),
+  };
+
+  const total = await prisma.marketplaceVendor.count({ where });
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const page = Math.min(requestedPage, totalPages);
+
+  const rows = await prisma.marketplaceVendor.findMany({
+    where,
+    orderBy: [{ verified: "desc" }, { rating: "desc" }, { completedShipments: "desc" }],
+    skip: (page - 1) * pageSize,
+    take: pageSize,
+    include: { _count: { select: { quotes: true } } },
+  });
+
+  let items: PublicVendor[] = rows.map((v) => ({
+    id: v.id,
+    organizationId: v.organizationId,
+    accountSource: v.organizationId || v.userId ? "SAAS" : "GUEST",
+    companyName: v.companyName,
+    providerType: v.providerType,
+    country: v.country,
+    countryCode: v.countryCode,
+    city: v.city,
+    serviceModes: parseStringArray(v.serviceModes),
+    regionsServed: parseStringArray(v.regionsServed),
+    website: v.website,
+    description: v.description,
+    verified: v.verified,
+    rating: v.rating,
+    completedShipments: v.completedShipments,
+    quoteCount: v._count.quotes,
+  }));
+
+  if (opts.region && opts.region !== "ALL") {
+    items = items.filter(
+      (v) => v.regionsServed.includes(opts.region!) || v.regionsServed.includes("Global")
+    );
+  }
+
+  return { items, total, page, pageSize, totalPages };
 }

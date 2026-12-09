@@ -94,7 +94,20 @@ export async function POST(
       }),
       prisma.marketplaceInquiry.update({
         where: { id: inquiryId },
-        data: { status: "AWARDED", awardedQuoteId: targetQuote.id },
+        data: {
+          status: "AWARDED",
+          awardedQuoteId: targetQuote.id,
+          shipmentStage: "AWARDED",
+          journeyEvents: [
+            {
+              stage: "AWARDED",
+              location: `${inquiry.originCity}, ${inquiry.originCountry}`,
+              note: `Shipment awarded to ${targetQuote.vendor.companyName} (${targetQuote.currency} ${targetQuote.price.toLocaleString()}).`,
+              actorName: inquiry.companyName || inquiry.customerName,
+              createdAt: new Date().toISOString(),
+            },
+          ],
+        },
       }),
     ]);
 

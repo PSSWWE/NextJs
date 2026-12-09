@@ -735,12 +735,16 @@ model MarketplaceVendor {
   @@index([countryCode])
   @@index([providerType])
   @@index([organizationId])
+  @@index([userId])
+  @@index([contactEmail])
+  @@index([isActive, emailVerified, verified, rating])
 }
 
 model MarketplaceInquiry {
   id                       Int                  @id @default(autoincrement())
   referenceCode            String               @unique
   customerType             String               @default("B2B")
+  customerSegment          String               @default("B2B_ENTERPRISE")
   customerName             String
   companyName              String?
   customerEmail            String
@@ -767,6 +771,9 @@ model MarketplaceInquiry {
   emailVerificationToken   String?
   emailVerificationExpires DateTime?
   awardedQuoteId           Int?
+  shipmentStage            String               @default("OPEN")
+  trackingReference        String?
+  journeyEvents            Json?
   createdAt                DateTime             @default(now())
   updatedAt                DateTime             @updatedAt
   quotes                   MarketplaceQuote[]
@@ -775,6 +782,10 @@ model MarketplaceInquiry {
   @@index([status])
   @@index([serviceMode])
   @@index([originCountry, destinationCountry])
+  @@index([emailVerified, status, createdAt])
+  @@index([emailVerified, createdAt])
+  @@index([customerUserId, createdAt])
+  @@index([customerEmail])
 }
 
 model MarketplaceMessage {
@@ -807,6 +818,10 @@ model MarketplaceQuote {
   insuranceIncluded Boolean            @default(false)
   notes             String             @db.Text
   status            String             @default("SUBMITTED")
+  counterPrice      Float?
+  counterNote       String?            @db.Text
+  negotiationStatus String             @default("NONE")
+  revisedAt         DateTime?
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
 

@@ -2,11 +2,62 @@ export const PROVIDER_TYPES = [
   { value: "COURIER", label: "Courier Company" },
   { value: "FREIGHT_FORWARDER", label: "Freight Forwarder" },
   { value: "CARGO_AGENT", label: "Cargo Agent" },
-  { value: "SHIPPING_LINE", label: "Shipping Company" },
+  { value: "AIRLINE", label: "Airline / Air Cargo Carrier" },
+  { value: "SHIPPING_LINE", label: "Shipping Line" },
+  { value: "TRANSPORT_OPERATOR", label: "Transport & Trucking Operator" },
   { value: "LOGISTICS_3PL", label: "3PL Logistics Provider" },
+  { value: "CUSTOMS_BROKER", label: "Customs Broker & Clearance" },
 ] as const;
 
 export type ProviderType = (typeof PROVIDER_TYPES)[number]["value"];
+
+export const CUSTOMER_SEGMENTS = [
+  { value: "B2B_EXPORTER", label: "Exporter", customerType: "B2B" },
+  { value: "B2B_IMPORTER", label: "Importer", customerType: "B2B" },
+  { value: "ECOMMERCE", label: "E-Commerce Business", customerType: "B2B" },
+  { value: "B2B_ENTERPRISE", label: "B2B Enterprise", customerType: "B2B" },
+  { value: "INDIVIDUAL_B2C", label: "Individual / B2C", customerType: "B2C" },
+] as const;
+
+export type CustomerSegment = (typeof CUSTOMER_SEGMENTS)[number]["value"];
+
+export const SHIPMENT_STAGES = [
+  { value: "AWARDED", label: "Awarded" },
+  { value: "BOOKING_CONFIRMED", label: "Booking Confirmed" },
+  { value: "PICKED_UP", label: "Cargo Picked Up" },
+  { value: "CUSTOMS_EXPORT", label: "Export Customs Cleared" },
+  { value: "IN_TRANSIT", label: "In International Transit" },
+  { value: "CUSTOMS_IMPORT", label: "Import Customs Cleared" },
+  { value: "OUT_FOR_DELIVERY", label: "Out for Delivery" },
+  { value: "DELIVERED", label: "Delivered" },
+] as const;
+
+export type ShipmentStage = (typeof SHIPMENT_STAGES)[number]["value"];
+
+export const SUPPORTED_CURRENCIES = [
+  "USD",
+  "EUR",
+  "GBP",
+  "AED",
+  "SAR",
+  "PKR",
+  "CNY",
+  "SGD",
+  "CAD",
+  "AUD",
+  "TRY",
+  "INR",
+] as const;
+
+export type SupportedCurrency = (typeof SUPPORTED_CURRENCIES)[number];
+
+export type JourneyEvent = {
+  stage: string;
+  location?: string | null;
+  note: string;
+  actorName: string;
+  createdAt: string;
+};
 
 export const SERVICE_MODES = [
   { value: "COURIER_PARCEL", label: "Courier / Express Parcel" },
@@ -108,6 +159,10 @@ export type PublicQuote = {
   insuranceIncluded: boolean;
   notes: string;
   status: string;
+  counterPrice: number | null;
+  counterNote: string | null;
+  negotiationStatus: string;
+  revisedAt: string | null;
   createdAt: string;
   vendor: {
     id: number;
@@ -131,6 +186,7 @@ export type PublicInquiry = {
   id: number;
   referenceCode: string;
   customerType: string;
+  customerSegment: string;
   customerName: string;
   companyName: string | null;
   serviceMode: string;
@@ -149,6 +205,9 @@ export type PublicInquiry = {
   notes: string;
   status: string;
   awardedQuoteId: number | null;
+  shipmentStage: string;
+  trackingReference: string | null;
+  journeyEvents: JourneyEvent[];
   createdAt: string;
   accountSource: "SAAS" | "GUEST";
   canManage: boolean;
@@ -166,6 +225,15 @@ export type MarketplaceStats = {
   totalVendors: number;
   countriesCovered: number;
   totalQuotes: number;
+  activeShipments: number;
+};
+
+export type PaginatedResult<T> = {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
 };
 
 export type MarketplaceSnapshot = {
@@ -177,6 +245,14 @@ export type MarketplaceSnapshot = {
 
 export function getProviderTypeLabel(value: string): string {
   return PROVIDER_TYPES.find((p) => p.value === value)?.label ?? value;
+}
+
+export function getCustomerSegmentLabel(value: string): string {
+  return CUSTOMER_SEGMENTS.find((s) => s.value === value)?.label ?? value;
+}
+
+export function getShipmentStageLabel(value: string): string {
+  return SHIPMENT_STAGES.find((s) => s.value === value)?.label ?? value;
 }
 
 export function getServiceModeLabel(value: string): string {

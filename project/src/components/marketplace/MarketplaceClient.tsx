@@ -16,11 +16,15 @@ import {
   ExternalLink,
   Eye,
   Globe2,
+  Handshake,
+  Languages,
+  LayoutGrid,
   Loader2,
   Lock,
   Mail,
   MapPin,
   MessageSquare,
+  Navigation,
   Package,
   Pencil,
   Phone,
@@ -31,6 +35,7 @@ import {
   ShieldCheck,
   Sparkles,
   Star,
+  Table2,
   TrainFront,
   Trash2,
   Truck,
@@ -61,17 +66,29 @@ import {
 } from "@/components/ui/select";
 import {
   CARGO_TYPES,
+  CUSTOMER_SEGMENTS,
   GLOBAL_REGIONS,
   INCOTERMS,
   PROVIDER_TYPES,
   SERVICE_MODES,
+  SHIPMENT_STAGES,
+  SUPPORTED_CURRENCIES,
+  getCustomerSegmentLabel,
   getProviderTypeLabel,
   getServiceModeLabel,
+  getShipmentStageLabel,
   type MarketplaceSnapshot,
   type PublicInquiry,
   type PublicQuote,
   type PublicVendor,
 } from "@/lib/marketplace/types";
+import { convertCurrency, formatMoney } from "@/lib/marketplace/currency";
+import {
+  MARKETPLACE_LANGUAGES,
+  getMarketplaceDirection,
+  getMarketplaceTranslations,
+  type MarketplaceLocale,
+} from "@/lib/marketplace/i18n";
 import MarketplaceAdminPanel from "@/components/marketplace/MarketplaceAdminPanel";
 import {
   CitySelect,
@@ -152,6 +169,13 @@ export default function MarketplaceClient({
       : (initialSnapshot.inquiries[0]?.id ?? null)
   );
 
+  // Global Localization & Currency Comparison
+  const [locale, setLocale] = useState<MarketplaceLocale>("en");
+  const [displayCurrency, setDisplayCurrency] = useState<string>("USD");
+  const [quoteViewMode, setQuoteViewMode] = useState<"cards" | "matrix">("cards");
+  const t = useMemo(() => getMarketplaceTranslations(locale), [locale]);
+  const dir = useMemo(() => getMarketplaceDirection(locale), [locale]);
+
   // Board Filters
   const [searchQuery, setSearchQuery] = useState("");
   const [modeFilter, setModeFilter] = useState<string>("ALL");
@@ -168,6 +192,7 @@ export default function MarketplaceClient({
 
   // Inquiry Form State
   const [rfqCustomerType, setRfqCustomerType] = useState<"B2B" | "B2C">("B2B");
+  const [rfqCustomerSegment, setRfqCustomerSegment] = useState<string>("B2B_ENTERPRISE");
   const [rfqName, setRfqName] = useState(defaultName);
   const [rfqCompany, setRfqCompany] = useState(defaultCompanyName);
   const [rfqEmail, setRfqEmail] = useState(defaultEmail);
@@ -204,6 +229,22 @@ export default function MarketplaceClient({
   const [awardingId, setAwardingId] = useState<number | null>(null);
   const [messageText, setMessageText] = useState("");
   const [messageSubmitting, setMessageSubmitting] = useState(false);
+
+  // Price Negotiation State
+  const [negotiateQuoteId, setNegotiateQuoteId] = useState<number | null>(null);
+  const [counterPriceInput, setCounterPriceInput] = useState("");
+  const [counterNoteInput, setCounterNoteInput] = useState("");
+  const [negotiateSubmitting, setNegotiateSubmitting] = useState(false);
+  const [reviseQuoteId, setReviseQuoteId] = useState<number | null>(null);
+  const [revisePriceInput, setRevisePriceInput] = useState("");
+  const [reviseNoteInput, setReviseNoteInput] = useState("");
+
+  // Shipment Journey Update State (Winning Provider / Admin)
+  const [journeyStageInput, setJourneyStageInput] = useState("BOOKING_CONFIRMED");
+  const [journeyTrackingInput, setJourneyTrackingInput] = useState("");
+  const [journeyLocationInput, setJourneyLocationInput] = useState("");
+  const [journeyNoteInput, setJourneyNoteInput] = useState("");
+  const [journeySubmitting, setJourneySubmitting] = useState(false);
 
   // Vendor Onboarding State
   const [vCompany, setVCompany] = useState(defaultCompanyName);
@@ -512,6 +553,7 @@ export default function MarketplaceClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           customerType: rfqCustomerType,
+          customerSegment: rfqCustomerSegment,
           customerName: rfqName,
           companyName: rfqCompany,
           customerEmail: rfqEmail,
@@ -634,6 +676,108 @@ export default function MarketplaceClient({
       toast.error("Failed to award quote.");
     } finally {
       setAwardingId(null);
+    }
+  };
+
+  const handleCustomerCounter = async (quote: PublicQuote) => {
+    const priceNum = Number(counterPriceInput);
+    if (!Number.isFinite(priceNum) || priceNum <= 0) {
+      toast.error("Enter a valid counter-offer price.");
+      return;
+    }
+    setNegotiateSubmitting(true);
+    try {
+      const res = await fetch(`/api/marketplace/quotes/${quote.id}/negotiate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "CUSTOMER_COUNTER",
+          counterPrice: priceNum,
+          counterNote: counterNoteInput,
+          ...(initialRfqToken && initialSelectedInquiryId === quote.inquiryId
+            ? { rfqToken: initialRfqToken }
+            : {}),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.error || "Unable to submit counter-offer.");
+        return;
+      }
+      if (data.snapshot) setSnapshot(data.snapshot);
+      setNegotiateQuoteId(null);
+      setCounterPriceInput("");
+      setCounterNoteInput("");
+      toast.success("Counter-offer sent to provider!");
+    } catch {
+      toast.error("Failed to send counter-offer.");
+    } finally {
+      setNegotiateSubmitting(false);
+    }
+  };
+
+  const handleVendorRevise = async (quote: PublicQuote) => {
+    const priceNum = Number(revisePriceInput);
+    if (!Number.isFinite(priceNum) || priceNum <= 0) {
+      toast.error("Enter a valid revised price.");
+      return;
+    }
+    setNegotiateSubmitting(true);
+    try {
+      const res = await fetch(`/api/marketplace/quotes/${quote.id}/negotiate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "VENDOR_REVISE",
+          revisedPrice: priceNum,
+          revisedNote: reviseNoteInput,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.error || "Unable to revise quote.");
+        return;
+      }
+      if (data.snapshot) setSnapshot(data.snapshot);
+      setReviseQuoteId(null);
+      setRevisePriceInput("");
+      setReviseNoteInput("");
+      toast.success("Revised quotation published!");
+    } catch {
+      toast.error("Failed to revise quotation.");
+    } finally {
+      setNegotiateSubmitting(false);
+    }
+  };
+
+  const handleUpdateJourney = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedInquiry || !journeyNoteInput.trim()) return;
+    setJourneySubmitting(true);
+    try {
+      const res = await fetch(`/api/marketplace/inquiries/${selectedInquiry.id}/journey`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          shipmentStage: journeyStageInput,
+          trackingReference: journeyTrackingInput,
+          location: journeyLocationInput,
+          note: journeyNoteInput,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.error || "Unable to update shipment milestone.");
+        return;
+      }
+      if (data.snapshot) setSnapshot(data.snapshot);
+      setJourneyNoteInput("");
+      setJourneyLocationInput("");
+      toast.success("Shipment milestone updated & customer notified!");
+    } catch {
+      toast.error("Failed to update shipment milestone.");
+    } finally {
+      setJourneySubmitting(false);
     }
   };
 
@@ -968,7 +1112,10 @@ export default function MarketplaceClient({
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F5F9FF] dark:bg-zinc-950 text-[#0B1F3A] dark:text-slate-100 transition-colors duration-500">
+    <div
+      dir={dir}
+      className="min-h-screen flex flex-col bg-[#F5F9FF] dark:bg-zinc-950 text-[#0B1F3A] dark:text-slate-100 transition-colors duration-500"
+    >
       {/* ————————————————──────────────── STANDALONE──────────────── TOP──────────────── BAR (LOGO +──────────────── THEME +──────────────── CLOSE) ————————————————— */}
       <header className="w-full border-b border-blue-200/70 dark:border-zinc-800/90 bg-white/90 dark:bg-zinc-950/90 backdrop-blur-md sticky top-0 z-40 transition-colors">
         <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12 h-20 flex items-center justify-between gap-4">
@@ -985,7 +1132,47 @@ export default function MarketplaceClient({
             />
           </Link>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Display Currency Switcher */}
+            <div className="hidden sm:flex items-center gap-1.5 rounded-lg border border-blue-200/80 dark:border-zinc-800 bg-[#F8FBFF] dark:bg-zinc-900 px-2 py-1">
+              <span className="text-[11px] font-medium text-[#475569] dark:text-slate-400">
+                {t.displayCurrency}:
+              </span>
+              <select
+                aria-label="Display comparison currency"
+                value={displayCurrency}
+                onChange={(e) => setDisplayCurrency(e.target.value)}
+                className="bg-transparent text-xs font-bold text-[#0057FF] dark:text-sky-400 focus:outline-none cursor-pointer"
+              >
+                {SUPPORTED_CURRENCIES.map((c) => (
+                  <option key={c} value={c} className="bg-white dark:bg-zinc-900 text-[#0B1F3A] dark:text-white">
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Language Switcher */}
+            <div className="flex items-center gap-1 rounded-lg border border-blue-200/80 dark:border-zinc-800 bg-[#F8FBFF] dark:bg-zinc-900 px-2 py-1">
+              <Languages className="w-3.5 h-3.5 text-[#0057FF] dark:text-sky-400 shrink-0" />
+              <select
+                aria-label="Marketplace language"
+                value={locale}
+                onChange={(e) => setLocale(e.target.value as MarketplaceLocale)}
+                className="bg-transparent text-xs font-semibold text-[#0B1F3A] dark:text-slate-200 focus:outline-none cursor-pointer"
+              >
+                {MARKETPLACE_LANGUAGES.map((lang) => (
+                  <option
+                    key={lang.code}
+                    value={lang.code}
+                    className="bg-white dark:bg-zinc-900 text-[#0B1F3A] dark:text-white"
+                  >
+                    {lang.nativeLabel}
+                  </option>
+                ))}
+              </select>
+            </div>
+
             <ThemeToggle />
             <BackCloseButton fallbackHref="/" />
           </div>
@@ -1007,9 +1194,7 @@ export default function MarketplaceClient({
                 <span className="text-[#0057FF] dark:text-sky-400">freight quotes</span> in one place.
               </h1>
               <p className="text-xs sm:text-sm text-[#475569] dark:text-slate-300 leading-[1.55]">
-                Submit international courier, air, sea FCL/LCL, road, or rail freight
-                inquiries and receive competitive bids directly from registered
-                couriers, freight forwarders, cargo agents, and shipping lines worldwide.
+                {t.heroSubtitle}
               </p>
             </div>
 
@@ -1126,15 +1311,15 @@ export default function MarketplaceClient({
             className="flex flex-wrap items-center gap-2 pt-1"
           >
             {[
-              { id: "board" as const, label: "Live RFQ Board & Quotes", count: snapshot.inquiries.length },
-              { id: "vendors" as const, label: "Global Provider Directory", count: snapshot.vendors.length },
+              { id: "board" as const, label: t.tabBoard, count: snapshot.stats.totalInquiries },
+              { id: "vendors" as const, label: t.tabDirectory, count: snapshot.stats.totalVendors },
               {
                 id: "post" as const,
-                label: postDialogOpen ? "× Close form" : "+ Shipping Inquiry",
+                label: postDialogOpen ? "× Close form" : t.tabInquiry,
               },
               {
                 id: "register" as const,
-                label: vendorFormOpen ? "× Close form" : "+ Provider Profile",
+                label: vendorFormOpen ? "× Close form" : t.tabVendor,
               },
               ...(isSuperAdmin
                 ? [{ id: "admin" as const, label: "Admin Dashboard" }]
@@ -1240,19 +1425,22 @@ export default function MarketplaceClient({
                         <Label className="text-[11px] font-bold uppercase tracking-wider text-[#475569] dark:text-slate-400">
                           Select Segment &amp; Service Mode
                         </Label>
-                        <div className="inline-flex rounded-lg border border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 p-0.5">
-                          {(["B2B", "B2C"] as const).map((type) => (
+                        <div className="flex flex-wrap gap-1.5">
+                          {CUSTOMER_SEGMENTS.map((seg) => (
                             <button
-                              key={type}
+                              key={seg.value}
                               type="button"
-                              onClick={() => setRfqCustomerType(type)}
-                              className={`rounded-md px-2.5 py-0.5 text-[11px] font-bold transition-all cursor-pointer ${
-                                rfqCustomerType === type
-                                  ? "bg-[#0057FF] text-white shadow-2xs"
-                                  : "text-[#475569] dark:text-slate-300 hover:text-[#0B1F3A] dark:hover:text-white"
+                              onClick={() => {
+                                setRfqCustomerSegment(seg.value);
+                                setRfqCustomerType(seg.customerType);
+                              }}
+                              className={`rounded-md px-2.5 py-1 text-[11px] font-bold transition-all cursor-pointer border ${
+                                rfqCustomerSegment === seg.value
+                                  ? "bg-[#0057FF] text-white border-[#0057FF] shadow-2xs"
+                                  : "bg-[#F8FBFF] dark:bg-zinc-950 border-blue-200 dark:border-zinc-700 text-[#475569] dark:text-slate-300 hover:text-[#0B1F3A] dark:hover:text-white"
                               }`}
                             >
-                              {type === "B2B" ? "B2B Business" : "B2C Personal"}
+                              {seg.label}
                             </button>
                           ))}
                         </div>
@@ -1418,7 +1606,7 @@ export default function MarketplaceClient({
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent className="bg-white dark:bg-zinc-900 border-blue-200 dark:border-zinc-700">
-                              {["USD", "PKR", "EUR", "GBP", "AED"].map((c) => (
+                              {SUPPORTED_CURRENCIES.map((c) => (
                                 <SelectItem key={c} value={c}>
                                   {c}
                                 </SelectItem>
@@ -1931,6 +2119,9 @@ export default function MarketplaceClient({
                                 : "Marketplace Guest"}
                             </span>
                             <StatusBadge status={selectedInquiry.status} />
+                            <span className="rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800/70 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-700 dark:text-indigo-300">
+                              {getCustomerSegmentLabel(selectedInquiry.customerSegment)}
+                            </span>
                           </div>
 
                           <div className="flex flex-wrap items-center gap-2">
@@ -2205,38 +2396,147 @@ export default function MarketplaceClient({
                           <h3 className="text-base font-bold text-[#0B1F3A] dark:text-white">
                             Competitive Vendor Quotations ({sortedQuotes.length})
                           </h3>
-                          {sortedQuotes.length > 1 && (
-                            <div className="inline-flex rounded-full border border-blue-200 dark:border-zinc-700 bg-[#F0F6FF] dark:bg-zinc-950 p-0.5 text-xs">
-                              <button
-                                type="button"
-                                onClick={() => setQuoteSort("price")}
-                                className={`rounded-full px-3 py-1 font-semibold cursor-pointer ${
-                                  quoteSort === "price"
-                                    ? "bg-[#0057FF] text-white"
-                                    : "text-[#475569] dark:text-slate-400"
-                                }`}
-                              >
-                                Lowest Price
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setQuoteSort("speed")}
-                                className={`rounded-full px-3 py-1 font-semibold cursor-pointer ${
-                                  quoteSort === "speed"
-                                    ? "bg-[#0057FF] text-white"
-                                    : "text-[#475569] dark:text-slate-400"
-                                }`}
-                              >
-                                Fastest Transit
-                              </button>
-                            </div>
-                          )}
+                          <div className="flex flex-wrap items-center gap-2">
+                            {sortedQuotes.length > 0 && (
+                              <div className="inline-flex rounded-full border border-blue-200 dark:border-zinc-700 bg-[#F0F6FF] dark:bg-zinc-950 p-0.5 text-xs">
+                                <button
+                                  type="button"
+                                  onClick={() => setQuoteViewMode("cards")}
+                                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-semibold cursor-pointer ${
+                                    quoteViewMode === "cards"
+                                      ? "bg-[#0B1F3A] dark:bg-[#0057FF] text-white"
+                                      : "text-[#475569] dark:text-slate-400"
+                                  }`}
+                                >
+                                  <LayoutGrid className="w-3 h-3" />
+                                  {t.compareCards}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setQuoteViewMode("matrix")}
+                                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-semibold cursor-pointer ${
+                                    quoteViewMode === "matrix"
+                                      ? "bg-[#0B1F3A] dark:bg-[#0057FF] text-white"
+                                      : "text-[#475569] dark:text-slate-400"
+                                  }`}
+                                >
+                                  <Table2 className="w-3 h-3" />
+                                  {t.compareMatrix}
+                                </button>
+                              </div>
+                            )}
+                            {sortedQuotes.length > 1 && (
+                              <div className="inline-flex rounded-full border border-blue-200 dark:border-zinc-700 bg-[#F0F6FF] dark:bg-zinc-950 p-0.5 text-xs">
+                                <button
+                                  type="button"
+                                  onClick={() => setQuoteSort("price")}
+                                  className={`rounded-full px-3 py-1 font-semibold cursor-pointer ${
+                                    quoteSort === "price"
+                                      ? "bg-[#0057FF] text-white"
+                                      : "text-[#475569] dark:text-slate-400"
+                                  }`}
+                                >
+                                  Lowest Price
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setQuoteSort("speed")}
+                                  className={`rounded-full px-3 py-1 font-semibold cursor-pointer ${
+                                    quoteSort === "speed"
+                                      ? "bg-[#0057FF] text-white"
+                                      : "text-[#475569] dark:text-slate-400"
+                                  }`}
+                                >
+                                  Fastest Transit
+                                </button>
+                              </div>
+                            )}
+                          </div>
                         </div>
 
                         {sortedQuotes.length === 0 ? (
                           <div className="rounded-xl border border-dashed border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950/60 p-6 text-center text-sm text-[#475569] dark:text-slate-400">
                             No vendor quotes submitted yet. Registered logistics providers can
                             submit the first competitive quote below.
+                          </div>
+                        ) : quoteViewMode === "matrix" ? (
+                          <div className="rounded-xl border border-blue-200/80 dark:border-zinc-800 overflow-x-auto bg-white dark:bg-zinc-950">
+                            <table className="w-full text-xs text-left">
+                              <thead className="bg-[#F0F6FF] dark:bg-zinc-900 text-[#0B1F3A] dark:text-slate-200 border-b border-blue-200/80 dark:border-zinc-800">
+                                <tr>
+                                  <th className="py-2.5 px-3 font-bold">Provider</th>
+                                  <th className="py-2.5 px-3 font-bold">Price ({displayCurrency})</th>
+                                  <th className="py-2.5 px-3 font-bold">Transit</th>
+                                  <th className="py-2.5 px-3 font-bold">Customs / Ins.</th>
+                                  <th className="py-2.5 px-3 font-bold">Status</th>
+                                  <th className="py-2.5 px-3 font-bold text-right">Action</th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-blue-100 dark:divide-zinc-800">
+                                {sortedQuotes.map((quote) => {
+                                  const converted = convertCurrency(
+                                    quote.price,
+                                    quote.currency,
+                                    displayCurrency
+                                  );
+                                  const isAwarded = quote.status === "ACCEPTED";
+                                  return (
+                                    <tr key={quote.id} className={isAwarded ? "bg-emerald-50/50 dark:bg-emerald-950/20" : ""}>
+                                      <td className="py-2.5 px-3">
+                                        <p className="font-bold text-[#0B1F3A] dark:text-white">
+                                          {quote.vendor.companyName}
+                                        </p>
+                                        <p className="text-[11px] text-[#475569] dark:text-slate-400">
+                                          {getProviderTypeLabel(quote.vendor.providerType)} · ★ {quote.vendor.rating.toFixed(1)}
+                                        </p>
+                                      </td>
+                                      <td className="py-2.5 px-3 tabular-nums">
+                                        <p className="font-extrabold text-[#0057FF] dark:text-sky-400">
+                                          {formatMoney(quote.price, quote.currency)}
+                                        </p>
+                                        {quote.currency !== displayCurrency && (
+                                          <p className="text-[11px] text-[#475569] dark:text-slate-400">
+                                            ≈ {formatMoney(converted, displayCurrency)}
+                                          </p>
+                                        )}
+                                      </td>
+                                      <td className="py-2.5 px-3 whitespace-nowrap font-medium">
+                                        {quote.transitDaysMin}–{quote.transitDaysMax} days
+                                      </td>
+                                      <td className="py-2.5 px-3 whitespace-nowrap">
+                                        {quote.customsIncluded ? "Customs ✓" : "No Customs"} ·{" "}
+                                        {quote.insuranceIncluded ? "Insured ✓" : "Uninsured"}
+                                      </td>
+                                      <td className="py-2.5 px-3 whitespace-nowrap">
+                                        <span className="font-semibold">
+                                          {isAwarded
+                                            ? "Awarded"
+                                            : quote.negotiationStatus === "CUSTOMER_COUNTERED"
+                                              ? `Counter: ${quote.currency} ${quote.counterPrice?.toLocaleString()}`
+                                              : quote.negotiationStatus === "VENDOR_REVISED"
+                                                ? "Revised"
+                                                : "Submitted"}
+                                        </span>
+                                      </td>
+                                      <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                                        {selectedInquiry.canManage &&
+                                          selectedInquiry.status !== "AWARDED" && (
+                                            <Button
+                                              type="button"
+                                              size="sm"
+                                              disabled={awardingId === quote.id}
+                                              onClick={() => handleAwardQuote(selectedInquiry.id, quote.id)}
+                                              className="h-7 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold cursor-pointer"
+                                            >
+                                              {t.acceptQuote}
+                                            </Button>
+                                          )}
+                                      </td>
+                                    </tr>
+                                  );
+                                })}
+                              </tbody>
+                            </table>
                           </div>
                         ) : (
                           <div className="space-y-3">
@@ -2342,29 +2642,182 @@ export default function MarketplaceClient({
                                     </div>
 
                                     <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0">
-                                      <p className="font-display text-2xl font-extrabold text-[#0057FF] dark:text-sky-400 tabular-nums">
-                                        {quote.currency} {quote.price.toLocaleString()}
-                                      </p>
-                                      {selectedInquiry.canManage &&
-                                        selectedInquiry.status !== "AWARDED" && (
-                                          <Button
-                                            type="button"
-                                            size="sm"
-                                            disabled={awardingId === quote.id}
-                                            onClick={() =>
-                                              handleAwardQuote(selectedInquiry.id, quote.id)
-                                            }
-                                            className="rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
-                                          >
-                                            {awardingId === quote.id ? (
-                                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                                            ) : (
-                                              "Accept Quote"
-                                            )}
-                                          </Button>
+                                      <div className="text-right">
+                                        <p className="font-display text-2xl font-extrabold text-[#0057FF] dark:text-sky-400 tabular-nums">
+                                          {quote.currency} {quote.price.toLocaleString()}
+                                        </p>
+                                        {quote.currency !== displayCurrency && (
+                                          <p className="text-[11px] font-medium text-[#475569] dark:text-slate-400 tabular-nums">
+                                            ≈ {formatMoney(convertCurrency(quote.price, quote.currency, displayCurrency), displayCurrency)}
+                                          </p>
                                         )}
+                                      </div>
+                                      <div className="flex flex-wrap items-center gap-1.5 justify-end">
+                                        {selectedInquiry.canManage &&
+                                          selectedInquiry.status !== "AWARDED" && (
+                                            <>
+                                              <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="outline"
+                                                onClick={() => {
+                                                  setNegotiateQuoteId(
+                                                    negotiateQuoteId === quote.id ? null : quote.id
+                                                  );
+                                                  setCounterPriceInput(String(Math.round(quote.price * 0.9)));
+                                                  setCounterNoteInput("");
+                                                }}
+                                                className="rounded-lg border-blue-200 dark:border-zinc-700 text-xs font-semibold cursor-pointer"
+                                              >
+                                                <Handshake className="w-3.5 h-3.5 mr-1" />
+                                                {t.negotiatePrice}
+                                              </Button>
+                                              <Button
+                                                type="button"
+                                                size="sm"
+                                                disabled={awardingId === quote.id}
+                                                onClick={() =>
+                                                  handleAwardQuote(selectedInquiry.id, quote.id)
+                                                }
+                                                className="rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
+                                              >
+                                                {awardingId === quote.id ? (
+                                                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                                ) : (
+                                                  t.acceptQuote
+                                                )}
+                                              </Button>
+                                            </>
+                                          )}
+                                        {snapshot.currentVendor?.id === quote.vendorId &&
+                                          selectedInquiry.status !== "AWARDED" && (
+                                            <Button
+                                              type="button"
+                                              size="sm"
+                                              variant="outline"
+                                              onClick={() => {
+                                                setReviseQuoteId(
+                                                  reviseQuoteId === quote.id ? null : quote.id
+                                                );
+                                                setRevisePriceInput(
+                                                  String(quote.counterPrice ?? quote.price)
+                                                );
+                                                setReviseNoteInput("");
+                                              }}
+                                              className="rounded-lg border-amber-300 text-amber-800 dark:text-amber-300 text-xs font-semibold cursor-pointer"
+                                            >
+                                              <Pencil className="w-3.5 h-3.5 mr-1" />
+                                              {t.reviseQuote}
+                                            </Button>
+                                          )}
+                                      </div>
                                     </div>
                                   </div>
+
+                                  {quote.negotiationStatus !== "NONE" && (
+                                    <div className="mt-2.5 rounded-lg border border-amber-200 dark:border-amber-800/60 bg-amber-50/70 dark:bg-amber-950/20 px-3 py-2 text-xs flex flex-wrap items-center justify-between gap-2">
+                                      <span className="font-semibold text-amber-900 dark:text-amber-200">
+                                        {quote.negotiationStatus === "CUSTOMER_COUNTERED"
+                                          ? `Customer Counter-Offer: ${quote.currency} ${quote.counterPrice?.toLocaleString()}`
+                                          : "Provider Revised Quote"}
+                                      </span>
+                                      {quote.counterNote && (
+                                        <span className="text-amber-800 dark:text-amber-300">
+                                          “{quote.counterNote}”
+                                        </span>
+                                      )}
+                                    </div>
+                                  )}
+
+                                  {negotiateQuoteId === quote.id && (
+                                    <div className="mt-3 rounded-lg border border-blue-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-3 space-y-2.5">
+                                      <p className="text-xs font-bold text-[#0B1F3A] dark:text-white">
+                                        Propose Counter-Offer ({quote.currency})
+                                      </p>
+                                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                        <Input
+                                          type="number"
+                                          min="1"
+                                          step="any"
+                                          value={counterPriceInput}
+                                          onChange={(e) => setCounterPriceInput(e.target.value)}
+                                          placeholder={`Target price (${quote.currency})`}
+                                          className="h-8 text-xs"
+                                        />
+                                        <Input
+                                          value={counterNoteInput}
+                                          onChange={(e) => setCounterNoteInput(e.target.value)}
+                                          placeholder="Reason / target terms..."
+                                          className="h-8 text-xs sm:col-span-2"
+                                        />
+                                      </div>
+                                      <div className="flex justify-end gap-2">
+                                        <Button
+                                          type="button"
+                                          size="sm"
+                                          variant="ghost"
+                                          onClick={() => setNegotiateQuoteId(null)}
+                                          className="h-7 text-xs cursor-pointer"
+                                        >
+                                          Cancel
+                                        </Button>
+                                        <Button
+                                          type="button"
+                                          size="sm"
+                                          disabled={negotiateSubmitting}
+                                          onClick={() => handleCustomerCounter(quote)}
+                                          className="h-7 rounded-md bg-[#0057FF] hover:bg-[#0044CC] text-white text-xs cursor-pointer"
+                                        >
+                                          {negotiateSubmitting ? "Sending..." : t.submitCounterOffer}
+                                        </Button>
+                                      </div>
+                                    </div>
+                                  )}
+
+                                  {reviseQuoteId === quote.id && (
+                                    <div className="mt-3 rounded-lg border border-amber-200 dark:border-amber-800/70 bg-white dark:bg-zinc-900 p-3 space-y-2.5">
+                                      <p className="text-xs font-bold text-[#0B1F3A] dark:text-white">
+                                        Update Your Quoted Price ({quote.currency})
+                                      </p>
+                                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                        <Input
+                                          type="number"
+                                          min="1"
+                                          step="any"
+                                          value={revisePriceInput}
+                                          onChange={(e) => setRevisePriceInput(e.target.value)}
+                                          placeholder={`New price (${quote.currency})`}
+                                          className="h-8 text-xs"
+                                        />
+                                        <Input
+                                          value={reviseNoteInput}
+                                          onChange={(e) => setReviseNoteInput(e.target.value)}
+                                          placeholder="Updated terms or note..."
+                                          className="h-8 text-xs sm:col-span-2"
+                                        />
+                                      </div>
+                                      <div className="flex justify-end gap-2">
+                                        <Button
+                                          type="button"
+                                          size="sm"
+                                          variant="ghost"
+                                          onClick={() => setReviseQuoteId(null)}
+                                          className="h-7 text-xs cursor-pointer"
+                                        >
+                                          Cancel
+                                        </Button>
+                                        <Button
+                                          type="button"
+                                          size="sm"
+                                          disabled={negotiateSubmitting}
+                                          onClick={() => handleVendorRevise(quote)}
+                                          className="h-7 rounded-md bg-amber-600 hover:bg-amber-700 text-white text-xs cursor-pointer"
+                                        >
+                                          {negotiateSubmitting ? "Updating..." : "Publish Revised Quote"}
+                                        </Button>
+                                      </div>
+                                    </div>
+                                  )}
 
                                   <div className="mt-3 pt-2.5 border-t border-blue-100 dark:border-zinc-800 space-y-1.5">
                                     <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -2450,6 +2903,146 @@ export default function MarketplaceClient({
                         )}
                       </div>
 
+                      {/* Awarded Shipment Journey Tracker */}
+                      {selectedInquiry.status === "AWARDED" && (
+                        <div className="border-t border-blue-100 dark:border-zinc-800 pt-5 space-y-4">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-2">
+                              <Navigation className="w-4 h-4 text-[#0057FF] dark:text-sky-400" />
+                              <h3 className="text-base font-bold text-[#0B1F3A] dark:text-white">
+                                {t.shipmentJourney}
+                              </h3>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-2 text-xs">
+                              {selectedInquiry.trackingReference && (
+                                <span className="rounded-full bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 px-3 py-1 font-mono font-bold text-[#0057FF] dark:text-sky-300">
+                                  Ref: {selectedInquiry.trackingReference}
+                                </span>
+                              )}
+                              <span className="rounded-full bg-emerald-100 dark:bg-emerald-950/60 px-3 py-1 font-bold text-emerald-800 dark:text-emerald-300">
+                                {getShipmentStageLabel(selectedInquiry.shipmentStage)}
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* 8-Stage Milestone Progress */}
+                          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-1.5">
+                            {SHIPMENT_STAGES.map((stage, idx) => {
+                              const currentIdx = Math.max(
+                                0,
+                                SHIPMENT_STAGES.findIndex(
+                                  (s) => s.value === selectedInquiry.shipmentStage
+                                )
+                              );
+                              const completed = idx <= currentIdx;
+                              return (
+                                <div
+                                  key={stage.value}
+                                  className={`rounded-lg border px-2 py-2 text-center transition-colors ${
+                                    completed
+                                      ? "border-emerald-300 bg-emerald-50/80 dark:border-emerald-800 dark:bg-emerald-950/30 text-emerald-900 dark:text-emerald-200"
+                                      : "border-slate-200 dark:border-zinc-800 bg-slate-50/60 dark:bg-zinc-950/40 text-slate-400"
+                                  }`}
+                                >
+                                  <p className="text-[10px] font-bold uppercase tracking-wide">
+                                    Step {idx + 1}
+                                  </p>
+                                  <p className="text-[11px] font-semibold leading-tight mt-0.5">
+                                    {stage.label}
+                                  </p>
+                                </div>
+                              );
+                            })}
+                          </div>
+
+                          {/* Timeline History */}
+                          {selectedInquiry.journeyEvents.length > 0 && (
+                            <div className="rounded-xl border border-blue-100 dark:border-zinc-800 bg-[#F8FBFF]/70 dark:bg-zinc-950/50 p-3.5 space-y-2.5">
+                              {selectedInquiry.journeyEvents.map((ev, i) => (
+                                <div key={`${ev.createdAt}-${i}`} className="flex items-start justify-between gap-3 text-xs border-b last:border-b-0 border-blue-100/70 dark:border-zinc-800 pb-2 last:pb-0">
+                                  <div>
+                                    <p className="font-bold text-[#0B1F3A] dark:text-white">
+                                      {getShipmentStageLabel(ev.stage)}
+                                      {ev.location ? ` · ${ev.location}` : ""}
+                                    </p>
+                                    <p className="text-[#475569] dark:text-slate-300 mt-0.5">
+                                      {ev.note}
+                                    </p>
+                                  </div>
+                                  <span className="text-[11px] text-[#475569] dark:text-slate-400 whitespace-nowrap">
+                                    {new Date(ev.createdAt).toLocaleString()}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+
+                          {/* Winning Provider / SuperAdmin Milestone Update Form */}
+                          {(isSuperAdmin ||
+                            (snapshot.currentVendor &&
+                              selectedInquiry.quotes.some(
+                                (q) =>
+                                  q.status === "ACCEPTED" &&
+                                  q.vendorId === snapshot.currentVendor?.id
+                              ))) && (
+                            <form
+                              onSubmit={handleUpdateJourney}
+                              className="rounded-xl border border-blue-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 space-y-3"
+                            >
+                              <p className="text-xs font-bold text-[#0B1F3A] dark:text-white">
+                                {t.updateMilestone} (Notifies Shipper via Email)
+                              </p>
+                              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                <Select
+                                  value={journeyStageInput}
+                                  onValueChange={setJourneyStageInput}
+                                >
+                                  <SelectTrigger className="h-9 text-xs">
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {SHIPMENT_STAGES.map((st) => (
+                                      <SelectItem key={st.value} value={st.value}>
+                                        {st.label}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                                <Input
+                                  value={journeyTrackingInput}
+                                  onChange={(e) => setJourneyTrackingInput(e.target.value)}
+                                  placeholder="AWB / BL / Container #"
+                                  className="h-9 text-xs"
+                                />
+                                <Input
+                                  value={journeyLocationInput}
+                                  onChange={(e) => setJourneyLocationInput(e.target.value)}
+                                  placeholder="Current Hub / Port / City"
+                                  className="h-9 text-xs"
+                                />
+                              </div>
+                              <div className="flex flex-col sm:flex-row gap-2">
+                                <Input
+                                  required
+                                  value={journeyNoteInput}
+                                  onChange={(e) => setJourneyNoteInput(e.target.value)}
+                                  placeholder="Milestone update note (e.g. Cleared export customs at Lahore)..."
+                                  className="h-9 text-xs flex-1"
+                                />
+                                <Button
+                                  type="submit"
+                                  size="sm"
+                                  disabled={journeySubmitting}
+                                  className="h-9 rounded-lg bg-[#0057FF] hover:bg-[#0044CC] text-white text-xs font-semibold cursor-pointer"
+                                >
+                                  {journeySubmitting ? "Updating..." : t.updateMilestone}
+                                </Button>
+                              </div>
+                            </form>
+                          )}
+                        </div>
+                      )}
+
                       {/* Vendor Quote Submission Panel */}
                       {selectedInquiry.status !== "AWARDED" &&
                         selectedInquiry.status !== "CLOSED" && (
@@ -2491,7 +3084,7 @@ export default function MarketplaceClient({
                                         <SelectValue />
                                       </SelectTrigger>
                                       <SelectContent className="bg-white dark:bg-zinc-900 border-blue-200 dark:border-zinc-700">
-                                        {["USD", "PKR", "EUR", "GBP", "AED"].map((c) => (
+                                        {SUPPORTED_CURRENCIES.map((c) => (
                                           <SelectItem key={c} value={c}>
                                             {c}
                                           </SelectItem>

@@ -10,10 +10,32 @@ import {
   generateVerificationToken,
   getMarketplaceSnapshot,
   parseOwnedRfqCookie,
+  queryPaginatedVendors,
   RFQ_COOKIE_NAME,
   sendMarketplaceVerificationEmail,
   VENDOR_COOKIE_NAME,
 } from "@/lib/marketplace/store";
+
+export async function GET(req: NextRequest) {
+  try {
+    const sp = req.nextUrl.searchParams;
+    const result = await queryPaginatedVendors({
+      page: Number(sp.get("page") || "1"),
+      pageSize: Number(sp.get("pageSize") || "12"),
+      q: sp.get("q") || "",
+      providerType: sp.get("providerType") || "ALL",
+      region: sp.get("region") || "ALL",
+      country: sp.get("country") || "ALL",
+    });
+    return NextResponse.json(result);
+  } catch (error) {
+    console.error("GET /api/marketplace/vendors error:", error);
+    return NextResponse.json(
+      { error: "Unable to load global providers." },
+      { status: 500 }
+    );
+  }
+}
 
 const registerVendorSchema = z.object({
   companyName: z.string().trim().min(2, "Company name is required.").max(100),
@@ -21,8 +43,11 @@ const registerVendorSchema = z.object({
     "COURIER",
     "FREIGHT_FORWARDER",
     "CARGO_AGENT",
+    "AIRLINE",
     "SHIPPING_LINE",
+    "TRANSPORT_OPERATOR",
     "LOGISTICS_3PL",
+    "CUSTOMS_BROKER",
   ]),
   country: z.string().trim().min(2, "Country is required.").max(60),
   countryCode: z.string().trim().max(4).optional().default(""),

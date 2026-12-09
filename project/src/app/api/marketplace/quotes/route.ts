@@ -20,7 +20,9 @@ const createQuoteSchema = z
   .object({
     inquiryId: z.coerce.number().int().positive(),
     price: z.coerce.number().positive("Quote price must be greater than 0.").max(10000000),
-    currency: z.enum(["USD", "PKR", "EUR", "GBP", "AED"]).default("USD"),
+    currency: z
+      .enum(["USD", "EUR", "GBP", "AED", "SAR", "PKR", "CNY", "SGD", "CAD", "AUD", "TRY", "INR"])
+      .default("USD"),
     transitDaysMin: z.coerce.number().int().min(1).max(180),
     transitDaysMax: z.coerce.number().int().min(1).max(180),
     validUntil: z.string().trim().max(30).optional().default(""),
