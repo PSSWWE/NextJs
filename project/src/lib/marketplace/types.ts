@@ -60,18 +60,37 @@ export type JourneyEvent = {
 };
 
 export const SERVICE_MODES = [
-  { value: "COURIER_PARCEL", label: "Courier / Express Parcel" },
-  { value: "AIR_FREIGHT", label: "Air Cargo & Freight" },
-  { value: "SEA_FCL", label: "Sea Freight (FCL Container)" },
-  { value: "SEA_LCL", label: "Sea Freight (LCL Consolidation)" },
-  { value: "ROAD_FREIGHT", label: "Cross-Border Road Freight" },
-  { value: "RAIL_FREIGHT", label: "Rail Freight & Intermodal" },
+  { value: "COURIER_PARCEL", label: "International Courier / Express" },
+  { value: "AIR_FREIGHT", label: "Air Freight" },
+  { value: "SEA_FCL", label: "Sea Freight FCL" },
+  { value: "SEA_LCL", label: "Sea Freight LCL" },
+  { value: "ROAD_FREIGHT", label: "Road Freight" },
+  { value: "RAIL_FREIGHT", label: "Rail Freight" },
+  { value: "CUSTOMS_CLEARANCE", label: "Customs Clearance" },
+  { value: "WAREHOUSING", label: "Warehousing" },
+  { value: "DOOR_TO_DOOR", label: "Door-to-Door Logistics" },
+  { value: "ECOMMERCE_FULFILLMENT", label: "E-commerce Fulfilment" },
 ] as const;
 
 export type ServiceMode = (typeof SERVICE_MODES)[number]["value"];
 
-export const INCOTERMS = ["DDP", "DAP", "CIF", "FOB", "EXW"] as const;
+export const INCOTERMS = ["DDP", "DAP", "CIF", "FOB", "EXW", "FCA", "CPT", "CIP"] as const;
 export type Incoterm = (typeof INCOTERMS)[number];
+
+export const RFQ_VISIBILITIES = [
+  { value: "PUBLIC", label: "Public Marketplace" },
+  { value: "PRIVATE", label: "Private (Verified Only)" },
+  { value: "INVITE_ONLY", label: "Invitation Only" },
+] as const;
+
+export type RfqVisibility = (typeof RFQ_VISIBILITIES)[number]["value"];
+
+export type RfqAttachment = {
+  name: string;
+  size: number;
+  type: string;
+  dataUrl?: string;
+};
 
 export const GLOBAL_REGIONS = [
   "Global",
@@ -193,13 +212,28 @@ export type PublicInquiry = {
   cargoType: string;
   originCountry: string;
   originCity: string;
+  originPostalCode: string | null;
   destinationCountry: string;
   destinationCity: string;
+  destinationPostalCode: string | null;
+  pickupRequired: boolean;
+  deliveryRequired: boolean;
   weightKg: number;
+  lengthCm: number | null;
+  widthCm: number | null;
+  heightCm: number | null;
+  chargeableWeightKg: number | null;
   volumeCbm: number | null;
   pieces: number;
   incoterm: string;
   targetDate: string | null;
+  preferredDeliveryTime: string | null;
+  expiresAt: string | null;
+  visibility: string;
+  insuranceRequired: boolean;
+  customsRequired: boolean;
+  specialHandling: string | null;
+  attachments: RfqAttachment[];
   budgetMax: number | null;
   currency: string;
   notes: string;
@@ -222,10 +256,64 @@ export type PublicInquiry = {
 export type MarketplaceStats = {
   openInquiries: number;
   totalInquiries: number;
+  pendingQuotations: number;
   totalVendors: number;
+  verifiedVendors: number;
+  activeCustomers: number;
   countriesCovered: number;
   totalQuotes: number;
   activeShipments: number;
+  completedShipments: number;
+  totalFreightValueUsd: number;
+  avgQuotesPerRfq: number;
+};
+
+export type DashboardAnalytics = {
+  monthlyTrends: { month: string; rfqs: number; awarded: number; quotes: number }[];
+  modeDistribution: { mode: string; label: string; count: number; pct: number }[];
+  countryBreakdown: { country: string; count: number }[];
+  topProviders: {
+    id: number;
+    companyName: string;
+    country: string;
+    countryCode: string;
+    rating: number;
+    completedShipments: number;
+    quoteCount: number;
+    verified: boolean;
+  }[];
+  recentActivities: {
+    id: number;
+    referenceCode: string;
+    route: string;
+    status: string;
+    serviceMode: string;
+    createdAt: string;
+  }[];
+  latestQuotes: {
+    id: number;
+    inquiryId: number;
+    referenceCode: string;
+    vendorName: string;
+    price: number;
+    currency: string;
+    status: string;
+    createdAt: string;
+  }[];
+  recentAwards: {
+    id: number;
+    referenceCode: string;
+    route: string;
+    shipmentStage: string;
+    createdAt: string;
+  }[];
+  pendingActions: {
+    id: number;
+    referenceCode: string;
+    route: string;
+    quoteCount: number;
+    status: string;
+  }[];
 };
 
 export type PaginatedResult<T> = {
@@ -238,6 +326,7 @@ export type PaginatedResult<T> = {
 
 export type MarketplaceSnapshot = {
   stats: MarketplaceStats;
+  analytics?: DashboardAnalytics;
   inquiries: PublicInquiry[];
   vendors: PublicVendor[];
   currentVendor: PublicVendor | null;

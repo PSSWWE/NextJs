@@ -2,14 +2,18 @@ import crypto from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { sendEmail } from "@/lib/email";
 import { absoluteUrl } from "@/lib/seo";
-import type {
-  JourneyEvent,
-  MarketplaceSnapshot,
-  PaginatedResult,
-  PublicInquiry,
-  PublicMarketplaceMessage,
-  PublicQuote,
-  PublicVendor,
+import { convertCurrency } from "./currency";
+import {
+  getServiceModeLabel,
+  type DashboardAnalytics,
+  type JourneyEvent,
+  type MarketplaceSnapshot,
+  type PaginatedResult,
+  type PublicInquiry,
+  type PublicMarketplaceMessage,
+  type PublicQuote,
+  type PublicVendor,
+  type RfqAttachment,
 } from "./types";
 
 export const RFQ_COOKIE_NAME = "pss_mkt_rfqs";
@@ -17,6 +21,23 @@ export const VENDOR_COOKIE_NAME = "pss_mkt_vendor";
 
 let tablesBootstrapped = false;
 let bootstrapPromise: Promise<void> | null = null;
+
+function parseAttachments(raw: unknown): RfqAttachment[] {
+  if (Array.isArray(raw)) {
+    return raw.filter((a): a is RfqAttachment => Boolean(a && typeof a === "object" && "name" in a));
+  }
+  if (typeof raw === "string") {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        return parsed.filter((a): a is RfqAttachment => Boolean(a && typeof a === "object" && "name" in a));
+      }
+    } catch {
+      return [];
+    }
+  }
+  return [];
+}
 
 function parseJourneyEvents(raw: unknown): JourneyEvent[] {
   if (Array.isArray(raw)) {
@@ -642,6 +663,22 @@ export async function ensureMarketplaceReady(): Promise<void> {
     await ensureColumnExists("MarketplaceInquiry", "shipmentStage", "VARCHAR(191) NOT NULL DEFAULT 'OPEN'");
     await ensureColumnExists("MarketplaceInquiry", "trackingReference", "VARCHAR(191) NULL");
     await ensureColumnExists("MarketplaceInquiry", "journeyEvents", "JSON NULL");
+    await ensureColumnExists("MarketplaceInquiry", "originPostalCode", "VARCHAR(191) NULL");
+    await ensureColumnExists("MarketplaceInquiry", "destinationPostalCode", "VARCHAR(191) NULL");
+    await ensureColumnExists("MarketplaceInquiry", "pickupRequired", "BOOLEAN NOT NULL DEFAULT true");
+    await ensureColumnExists("MarketplaceInquiry", "deliveryRequired", "BOOLEAN NOT NULL DEFAULT true");
+    await ensureColumnExists("MarketplaceInquiry", "lengthCm", "DOUBLE NULL");
+    await ensureColumnExists("MarketplaceInquiry", "widthCm", "DOUBLE NULL");
+    await ensureColumnExists("MarketplaceInquiry", "heightCm", "DOUBLE NULL");
+    await ensureColumnExists("MarketplaceInquiry", "chargeableWeightKg", "DOUBLE NULL");
+    await ensureColumnExists("MarketplaceInquiry", "preferredDeliveryTime", "VARCHAR(191) NULL");
+    await ensureColumnExists("MarketplaceInquiry", "expiresAt", "VARCHAR(191) NULL");
+    await ensureColumnExists("MarketplaceInquiry", "visibility", "VARCHAR(191) NOT NULL DEFAULT 'PUBLIC'");
+    await ensureColumnExists("MarketplaceInquiry", "invitedVendorEmails", "JSON NULL");
+    await ensureColumnExists("MarketplaceInquiry", "insuranceRequired", "BOOLEAN NOT NULL DEFAULT false");
+    await ensureColumnExists("MarketplaceInquiry", "customsRequired", "BOOLEAN NOT NULL DEFAULT false");
+    await ensureColumnExists("MarketplaceInquiry", "specialHandling", "VARCHAR(500) NULL");
+    await ensureColumnExists("MarketplaceInquiry", "attachments", "JSON NULL");
 
     await ensureColumnExists("MarketplaceQuote", "counterPrice", "DOUBLE NULL");
     await ensureColumnExists("MarketplaceQuote", "counterNote", "TEXT NULL");
@@ -995,13 +1032,28 @@ export async function getMarketplaceSnapshot(opts?: {
         cargoType: inq.cargoType,
         originCountry: inq.originCountry,
         originCity: inq.originCity,
+        originPostalCode: inq.originPostalCode ?? null,
         destinationCountry: inq.destinationCountry,
         destinationCity: inq.destinationCity,
+        destinationPostalCode: inq.destinationPostalCode ?? null,
+        pickupRequired: inq.pickupRequired ?? true,
+        deliveryRequired: inq.deliveryRequired ?? true,
         weightKg: inq.weightKg,
+        lengthCm: inq.lengthCm ?? null,
+        widthCm: inq.widthCm ?? null,
+        heightCm: inq.heightCm ?? null,
+        chargeableWeightKg: inq.chargeableWeightKg ?? null,
         volumeCbm: inq.volumeCbm,
         pieces: inq.pieces,
         incoterm: inq.incoterm,
         targetDate: inq.targetDate,
+        preferredDeliveryTime: inq.preferredDeliveryTime ?? null,
+        expiresAt: inq.expiresAt ?? null,
+        visibility: inq.visibility ?? "PUBLIC",
+        insuranceRequired: inq.insuranceRequired ?? false,
+        customsRequired: inq.customsRequired ?? false,
+        specialHandling: inq.specialHandling ?? null,
+        attachments: parseAttachments(inq.attachments),
         budgetMax: inq.budgetMax,
         currency: inq.currency,
         notes: inq.notes,
@@ -1034,29 +1086,197 @@ export async function getMarketplaceSnapshot(opts?: {
       if (inq.destinationCountry) countrySet.add(inq.destinationCountry.toLowerCase());
     }
 
-    const [totalInquiriesCount, openInquiriesCount, totalVendorsCount, totalQuotesCount, activeShipmentsCount] =
-      await Promise.all([
-        prisma.marketplaceInquiry.count({ where: { emailVerified: true } }),
-        prisma.marketplaceInquiry.count({
-          where: { emailVerified: true, status: { in: ["OPEN", "QUOTED"] } },
-        }),
-        prisma.marketplaceVendor.count({ where: { isActive: true, emailVerified: true } }),
-        prisma.marketplaceQuote.count(),
-        prisma.marketplaceInquiry.count({
-          where: { emailVerified: true, status: "AWARDED" },
-        }),
-      ]);
+    const [
+      totalInquiriesCount,
+      openInquiriesCount,
+      pendingQuotationsCount,
+      totalVendorsCount,
+      verifiedVendorsCount,
+      totalQuotesCount,
+      activeShipmentsCount,
+      completedShipmentsCount,
+      distinctCustomers,
+      acceptedQuotes,
+      latestQuotesRaw,
+    ] = await Promise.all([
+      prisma.marketplaceInquiry.count({
+        where: { emailVerified: true, status: { not: "DRAFT" } },
+      }),
+      prisma.marketplaceInquiry.count({
+        where: { emailVerified: true, status: { in: ["OPEN", "QUOTED"] } },
+      }),
+      prisma.marketplaceInquiry.count({
+        where: {
+          emailVerified: true,
+          status: "OPEN",
+          quotes: { none: {} },
+        },
+      }),
+      prisma.marketplaceVendor.count({ where: { isActive: true, emailVerified: true } }),
+      prisma.marketplaceVendor.count({
+        where: { isActive: true, emailVerified: true, verified: true },
+      }),
+      prisma.marketplaceQuote.count(),
+      prisma.marketplaceInquiry.count({
+        where: { emailVerified: true, status: "AWARDED" },
+      }),
+      prisma.marketplaceInquiry.count({
+        where: { emailVerified: true, shipmentStage: "DELIVERED" },
+      }),
+      prisma.marketplaceInquiry.findMany({
+        where: { emailVerified: true },
+        distinct: ["customerEmail"],
+        select: { customerEmail: true },
+      }),
+      prisma.marketplaceQuote.findMany({
+        where: { status: "ACCEPTED" },
+        select: { price: true, currency: true },
+      }),
+      prisma.marketplaceQuote.findMany({
+        orderBy: { createdAt: "desc" },
+        take: 6,
+        include: {
+          vendor: { select: { companyName: true } },
+          inquiry: { select: { id: true, referenceCode: true } },
+        },
+      }),
+    ]);
+
+    const totalFreightValueUsd = Math.round(
+      acceptedQuotes.reduce(
+        (sum, q) => sum + convertCurrency(q.price, q.currency, "USD"),
+        0
+      )
+    );
+    const avgQuotesPerRfq =
+      totalInquiriesCount > 0
+        ? Number((totalQuotesCount / totalInquiriesCount).toFixed(1))
+        : 0;
+
+    // Build real DB-driven monthly trends, mode distribution, and country breakdown
+    const monthBuckets = new Map<string, { rfqs: number; awarded: number; quotes: number }>();
+    const modeCounts = new Map<string, number>();
+    const countryCounts = new Map<string, number>();
+
+    for (const inq of inquiries) {
+      const monthKey = new Date(inq.createdAt).toLocaleString("en-US", {
+        month: "short",
+        year: "2-digit",
+      });
+      const existing = monthBuckets.get(monthKey) ?? { rfqs: 0, awarded: 0, quotes: 0 };
+      existing.rfqs += 1;
+      if (inq.status === "AWARDED") existing.awarded += 1;
+      existing.quotes += inq.quotes.length;
+      monthBuckets.set(monthKey, existing);
+
+      modeCounts.set(inq.serviceMode, (modeCounts.get(inq.serviceMode) ?? 0) + 1);
+      if (inq.originCountry) {
+        countryCounts.set(inq.originCountry, (countryCounts.get(inq.originCountry) ?? 0) + 1);
+      }
+      if (inq.destinationCountry) {
+        countryCounts.set(
+          inq.destinationCountry,
+          (countryCounts.get(inq.destinationCountry) ?? 0) + 1
+        );
+      }
+    }
+
+    const totalModeItems = Math.max(1, inquiries.length);
+    const analytics: DashboardAnalytics = {
+      monthlyTrends: Array.from(monthBuckets.entries())
+        .slice(0, 6)
+        .reverse()
+        .map(([month, v]) => ({ month, ...v })),
+      modeDistribution: Array.from(modeCounts.entries())
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 6)
+        .map(([mode, count]) => ({
+          mode,
+          label: getServiceModeLabel(mode),
+          count,
+          pct: Math.round((count / totalModeItems) * 100),
+        })),
+      countryBreakdown: Array.from(countryCounts.entries())
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 8)
+        .map(([country, count]) => ({ country, count })),
+      topProviders: [...vendors]
+        .sort(
+          (a, b) =>
+            b.completedShipments - a.completedShipments || b.rating - a.rating
+        )
+        .slice(0, 5)
+        .map((v) => ({
+          id: v.id,
+          companyName: v.companyName,
+          country: v.country,
+          countryCode: v.countryCode,
+          rating: v.rating,
+          completedShipments: v.completedShipments,
+          quoteCount: v.quoteCount ?? 0,
+          verified: v.verified,
+        })),
+      recentActivities: inquiries.slice(0, 5).map((i) => ({
+        id: i.id,
+        referenceCode: i.referenceCode,
+        route: `${i.originCity} → ${i.destinationCity}`,
+        status: i.status,
+        serviceMode: i.serviceMode,
+        createdAt: i.createdAt,
+      })),
+      latestQuotes: latestQuotesRaw.map((q) => ({
+        id: q.id,
+        inquiryId: q.inquiry.id,
+        referenceCode: q.inquiry.referenceCode,
+        vendorName: q.vendor.companyName,
+        price: q.price,
+        currency: q.currency,
+        status: q.status,
+        createdAt: q.createdAt.toISOString(),
+      })),
+      recentAwards: inquiries
+        .filter((i) => i.status === "AWARDED")
+        .slice(0, 5)
+        .map((i) => ({
+          id: i.id,
+          referenceCode: i.referenceCode,
+          route: `${i.originCity} → ${i.destinationCity}`,
+          shipmentStage: i.shipmentStage,
+          createdAt: i.createdAt,
+        })),
+      pendingActions: inquiries
+        .filter((i) => i.status === "QUOTED" || (i.status === "OPEN" && i.quotes.length > 0))
+        .slice(0, 5)
+        .map((i) => ({
+          id: i.id,
+          referenceCode: i.referenceCode,
+          route: `${i.originCity} → ${i.destinationCity}`,
+          quoteCount: i.quotes.length,
+          status: i.status,
+        })),
+    };
 
     return {
       stats: {
         openInquiries: openInquiriesCount,
         totalInquiries: totalInquiriesCount,
+        pendingQuotations: pendingQuotationsCount,
         totalVendors: totalVendorsCount,
+        verifiedVendors: verifiedVendorsCount,
+        activeCustomers: distinctCustomers.length,
         countriesCovered: countrySet.size,
         totalQuotes: totalQuotesCount,
         activeShipments: activeShipmentsCount,
+        completedShipments: completedShipmentsCount,
+        totalFreightValueUsd,
+        avgQuotesPerRfq,
       },
-      inquiries,
+      analytics,
+      inquiries: inquiries.filter(
+        (inq) =>
+          (inq.status !== "DRAFT" || inq.canManage) &&
+          (inq.visibility !== "PRIVATE" || inq.canManage || currentVendor?.verified)
+      ),
       vendors,
       currentVendor,
     };
@@ -1066,10 +1286,16 @@ export async function getMarketplaceSnapshot(opts?: {
       stats: {
         openInquiries: 0,
         totalInquiries: 0,
+        pendingQuotations: 0,
         totalVendors: 0,
+        verifiedVendors: 0,
+        activeCustomers: 0,
         countriesCovered: 0,
         totalQuotes: 0,
         activeShipments: 0,
+        completedShipments: 0,
+        totalFreightValueUsd: 0,
+        avgQuotesPerRfq: 0,
       },
       inquiries: [],
       vendors: [],

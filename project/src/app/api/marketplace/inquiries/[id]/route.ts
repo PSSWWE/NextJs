@@ -25,28 +25,38 @@ const updateInquirySchema = z.object({
       "SEA_LCL",
       "ROAD_FREIGHT",
       "RAIL_FREIGHT",
+      "CUSTOMS_CLEARANCE",
+      "WAREHOUSING",
+      "DOOR_TO_DOOR",
+      "ECOMMERCE_FULFILLMENT",
     ])
     .optional(),
   cargoType: z.string().trim().min(2).max(80).optional(),
   originCountry: z.string().trim().min(2).max(60).optional(),
   originCity: z.string().trim().min(2).max(60).optional(),
+  originPostalCode: z.string().trim().max(24).optional(),
   destinationCountry: z.string().trim().min(2).max(60).optional(),
   destinationCity: z.string().trim().min(2).max(60).optional(),
+  destinationPostalCode: z.string().trim().max(24).optional(),
   weightKg: z.coerce.number().positive().max(500000).optional(),
   volumeCbm: z.preprocess(
     (v) => (v === "" || v === null || v === undefined ? null : Number(v)),
     z.number().nonnegative().max(10000).nullable().optional()
   ),
   pieces: z.coerce.number().int().min(1).max(100000).optional(),
-  incoterm: z.enum(["DDP", "DAP", "CIF", "FOB", "EXW"]).optional(),
+  incoterm: z.enum(["DDP", "DAP", "CIF", "FOB", "EXW", "FCA", "CPT", "CIP"]).optional(),
   targetDate: z.string().trim().max(30).optional(),
+  expiresAt: z.string().trim().max(30).optional(),
+  visibility: z.enum(["PUBLIC", "PRIVATE", "INVITE_ONLY"]).optional(),
   budgetMax: z.preprocess(
     (v) => (v === "" || v === null || v === undefined ? null : Number(v)),
     z.number().positive().max(10000000).nullable().optional()
   ),
-  currency: z.enum(["USD", "PKR", "EUR", "GBP", "AED"]).optional(),
+  currency: z
+    .enum(["USD", "EUR", "GBP", "AED", "SAR", "PKR", "CNY", "SGD", "CAD", "AUD", "TRY", "INR"])
+    .optional(),
   notes: z.string().trim().min(10).max(1200).optional(),
-  status: z.enum(["OPEN", "QUOTED", "CLOSED"]).optional(),
+  status: z.enum(["DRAFT", "OPEN", "QUOTED", "CLOSED", "CANCELLED"]).optional(),
 });
 
 async function authorizeOwnerOrAdmin(req: NextRequest, inquiryId: number) {
@@ -70,6 +80,8 @@ async function authorizeOwnerOrAdmin(req: NextRequest, inquiryId: number) {
   const isSuperAdmin = session?.platformRole === "SUPER_ADMIN";
   const isOwner =
     (session?.userId !== undefined && inquiry.customerUserId === session.userId) ||
+    (Boolean(session?.email) &&
+      inquiry.customerEmail.toLowerCase() === session!.email.trim().toLowerCase()) ||
     (Boolean(ownedTokens[inquiry.id]) && ownedTokens[inquiry.id] === inquiry.accessToken);
 
   if (!isOwner && !isSuperAdmin) {
@@ -133,16 +145,21 @@ export async function PATCH(
         ...(input.cargoType !== undefined && { cargoType: input.cargoType }),
         ...(input.originCountry !== undefined && { originCountry: input.originCountry }),
         ...(input.originCity !== undefined && { originCity: input.originCity }),
+        ...(input.originPostalCode !== undefined && { originPostalCode: input.originPostalCode || null }),
         ...(input.destinationCountry !== undefined && { destinationCountry: input.destinationCountry }),
         ...(input.destinationCity !== undefined && { destinationCity: input.destinationCity }),
+        ...(input.destinationPostalCode !== undefined && { destinationPostalCode: input.destinationPostalCode || null }),
         ...(input.weightKg !== undefined && { weightKg: input.weightKg }),
         ...(input.volumeCbm !== undefined && { volumeCbm: input.volumeCbm }),
         ...(input.pieces !== undefined && { pieces: input.pieces }),
         ...(input.incoterm !== undefined && { incoterm: input.incoterm }),
         ...(input.targetDate !== undefined && { targetDate: input.targetDate || null }),
+        ...(input.expiresAt !== undefined && { expiresAt: input.expiresAt || null }),
+        ...(input.visibility !== undefined && { visibility: input.visibility }),
         ...(input.budgetMax !== undefined && { budgetMax: input.budgetMax }),
         ...(input.currency !== undefined && { currency: input.currency }),
         ...(input.notes !== undefined && { notes: input.notes }),
+        ...(input.status !== undefined && { status: input.status }),
         ...(input.status !== undefined && { status: input.status }),
       },
     });

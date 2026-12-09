@@ -34,27 +34,68 @@ const createInquirySchema = z.object({
     "SEA_LCL",
     "ROAD_FREIGHT",
     "RAIL_FREIGHT",
+    "CUSTOMS_CLEARANCE",
+    "WAREHOUSING",
+    "DOOR_TO_DOOR",
+    "ECOMMERCE_FULFILLMENT",
   ]),
   cargoType: z.string().trim().min(2, "Cargo type is required.").max(80),
   originCountry: z.string().trim().min(2, "Origin country is required.").max(60),
   originCity: z.string().trim().min(2, "Origin city is required.").max(60),
+  originPostalCode: z.string().trim().max(24).optional().default(""),
   destinationCountry: z
     .string()
     .trim()
     .min(2, "Destination country is required.")
     .max(60),
   destinationCity: z.string().trim().min(2, "Destination city is required.").max(60),
+  destinationPostalCode: z.string().trim().max(24).optional().default(""),
+  pickupRequired: z.boolean().optional().default(true),
+  deliveryRequired: z.boolean().optional().default(true),
   weightKg: z.coerce
     .number()
     .positive("Weight must be greater than 0.")
     .max(500000),
+  lengthCm: z.preprocess(
+    (v) => (v === "" || v === null || v === undefined ? undefined : Number(v)),
+    z.number().nonnegative().max(5000).optional()
+  ),
+  widthCm: z.preprocess(
+    (v) => (v === "" || v === null || v === undefined ? undefined : Number(v)),
+    z.number().nonnegative().max(5000).optional()
+  ),
+  heightCm: z.preprocess(
+    (v) => (v === "" || v === null || v === undefined ? undefined : Number(v)),
+    z.number().nonnegative().max(5000).optional()
+  ),
   volumeCbm: z.preprocess(
     (v) => (v === "" || v === null || v === undefined ? undefined : Number(v)),
     z.number().nonnegative().max(10000).optional()
   ),
   pieces: z.coerce.number().int().min(1).max(100000).default(1),
-  incoterm: z.enum(["DDP", "DAP", "CIF", "FOB", "EXW"]).default("DDP"),
+  incoterm: z
+    .enum(["DDP", "DAP", "CIF", "FOB", "EXW", "FCA", "CPT", "CIP"])
+    .default("DDP"),
   targetDate: z.string().trim().max(30).optional().default(""),
+  preferredDeliveryTime: z.string().trim().max(60).optional().default(""),
+  expiresAt: z.string().trim().max(30).optional().default(""),
+  visibility: z.enum(["PUBLIC", "PRIVATE", "INVITE_ONLY"]).optional().default("PUBLIC"),
+  insuranceRequired: z.boolean().optional().default(false),
+  customsRequired: z.boolean().optional().default(false),
+  specialHandling: z.string().trim().max(400).optional().default(""),
+  attachments: z
+    .array(
+      z.object({
+        name: z.string().trim().max(160),
+        size: z.number().nonnegative().max(5 * 1024 * 1024),
+        type: z.string().trim().max(120),
+        dataUrl: z.string().max(1500000).optional(),
+      })
+    )
+    .max(5)
+    .optional()
+    .default([]),
+  saveAsDraft: z.boolean().optional().default(false),
   budgetMax: z.preprocess(
     (v) => (v === "" || v === null || v === undefined ? undefined : Number(v)),
     z.number().positive().max(10000000).optional()
@@ -101,6 +142,18 @@ export async function POST(req: NextRequest) {
       : new Date(Date.now() + 30 * 60 * 1000);
 
     let createdInquiry = null;
+    const dimVolWeight =
+      input.lengthCm && input.widthCm && input.heightCm
+        ? Number((((input.lengthCm * input.widthCm * input.heightCm) / 5000) * input.pieces).toFixed(2))
+        : null;
+    const computedChargeableWeight =
+      dimVolWeight !== null ? Math.max(input.weightKg, dimVolWeight) : input.weightKg;
+    const computedCbm =
+      input.volumeCbm ??
+      (input.lengthCm && input.widthCm && input.heightCm
+        ? Number((((input.lengthCm * input.widthCm * input.heightCm) / 1000000) * input.pieces).toFixed(4))
+        : null);
+
     for (let attempt = 0; attempt < 3; attempt++) {
       const referenceCode = generateReferenceCode();
       try {
@@ -121,21 +174,40 @@ export async function POST(req: NextRequest) {
             cargoType: input.cargoType,
             originCountry: input.originCountry,
             originCity: input.originCity,
+            originPostalCode: input.originPostalCode || null,
             destinationCountry: input.destinationCountry,
             destinationCity: input.destinationCity,
+            destinationPostalCode: input.destinationPostalCode || null,
+            pickupRequired: input.pickupRequired,
+            deliveryRequired: input.deliveryRequired,
             weightKg: input.weightKg,
-            volumeCbm: input.volumeCbm ?? null,
+            lengthCm: input.lengthCm ?? null,
+            widthCm: input.widthCm ?? null,
+            heightCm: input.heightCm ?? null,
+            chargeableWeightKg: computedChargeableWeight,
+            volumeCbm: computedCbm,
             pieces: input.pieces,
             incoterm: input.incoterm,
             targetDate: input.targetDate || null,
+            preferredDeliveryTime: input.preferredDeliveryTime || null,
+            expiresAt: input.expiresAt || null,
+            visibility: input.visibility,
+            insuranceRequired: input.insuranceRequired,
+            customsRequired: input.customsRequired,
+            specialHandling: input.specialHandling || null,
+            attachments: input.attachments.length > 0 ? input.attachments : undefined,
             budgetMax: input.budgetMax ?? null,
             currency: input.currency,
             notes: input.notes,
-            status: isRegisteredSaasUser ? "OPEN" : "PENDING_VERIFICATION",
-            emailVerified: isRegisteredSaasUser,
-            emailVerificationCode: verificationCode,
-            emailVerificationToken: verificationToken,
-            emailVerificationExpires: verificationExpires,
+            status: input.saveAsDraft
+              ? "DRAFT"
+              : isRegisteredSaasUser
+                ? "OPEN"
+                : "PENDING_VERIFICATION",
+            emailVerified: isRegisteredSaasUser || input.saveAsDraft,
+            emailVerificationCode: input.saveAsDraft ? null : verificationCode,
+            emailVerificationToken: input.saveAsDraft ? null : verificationToken,
+            emailVerificationExpires: input.saveAsDraft ? null : verificationExpires,
           },
         });
         break;

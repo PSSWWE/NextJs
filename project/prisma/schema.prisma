@@ -755,13 +755,29 @@ model MarketplaceInquiry {
   cargoType                String
   originCountry            String
   originCity               String
+  originPostalCode         String?
   destinationCountry       String
   destinationCity          String
+  destinationPostalCode    String?
+  pickupRequired           Boolean              @default(true)
+  deliveryRequired         Boolean              @default(true)
   weightKg                 Float
+  lengthCm                 Float?
+  widthCm                  Float?
+  heightCm                 Float?
+  chargeableWeightKg       Float?
   volumeCbm                Float?
   pieces                   Int                  @default(1)
   incoterm                 String               @default("DDP")
   targetDate               String?
+  preferredDeliveryTime    String?
+  expiresAt                String?
+  visibility               String               @default("PUBLIC")
+  invitedVendorEmails      Json?
+  insuranceRequired        Boolean              @default(false)
+  customsRequired          Boolean              @default(false)
+  specialHandling          String?
+  attachments              Json?
   budgetMax                Float?
   currency                 String               @default("USD")
   notes                    String               @db.Text

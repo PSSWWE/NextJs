@@ -7,6 +7,7 @@ import {
   Anchor,
   ArrowRight,
   Award,
+  BarChart3,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -15,6 +16,7 @@ import {
   Clock,
   ExternalLink,
   Eye,
+  FileUp,
   Globe2,
   Handshake,
   Languages,
@@ -26,10 +28,13 @@ import {
   MessageSquare,
   Navigation,
   Package,
+  PanelLeftClose,
+  PanelLeftOpen,
   Pencil,
   Phone,
   Plane,
   RotateCcw,
+  Save,
   Search,
   Send,
   ShieldCheck,
@@ -70,6 +75,7 @@ import {
   GLOBAL_REGIONS,
   INCOTERMS,
   PROVIDER_TYPES,
+  RFQ_VISIBILITIES,
   SERVICE_MODES,
   SHIPMENT_STAGES,
   SUPPORTED_CURRENCIES,
@@ -81,6 +87,7 @@ import {
   type PublicInquiry,
   type PublicQuote,
   type PublicVendor,
+  type RfqAttachment,
 } from "@/lib/marketplace/types";
 import { convertCurrency, formatMoney } from "@/lib/marketplace/currency";
 import {
@@ -90,13 +97,15 @@ import {
   type MarketplaceLocale,
 } from "@/lib/marketplace/i18n";
 import MarketplaceAdminPanel from "@/components/marketplace/MarketplaceAdminPanel";
+import MarketplaceDashboard from "@/components/marketplace/MarketplaceDashboard";
+import MarketplaceRfqTable from "@/components/marketplace/MarketplaceRfqTable";
 import {
   CitySelect,
   CountryFlagSelect,
   findCountryByName,
 } from "@/components/marketplace/CountryFlagSelect";
 
-type MarketplaceTab = "board" | "vendors" | "admin";
+type MarketplaceTab = "dashboard" | "board" | "vendors" | "admin";
 
 function ServiceModeIcon({ mode, className = "w-4 h-4" }: { mode: string; className?: string }) {
   switch (mode) {
@@ -173,6 +182,8 @@ export default function MarketplaceClient({
   const [locale, setLocale] = useState<MarketplaceLocale>("en");
   const [displayCurrency, setDisplayCurrency] = useState<string>("USD");
   const [quoteViewMode, setQuoteViewMode] = useState<"cards" | "matrix">("cards");
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [boardLayout, setBoardLayout] = useState<"split" | "table">("split");
   const t = useMemo(() => getMarketplaceTranslations(locale), [locale]);
   const dir = useMemo(() => getMarketplaceDirection(locale), [locale]);
 
@@ -211,7 +222,39 @@ export default function MarketplaceClient({
   const [rfqBudget, setRfqBudget] = useState("");
   const [rfqCurrency, setRfqCurrency] = useState("USD");
   const [rfqNotes, setRfqNotes] = useState("");
+  const [rfqOriginPostalCode, setRfqOriginPostalCode] = useState("");
+  const [rfqDestPostalCode, setRfqDestPostalCode] = useState("");
+  const [rfqPickupRequired, setRfqPickupRequired] = useState(true);
+  const [rfqDeliveryRequired, setRfqDeliveryRequired] = useState(true);
+  const [rfqLengthCm, setRfqLengthCm] = useState("");
+  const [rfqWidthCm, setRfqWidthCm] = useState("");
+  const [rfqHeightCm, setRfqHeightCm] = useState("");
+  const [rfqPreferredDelivery, setRfqPreferredDelivery] = useState("");
+  const [rfqExpiresAt, setRfqExpiresAt] = useState("");
+  const [rfqVisibility, setRfqVisibility] = useState<"PUBLIC" | "PRIVATE" | "INVITE_ONLY">("PUBLIC");
+  const [rfqInsuranceRequired, setRfqInsuranceRequired] = useState(false);
+  const [rfqCustomsRequired, setRfqCustomsRequired] = useState(false);
+  const [rfqSpecialHandling, setRfqSpecialHandling] = useState("");
+  const [rfqAttachments, setRfqAttachments] = useState<RfqAttachment[]>([]);
   const [rfqSubmitting, setRfqSubmitting] = useState(false);
+
+  const computedDimStats = useMemo(() => {
+    const l = Number(rfqLengthCm);
+    const w = Number(rfqWidthCm);
+    const h = Number(rfqHeightCm);
+    const pcs = Math.max(1, Number(rfqPieces) || 1);
+    const actual = Number(rfqWeight) || 0;
+    if (l > 0 && w > 0 && h > 0) {
+      const volWeight = Number((((l * w * h) / 5000) * pcs).toFixed(2));
+      const cbm = Number((((l * w * h) / 1000000) * pcs).toFixed(4));
+      return {
+        volWeight,
+        chargeableWeight: Math.max(actual, volWeight),
+        cbm,
+      };
+    }
+    return null;
+  }, [rfqLengthCm, rfqWidthCm, rfqHeightCm, rfqPieces, rfqWeight]);
 
   // Vendor Quote Submission State
   const [quotePrice, setQuotePrice] = useState("");
@@ -544,8 +587,70 @@ export default function MarketplaceClient({
     setVendorPage(1);
   }, [vendorSearch, vendorTypeFilter, vendorRegionFilter, vendorPageSize]);
 
-  const handleSubmitInquiry = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleAttachmentUpload = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    const next: RfqAttachment[] = [...rfqAttachments];
+    for (const file of Array.from(files).slice(0, 5 - next.length)) {
+      if (file.size > 1024 * 1024) {
+        toast.error(`${file.name} exceeds 1 MB limit.`);
+        continue;
+      }
+      const dataUrl = await new Promise<string>((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ""));
+        reader.readAsDataURL(file);
+      });
+      next.push({ name: file.name, size: file.size, type: file.type, dataUrl });
+    }
+    setRfqAttachments(next);
+  };
+
+  const handleDuplicateInquiry = (inq: PublicInquiry) => {
+    setRfqCustomerType(inq.customerType === "B2C" ? "B2C" : "B2B");
+    setRfqCustomerSegment(inq.customerSegment || "B2B_ENTERPRISE");
+    setRfqMode(inq.serviceMode);
+    setRfqCargoType(inq.cargoType);
+    setRfqOriginCountry(inq.originCountry);
+    setRfqOriginCity(inq.originCity);
+    setRfqOriginPostalCode(inq.originPostalCode || "");
+    setRfqDestCountry(inq.destinationCountry);
+    setRfqDestCity(inq.destinationCity);
+    setRfqDestPostalCode(inq.destinationPostalCode || "");
+    setRfqWeight(String(inq.weightKg));
+    setRfqVolumeCbm(inq.volumeCbm ? String(inq.volumeCbm) : "");
+    setRfqPieces(String(inq.pieces));
+    setRfqIncoterm(inq.incoterm);
+    setRfqCurrency(inq.currency);
+    setRfqNotes(inq.notes);
+    setRfqVisibility((inq.visibility as "PUBLIC" | "PRIVATE" | "INVITE_ONLY") || "PUBLIC");
+    setRfqInsuranceRequired(inq.insuranceRequired);
+    setRfqCustomsRequired(inq.customsRequired);
+    setRfqSpecialHandling(inq.specialHandling || "");
+    setVendorFormOpen(false);
+    setPostDialogOpen(true);
+    toast.success(`Duplicated ${inq.referenceCode} into the RFQ form.`);
+  };
+
+  const handleUpdateInquiryStatus = async (inquiryId: number, status: "OPEN" | "CANCELLED") => {
+    try {
+      const res = await fetch(`/api/marketplace/inquiries/${inquiryId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.error || "Unable to update RFQ status.");
+        return;
+      }
+      if (data.snapshot) setSnapshot(data.snapshot);
+      toast.success(status === "OPEN" ? "Draft RFQ published!" : "RFQ cancelled.");
+    } catch {
+      toast.error("Failed to update RFQ status.");
+    }
+  };
+
+  const submitInquiry = async (saveAsDraft: boolean) => {
     setRfqSubmitting(true);
     try {
       const res = await fetch("/api/marketplace/inquiries", {
@@ -562,16 +667,33 @@ export default function MarketplaceClient({
           cargoType: rfqCargoType,
           originCountry: rfqOriginCountry,
           originCity: rfqOriginCity,
+          originPostalCode: rfqOriginPostalCode,
           destinationCountry: rfqDestCountry,
           destinationCity: rfqDestCity,
+          destinationPostalCode: rfqDestPostalCode,
+          pickupRequired: rfqPickupRequired,
+          deliveryRequired: rfqDeliveryRequired,
           weightKg: Number(rfqWeight),
-          volumeCbm: rfqVolumeCbm ? Number(rfqVolumeCbm) : undefined,
+          lengthCm: rfqLengthCm ? Number(rfqLengthCm) : undefined,
+          widthCm: rfqWidthCm ? Number(rfqWidthCm) : undefined,
+          heightCm: rfqHeightCm ? Number(rfqHeightCm) : undefined,
+          volumeCbm: rfqVolumeCbm
+            ? Number(rfqVolumeCbm)
+            : computedDimStats?.cbm,
           pieces: Number(rfqPieces) || 1,
           incoterm: rfqIncoterm,
           targetDate: rfqTargetDate,
+          preferredDeliveryTime: rfqPreferredDelivery,
+          expiresAt: rfqExpiresAt,
+          visibility: rfqVisibility,
+          insuranceRequired: rfqInsuranceRequired,
+          customsRequired: rfqCustomsRequired,
+          specialHandling: rfqSpecialHandling,
+          attachments: rfqAttachments,
           budgetMax: rfqBudget ? Number(rfqBudget) : undefined,
           currency: rfqCurrency,
           notes: rfqNotes,
+          saveAsDraft,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -607,6 +729,11 @@ export default function MarketplaceClient({
     } finally {
       setRfqSubmitting(false);
     }
+  };
+
+  const handleSubmitInquiry = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await submitInquiry(false);
   };
 
   const handleSubmitQuote = async (e: React.FormEvent) => {
@@ -1119,18 +1246,50 @@ export default function MarketplaceClient({
       {/* ————————————————──────────────── STANDALONE──────────────── TOP──────────────── BAR (LOGO +──────────────── THEME +──────────────── CLOSE) ————————————————— */}
       <header className="w-full border-b border-blue-200/70 dark:border-zinc-800/90 bg-white/90 dark:bg-zinc-950/90 backdrop-blur-md sticky top-0 z-40 transition-colors">
         <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12 h-20 flex items-center justify-between gap-4">
-          <Link
-            href="/"
-            aria-label="Proxima Smart Solutions Home"
-            className="flex items-center gap-3 shrink-0"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/SaaS-Logo.png"
-              alt="Proxima Smart Solutions (PSS) Logo"
-              className="h-12 sm:h-14 w-auto object-contain rounded-lg dark:bg-white/95 dark:px-2 dark:py-1"
+          <div className="flex items-center gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={() => setSidebarCollapsed((c) => !c)}
+              aria-label="Toggle navigation sidebar"
+              className="hidden lg:inline-flex items-center justify-center h-9 w-9 rounded-lg border border-blue-200/80 dark:border-zinc-800 bg-[#F8FBFF] dark:bg-zinc-900 text-[#0B1F3A] dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-zinc-800 cursor-pointer"
+            >
+              {sidebarCollapsed ? (
+                <PanelLeftOpen className="w-4 h-4" />
+              ) : (
+                <PanelLeftClose className="w-4 h-4" />
+              )}
+            </button>
+            <Link
+              href="/"
+              aria-label="Proxima Smart Solutions Home"
+              className="flex items-center gap-3 shrink-0"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/SaaS-Logo.png"
+                alt="Proxima Smart Solutions (PSS) Logo"
+                className="h-11 sm:h-12 w-auto object-contain rounded-lg dark:bg-white/95 dark:px-2 dark:py-1"
+              />
+            </Link>
+          </div>
+
+          {/* Global Marketplace Search */}
+          <div className="hidden md:block flex-1 max-w-md relative">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Input
+              value={activeTab === "vendors" ? vendorSearch : searchQuery}
+              onChange={(e) => {
+                if (activeTab === "vendors") {
+                  setVendorSearch(e.target.value);
+                } else {
+                  setSearchQuery(e.target.value);
+                  if (activeTab === "dashboard") setActiveTab("board");
+                }
+              }}
+              placeholder="Global search across RFQs, lanes, cargo, or providers..."
+              className="pl-9 h-9 rounded-xl border-blue-200/80 dark:border-zinc-800 bg-[#F8FBFF] dark:bg-zinc-900 text-xs"
             />
-          </Link>
+          </div>
 
           <div className="flex flex-wrap items-center gap-2">
             {/* Display Currency Switcher */}
@@ -1311,6 +1470,7 @@ export default function MarketplaceClient({
             className="flex flex-wrap items-center gap-2 pt-1"
           >
             {[
+              { id: "dashboard" as const, label: "Overview Dashboard" },
               { id: "board" as const, label: t.tabBoard, count: snapshot.stats.totalInquiries },
               { id: "vendors" as const, label: t.tabDirectory, count: snapshot.stats.totalVendors },
               {
@@ -1372,8 +1532,57 @@ export default function MarketplaceClient({
       </section>
 
       {/* ————————————————──────────────── TAB──────────────── CONTENT ————————————————— */}
-      <section className="py-8 sm:py-10 flex-1">
-        <div ref={dropdownContainerRef} className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12">
+      <section className="py-6 sm:py-8 flex-1">
+        <div className="mx-auto max-w-screen-2xl px-4 sm:px-8 lg:px-10 flex flex-col lg:flex-row gap-6 items-start">
+          {/* Collapsible Enterprise Left Sidebar */}
+          <aside
+            className={`hidden lg:flex flex-col shrink-0 rounded-2xl border border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-2.5 shadow-2xs sticky top-24 transition-all duration-200 ${
+              sidebarCollapsed ? "w-16" : "w-60"
+            }`}
+          >
+            <nav aria-label="Marketplace Sidebar" className="space-y-1">
+              {[
+                { id: "dashboard" as const, label: "Overview Dashboard", icon: BarChart3 },
+                { id: "board" as const, label: t.tabBoard, icon: Package },
+                { id: "vendors" as const, label: t.tabDirectory, icon: Users },
+                { id: "post" as const, label: t.tabInquiry, icon: Send },
+                { id: "register" as const, label: t.tabVendor, icon: ShieldCheck },
+                ...(isSuperAdmin
+                  ? [{ id: "admin" as const, label: "Admin Dashboard", icon: Lock }]
+                  : []),
+              ].map((item) => {
+                const Icon = item.icon;
+                const active =
+                  item.id === "post"
+                    ? postDialogOpen
+                    : item.id === "register"
+                      ? vendorFormOpen
+                      : activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    title={item.label}
+                    onClick={() => {
+                      if (item.id === "post") togglePostForm();
+                      else if (item.id === "register") toggleVendorForm();
+                      else setActiveTab(item.id);
+                    }}
+                    className={`w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                      active
+                        ? "bg-[#0057FF] text-white shadow-2xs"
+                        : "text-[#475569] dark:text-slate-300 hover:bg-[#F0F6FF] dark:hover:bg-zinc-800 hover:text-[#0B1F3A] dark:hover:text-white"
+                    } ${sidebarCollapsed ? "justify-center px-2" : ""}`}
+                  >
+                    <Icon className="w-4 h-4 shrink-0" />
+                    {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
+                  </button>
+                );
+              })}
+            </nav>
+          </aside>
+
+          <div ref={dropdownContainerRef} className="flex-1 min-w-0 w-full">
           {/* ————————————————──────────────── DROPDOWN──────────────── FORM 1:──────────────── POST──────────────── SHIPPING──────────────── INQUIRY (REVIEW-STYLE) ————————————————— */}
           <AnimatePresence initial={false}>
             {postDialogOpen && (
@@ -1682,10 +1891,179 @@ export default function MarketplaceClient({
                           className="rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs sm:text-sm resize-y"
                         />
                       </div>
+
+                      {/* Enterprise RFQ Specs: Postal Codes, Dimensions & Chargeable Weight, Visibility, Expiry, Compliance & Attachments */}
+                      <div className="rounded-xl border border-blue-100 dark:border-zinc-800 bg-[#F8FBFF]/80 dark:bg-zinc-950/60 p-3 space-y-3">
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-[#475569] dark:text-slate-400">
+                          Advanced Logistics &amp; Compliance Specifications
+                        </p>
+                        <div className="grid grid-cols-2 sm:grid-cols-6 gap-2.5">
+                          <div className="space-y-1">
+                            <Label className="text-[11px] font-semibold">Origin Postal</Label>
+                            <Input
+                              value={rfqOriginPostalCode}
+                              onChange={(e) => setRfqOriginPostalCode(e.target.value)}
+                              placeholder="e.g. 54000"
+                              className="h-8 text-xs"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <Label className="text-[11px] font-semibold">Dest. Postal</Label>
+                            <Input
+                              value={rfqDestPostalCode}
+                              onChange={(e) => setRfqDestPostalCode(e.target.value)}
+                              placeholder="e.g. 67655"
+                              className="h-8 text-xs"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <Label className="text-[11px] font-semibold">Length (cm)</Label>
+                            <Input
+                              type="number"
+                              min="0"
+                              value={rfqLengthCm}
+                              onChange={(e) => setRfqLengthCm(e.target.value)}
+                              placeholder="L"
+                              className="h-8 text-xs"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <Label className="text-[11px] font-semibold">Width (cm)</Label>
+                            <Input
+                              type="number"
+                              min="0"
+                              value={rfqWidthCm}
+                              onChange={(e) => setRfqWidthCm(e.target.value)}
+                              placeholder="W"
+                              className="h-8 text-xs"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <Label className="text-[11px] font-semibold">Height (cm)</Label>
+                            <Input
+                              type="number"
+                              min="0"
+                              value={rfqHeightCm}
+                              onChange={(e) => setRfqHeightCm(e.target.value)}
+                              placeholder="H"
+                              className="h-8 text-xs"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <Label className="text-[11px] font-semibold">RFQ Expiry</Label>
+                            <Input
+                              type="date"
+                              value={rfqExpiresAt}
+                              onChange={(e) => setRfqExpiresAt(e.target.value)}
+                              className="h-8 text-xs"
+                            />
+                          </div>
+                        </div>
+
+                        {computedDimStats && (
+                          <div className="rounded-lg bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60 px-3 py-1.5 text-xs flex flex-wrap gap-4 text-[#0B1F3A] dark:text-sky-200">
+                            <span>
+                              Volumetric Weight: <strong>{computedDimStats.volWeight} kg</strong>
+                            </span>
+                            <span>
+                              Chargeable Weight: <strong>{computedDimStats.chargeableWeight} kg</strong>
+                            </span>
+                            <span>
+                              Calculated Volume: <strong>{computedDimStats.cbm} CBM</strong>
+                            </span>
+                          </div>
+                        )}
+
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                          <div className="space-y-1">
+                            <Label className="text-[11px] font-semibold">Preferred Delivery Window</Label>
+                            <Input
+                              value={rfqPreferredDelivery}
+                              onChange={(e) => setRfqPreferredDelivery(e.target.value)}
+                              placeholder="e.g. 5-7 business days"
+                              className="h-8 text-xs"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <Label className="text-[11px] font-semibold">RFQ Visibility</Label>
+                            <Select
+                              value={rfqVisibility}
+                              onValueChange={(v) =>
+                                setRfqVisibility(v as "PUBLIC" | "PRIVATE" | "INVITE_ONLY")
+                              }
+                            >
+                              <SelectTrigger className="h-8 text-xs">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {RFQ_VISIBILITIES.map((vis) => (
+                                  <SelectItem key={vis.value} value={vis.value}>
+                                    {vis.label}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                          <div className="space-y-1">
+                            <Label className="text-[11px] font-semibold">Special Handling</Label>
+                            <Input
+                              value={rfqSpecialHandling}
+                              onChange={(e) => setRfqSpecialHandling(e.target.value)}
+                              placeholder="Fragile, Temp-controlled, DG..."
+                              className="h-8 text-xs"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                          <div className="flex flex-wrap items-center gap-4 text-xs">
+                            <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                              <Checkbox
+                                checked={rfqPickupRequired}
+                                onCheckedChange={(v) => setRfqPickupRequired(Boolean(v))}
+                              />
+                              Pickup Required
+                            </label>
+                            <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                              <Checkbox
+                                checked={rfqDeliveryRequired}
+                                onCheckedChange={(v) => setRfqDeliveryRequired(Boolean(v))}
+                              />
+                              Door Delivery
+                            </label>
+                            <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                              <Checkbox
+                                checked={rfqCustomsRequired}
+                                onCheckedChange={(v) => setRfqCustomsRequired(Boolean(v))}
+                              />
+                              Customs Clearance
+                            </label>
+                            <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                              <Checkbox
+                                checked={rfqInsuranceRequired}
+                                onCheckedChange={(v) => setRfqInsuranceRequired(Boolean(v))}
+                              />
+                              Cargo Insurance
+                            </label>
+                          </div>
+
+                          <label className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-2.5 py-1 text-xs font-semibold cursor-pointer hover:bg-blue-50">
+                            <FileUp className="w-3.5 h-3.5 text-[#0057FF]" />
+                            Attach Docs ({rfqAttachments.length}/5)
+                            <input
+                              type="file"
+                              multiple
+                              accept=".pdf,.png,.jpg,.jpeg,.csv,.xlsx,.doc,.docx"
+                              onChange={(e) => void handleAttachmentUpload(e.target.files)}
+                              className="hidden"
+                            />
+                          </label>
+                        </div>
+                      </div>
                     </div>
 
                   {/* Form Actions */}
-                  <div className="flex items-center justify-end gap-2 pt-2 border-t border-blue-100 dark:border-zinc-800">
+                  <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-blue-100 dark:border-zinc-800">
                     <Button
                       type="button"
                       variant="outline"
@@ -1693,6 +2071,16 @@ export default function MarketplaceClient({
                       className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 dark:bg-zinc-950 dark:text-slate-200 text-xs cursor-pointer"
                     >
                       Cancel
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={rfqSubmitting}
+                      onClick={() => void submitInquiry(true)}
+                      className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 text-xs font-semibold cursor-pointer"
+                    >
+                      <Save className="w-3.5 h-3.5 mr-1.5" />
+                      Save as Draft
                     </Button>
                     <Button
                       type="submit"
@@ -1943,11 +2331,54 @@ export default function MarketplaceClient({
               </motion.div>
             )}
           </AnimatePresence>
+          {/* TAB 0: REAL-TIME ENTERPRISE MARKETPLACE DASHBOARD */}
+          {activeTab === "dashboard" && (
+            <MarketplaceDashboard
+              stats={snapshot.stats}
+              analytics={snapshot.analytics}
+              displayCurrency={displayCurrency}
+              onSelectInquiry={(id) => setSelectedInquiryId(id)}
+              onOpenBoard={() => setActiveTab("board")}
+            />
+          )}
+
           {/* TAB 1: LIVE RFQ BOARD & QUOTE COMPARISON */}
           {activeTab === "board" && (
             <div className="space-y-6">
-              {/* Filter Controls */}
-              <div className="rounded-2xl border border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 sm:p-5 shadow-xs grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+              {/* Filter Controls + Split/Table View Toggle */}
+              <div className="rounded-2xl border border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 sm:p-5 shadow-xs space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-[#0B1F3A] dark:text-white">
+                    Global RFQ Marketplace ({filteredInquiries.length})
+                  </span>
+                  <div className="inline-flex rounded-full border border-blue-200 dark:border-zinc-700 bg-[#F0F6FF] dark:bg-zinc-950 p-0.5 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setBoardLayout("split")}
+                      className={`inline-flex items-center gap-1 rounded-full px-3 py-1 font-semibold cursor-pointer ${
+                        boardLayout === "split"
+                          ? "bg-[#0057FF] text-white"
+                          : "text-[#475569] dark:text-slate-400"
+                      }`}
+                    >
+                      <LayoutGrid className="w-3 h-3" />
+                      Board View
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setBoardLayout("table")}
+                      className={`inline-flex items-center gap-1 rounded-full px-3 py-1 font-semibold cursor-pointer ${
+                        boardLayout === "table"
+                          ? "bg-[#0057FF] text-white"
+                          : "text-[#475569] dark:text-slate-400"
+                      }`}
+                    >
+                      <Table2 className="w-3 h-3" />
+                      Enterprise Table
+                    </button>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
                 <div className="md:col-span-5 relative">
                   <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <Input
@@ -1997,12 +2428,28 @@ export default function MarketplaceClient({
                       <SelectItem value="OPEN">Open (No Bids)</SelectItem>
                       <SelectItem value="QUOTED">Quoted</SelectItem>
                       <SelectItem value="AWARDED">Awarded</SelectItem>
+                      <SelectItem value="DRAFT">Drafts</SelectItem>
+                      <SelectItem value="CANCELLED">Cancelled</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
+                </div>
               </div>
 
+              {boardLayout === "table" && (
+                <MarketplaceRfqTable
+                  inquiries={filteredInquiries}
+                  onSelectInquiry={(inq) => {
+                    setSelectedInquiryId(inq.id);
+                    setBoardLayout("split");
+                  }}
+                  onDuplicateInquiry={handleDuplicateInquiry}
+                  onUpdateStatus={(id, status) => void handleUpdateInquiryStatus(id, status)}
+                />
+              )}
+
               {/* Split Master-Detail Board */}
+              {boardLayout === "split" && (
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                 {/* Left Column: Inquiries Feed */}
                 <div className="lg:col-span-5 space-y-3">
@@ -3305,6 +3752,7 @@ export default function MarketplaceClient({
                   ) : null}
                 </div>
               </div>
+              )}
             </div>
           )}
 
@@ -3518,6 +3966,7 @@ export default function MarketplaceClient({
           {activeTab === "admin" && isSuperAdmin && (
             <MarketplaceAdminPanel onMutated={refreshSnapshot} />
           )}
+          </div>
         </div>
       </section>
 
