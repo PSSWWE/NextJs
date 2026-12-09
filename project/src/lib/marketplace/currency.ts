@@ -1,7 +1,7 @@
 import { type SupportedCurrency } from "./types";
 
-// Reference exchange rates relative to 1 USD for side-by-side quote comparison.
-const USD_RATES: Record<SupportedCurrency, number> = {
+// Fallback exchange rates relative to 1 USD when live FX fetch is unavailable.
+const DEFAULT_USD_RATES: Record<SupportedCurrency, number> = {
   USD: 1,
   EUR: 0.92,
   GBP: 0.79,
@@ -16,22 +16,59 @@ const USD_RATES: Record<SupportedCurrency, number> = {
   INR: 84.4,
 };
 
+export type ExchangeRateSnapshot = {
+  base: "USD";
+  rates: Record<string, number>;
+  source: "live" | "fallback";
+  updatedAt: string;
+};
+
+export function getDefaultUsdRates(): Record<string, number> {
+  return { ...DEFAULT_USD_RATES };
+}
+
 export function convertCurrency(
   amount: number,
   fromCurrency: string,
-  toCurrency: string
+  toCurrency: string,
+  customRates?: Record<string, number>
 ): number {
-  const fromRate = USD_RATES[fromCurrency.toUpperCase() as SupportedCurrency] ?? 1;
-  const toRate = USD_RATES[toCurrency.toUpperCase() as SupportedCurrency] ?? 1;
-  if (fromCurrency.toUpperCase() === toCurrency.toUpperCase()) return amount;
+  const ratesMap: Record<string, number> = customRates ?? DEFAULT_USD_RATES;
+  const fromCode = fromCurrency.toUpperCase();
+  const toCode = toCurrency.toUpperCase();
+  if (fromCode === toCode) return amount;
+  const fromRate =
+    ratesMap[fromCode] ??
+    DEFAULT_USD_RATES[fromCode as SupportedCurrency] ??
+    1;
+  const toRate =
+    ratesMap[toCode] ??
+    DEFAULT_USD_RATES[toCode as SupportedCurrency] ??
+    1;
   const inUsd = amount / fromRate;
   return inUsd * toRate;
 }
 
-export function formatMoney(amount: number, currency: string): string {
+export function formatMoney(
+  amount: number,
+  currency: string,
+  locale = "en"
+): string {
+  const intlLocale =
+    locale === "ur"
+      ? "ur-PK"
+      : locale === "ar"
+        ? "ar-AE"
+        : locale === "zh"
+          ? "zh-CN"
+          : locale === "de"
+            ? "de-DE"
+            : locale === "es"
+              ? "es-ES"
+              : "en-US";
   const rounded =
     amount >= 100
-      ? Math.round(amount).toLocaleString()
-      : amount.toLocaleString(undefined, { maximumFractionDigits: 2 });
+      ? Math.round(amount).toLocaleString(intlLocale)
+      : amount.toLocaleString(intlLocale, { maximumFractionDigits: 2 });
   return `${currency.toUpperCase()} ${rounded}`;
 }

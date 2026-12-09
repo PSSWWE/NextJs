@@ -845,6 +845,102 @@ export async function ensureMarketplaceReady(): Promise<void> {
     }
 
     await prisma.$executeRawUnsafe(`
+      CREATE TABLE IF NOT EXISTS \`MarketplaceTaxRule\` (
+        \`id\` INTEGER NOT NULL AUTO_INCREMENT,
+        \`countryCode\` VARCHAR(191) NOT NULL,
+        \`countryName\` VARCHAR(191) NOT NULL,
+        \`taxLabel\` VARCHAR(191) NOT NULL DEFAULT 'VAT',
+        \`taxRatePct\` DOUBLE NOT NULL DEFAULT 0,
+        \`b2bReverseCharge\` BOOLEAN NOT NULL DEFAULT true,
+        \`requireBusinessTaxId\` BOOLEAN NOT NULL DEFAULT false,
+        \`invoicePrefix\` VARCHAR(191) NOT NULL DEFAULT 'INV',
+        \`defaultCurrency\` VARCHAR(191) NOT NULL DEFAULT 'USD',
+        \`isActive\` BOOLEAN NOT NULL DEFAULT true,
+        \`updatedAt\` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+        UNIQUE INDEX \`MarketplaceTaxRule_countryCode_key\`(\`countryCode\`),
+        PRIMARY KEY (\`id\`)
+      ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
+    `);
+
+    const taxCount = await prisma.marketplaceTaxRule.count();
+    if (taxCount === 0) {
+      await prisma.marketplaceTaxRule.createMany({
+        data: [
+          {
+            countryCode: "PK",
+            countryName: "Pakistan",
+            taxLabel: "Sales Tax / PRA",
+            taxRatePct: 15,
+            b2bReverseCharge: false,
+            requireBusinessTaxId: true,
+            invoicePrefix: "PSS-PK",
+            defaultCurrency: "PKR",
+          },
+          {
+            countryCode: "AE",
+            countryName: "United Arab Emirates",
+            taxLabel: "UAE VAT",
+            taxRatePct: 5,
+            b2bReverseCharge: true,
+            requireBusinessTaxId: true,
+            invoicePrefix: "PSS-AE",
+            defaultCurrency: "AED",
+          },
+          {
+            countryCode: "SA",
+            countryName: "Saudi Arabia",
+            taxLabel: "ZATCA VAT",
+            taxRatePct: 15,
+            b2bReverseCharge: true,
+            requireBusinessTaxId: true,
+            invoicePrefix: "PSS-SA",
+            defaultCurrency: "SAR",
+          },
+          {
+            countryCode: "GB",
+            countryName: "United Kingdom",
+            taxLabel: "UK VAT",
+            taxRatePct: 20,
+            b2bReverseCharge: true,
+            requireBusinessTaxId: true,
+            invoicePrefix: "PSS-GB",
+            defaultCurrency: "GBP",
+          },
+          {
+            countryCode: "DE",
+            countryName: "Germany",
+            taxLabel: "MwSt / VAT",
+            taxRatePct: 19,
+            b2bReverseCharge: true,
+            requireBusinessTaxId: true,
+            invoicePrefix: "PSS-DE",
+            defaultCurrency: "EUR",
+          },
+          {
+            countryCode: "US",
+            countryName: "United States",
+            taxLabel: "Federal Freight Tax",
+            taxRatePct: 0,
+            b2bReverseCharge: true,
+            requireBusinessTaxId: false,
+            invoicePrefix: "PSS-US",
+            defaultCurrency: "USD",
+          },
+          {
+            countryCode: "GLOBAL",
+            countryName: "International / Export",
+            taxLabel: "Zero-Rated Export",
+            taxRatePct: 0,
+            b2bReverseCharge: true,
+            requireBusinessTaxId: false,
+            invoicePrefix: "PSS-INTL",
+            defaultCurrency: "USD",
+          },
+        ],
+      });
+    }
+
+    await prisma.$executeRawUnsafe(`
       CREATE TABLE IF NOT EXISTS \`MarketplaceQuote\` (
         \`id\` INTEGER NOT NULL AUTO_INCREMENT,
         \`inquiryId\` INTEGER NOT NULL,

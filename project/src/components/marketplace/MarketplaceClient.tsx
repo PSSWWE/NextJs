@@ -84,7 +84,16 @@ import {
   type PublicVendor,
   type RfqAttachment,
 } from "@/lib/marketplace/types";
-import { convertCurrency, formatMoney } from "@/lib/marketplace/currency";
+import {
+  convertCurrency,
+  formatMoney,
+  getDefaultUsdRates,
+} from "@/lib/marketplace/currency";
+import {
+  GLOBAL_TIMEZONES,
+  formatIntlDateTime,
+  getCountryBusinessProfile,
+} from "@/lib/marketplace/international";
 import {
   MARKETPLACE_LANGUAGES,
   getMarketplaceDirection,
@@ -175,13 +184,36 @@ export default function MarketplaceClient({
       : (initialSnapshot.inquiries[0]?.id ?? null)
   );
 
-  // Global Localization & Currency Comparison
+  // Global Localization, Timezone, & Live FX Currency Comparison
   const [locale, setLocale] = useState<MarketplaceLocale>("en");
   const [displayCurrency, setDisplayCurrency] = useState<string>("USD");
+  const [timeZone, setTimeZone] = useState<string>("UTC");
+  const [liveRates, setLiveRates] = useState<Record<string, number>>(() =>
+    getDefaultUsdRates()
+  );
+  const [fxSource, setFxSource] = useState<"live" | "fallback">("fallback");
   const [quoteViewMode, setQuoteViewMode] = useState<"cards" | "matrix">("cards");
   const [boardLayout, setBoardLayout] = useState<"split" | "table">("split");
   const t = useMemo(() => getMarketplaceTranslations(locale), [locale]);
   const dir = useMemo(() => getMarketplaceDirection(locale), [locale]);
+
+  useEffect(() => {
+    try {
+      const detectedTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      if (detectedTz) setTimeZone(detectedTz);
+    } catch {
+      // keep UTC
+    }
+    fetch("/api/marketplace/exchange-rates")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.rates) {
+          setLiveRates(data.rates);
+          setFxSource(data.source === "live" ? "live" : "fallback");
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   // Board Filters
   const [searchQuery, setSearchQuery] = useState("");
@@ -1237,7 +1269,7 @@ export default function MarketplaceClient({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {/* Display Currency Switcher */}
+            {/* Display Currency Switcher + Live FX indicator */}
             <div className="hidden sm:flex items-center gap-1.5 rounded-lg border border-blue-200/80 dark:border-zinc-800 bg-[#F8FBFF] dark:bg-zinc-900 px-2 py-1">
               <span className="text-[11px] font-medium text-[#475569] dark:text-slate-400">
                 {t.displayCurrency}:
@@ -1251,6 +1283,33 @@ export default function MarketplaceClient({
                 {SUPPORTED_CURRENCIES.map((c) => (
                   <option key={c} value={c} className="bg-white dark:bg-zinc-900 text-[#0B1F3A] dark:text-white">
                     {c}
+                  </option>
+                ))}
+              </select>
+              {fxSource === "live" && (
+                <span className="rounded bg-emerald-100 dark:bg-emerald-950/60 px-1 py-0.5 text-[9px] font-bold text-emerald-700 dark:text-emerald-300">
+                  LIVE FX
+                </span>
+              )}
+            </div>
+
+            {/* Timezone Switcher */}
+            <div className="hidden xl:flex items-center gap-1 rounded-lg border border-blue-200/80 dark:border-zinc-800 bg-[#F8FBFF] dark:bg-zinc-900 px-2 py-1">
+              <Clock className="w-3.5 h-3.5 text-[#0057FF] dark:text-sky-400 shrink-0" />
+              <select
+                aria-label="Marketplace timezone"
+                value={timeZone}
+                onChange={(e) => setTimeZone(e.target.value)}
+                className="bg-transparent text-xs font-medium text-[#0B1F3A] dark:text-slate-200 focus:outline-none cursor-pointer max-w-[140px]"
+              >
+                {!GLOBAL_TIMEZONES.some((tz) => tz.value === timeZone) && (
+                  <option value={timeZone} className="bg-white dark:bg-zinc-900">
+                    {timeZone}
+                  </option>
+                )}
+                {GLOBAL_TIMEZONES.map((tz) => (
+                  <option key={tz.value} value={tz.value} className="bg-white dark:bg-zinc-900">
+                    {tz.label}
                   </option>
                 ))}
               </select>
@@ -1662,12 +1721,14 @@ export default function MarketplaceClient({
                           />
                         </div>
                         <div className="min-w-0 space-y-1">
-                          <Label className="text-[11px] font-semibold text-[#0B1F3A] dark:text-slate-200">Phone / WhatsApp</Label>
+                          <Label className="text-[11px] font-semibold text-[#0B1F3A] dark:text-slate-200">
+                            Phone / WhatsApp ({getCountryBusinessProfile(rfqOriginCountry).dialCode})
+                          </Label>
                           <Input
                             type="tel"
                             value={rfqPhone}
                             onChange={(e) => setRfqPhone(e.target.value)}
-                            placeholder="+92 300 0000000"
+                            placeholder={`${getCountryBusinessProfile(rfqOriginCountry).dialCode} 300 0000000`}
                             className="w-full h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs sm:text-sm"
                           />
                         </div>
@@ -1692,7 +1753,9 @@ export default function MarketplaceClient({
                         </p>
                         <div className="grid grid-cols-2 sm:grid-cols-6 gap-2.5">
                           <div className="space-y-1">
-                            <Label className="text-[11px] font-semibold">Origin Postal</Label>
+                            <Label className="text-[11px] font-semibold">
+                              Origin {getCountryBusinessProfile(rfqOriginCountry).postalLabel}
+                            </Label>
                             <Input
                               value={rfqOriginPostalCode}
                               onChange={(e) => setRfqOriginPostalCode(e.target.value)}
@@ -1701,7 +1764,9 @@ export default function MarketplaceClient({
                             />
                           </div>
                           <div className="space-y-1">
-                            <Label className="text-[11px] font-semibold">Dest. Postal</Label>
+                            <Label className="text-[11px] font-semibold">
+                              Dest. {getCountryBusinessProfile(rfqDestCountry).postalLabel}
+                            </Label>
                             <Input
                               value={rfqDestPostalCode}
                               onChange={(e) => setRfqDestPostalCode(e.target.value)}
@@ -2063,7 +2128,7 @@ export default function MarketplaceClient({
                           type="tel"
                           value={vPhone}
                           onChange={(e) => setVPhone(e.target.value)}
-                          placeholder="+971 4 000 0000"
+                          placeholder={`${getCountryBusinessProfile(vCountry).dialCode} 4 000 0000`}
                           className="w-full h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs sm:text-sm"
                         />
                       </div>
@@ -2092,12 +2157,12 @@ export default function MarketplaceClient({
                         </div>
                         <div className="space-y-1">
                           <Label className="text-[11px] font-semibold text-[#0B1F3A] dark:text-slate-200">
-                            Company Registration / License #
+                            {getCountryBusinessProfile(vCountry).verificationDocLabel}
                           </Label>
                           <Input
                             value={vRegistrationNumber}
                             onChange={(e) => setVRegistrationNumber(e.target.value)}
-                            placeholder="e.g. IATA-12345 / SECP-9981"
+                            placeholder={getCountryBusinessProfile(vCountry).verificationPlaceholder}
                             className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 text-xs"
                           />
                         </div>
@@ -2808,7 +2873,8 @@ export default function MarketplaceClient({
                                   const converted = convertCurrency(
                                     quote.price,
                                     quote.currency,
-                                    displayCurrency
+                                    displayCurrency,
+                                    liveRates
                                   );
                                   const isAwarded = quote.status === "ACCEPTED";
                                   return (
@@ -2984,7 +3050,7 @@ export default function MarketplaceClient({
                                         </p>
                                         {quote.currency !== displayCurrency && (
                                           <p className="text-[11px] font-medium text-[#475569] dark:text-slate-400 tabular-nums">
-                                            ≈ {formatMoney(convertCurrency(quote.price, quote.currency, displayCurrency), displayCurrency)}
+                                            ≈ {formatMoney(convertCurrency(quote.price, quote.currency, displayCurrency, liveRates), displayCurrency, locale)}
                                           </p>
                                         )}
                                       </div>
@@ -3306,7 +3372,7 @@ export default function MarketplaceClient({
                                     </p>
                                   </div>
                                   <span className="text-[11px] text-[#475569] dark:text-slate-400 whitespace-nowrap">
-                                    {new Date(ev.createdAt).toLocaleString()}
+                                    {formatIntlDateTime(ev.createdAt, locale, timeZone)}
                                   </span>
                                 </div>
                               ))}

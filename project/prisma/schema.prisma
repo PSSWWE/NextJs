@@ -888,3 +888,17 @@ model MarketplacePlanConfig {
   isActive                Boolean  @default(true)
   updatedAt               DateTime @updatedAt
 }
+
+model MarketplaceTaxRule {
+  id                  Int      @id @default(autoincrement())
+  countryCode         String   @unique
+  countryName         String
+  taxLabel            String   @default("VAT")
+  taxRatePct          Float    @default(0)
+  b2bReverseCharge    Boolean  @default(true)
+  requireBusinessTaxId Boolean @default(false)
+  invoicePrefix       String   @default("INV")
+  defaultCurrency     String   @default("USD")
+  isActive            Boolean  @default(true)
+  updatedAt           DateTime @updatedAt
+}

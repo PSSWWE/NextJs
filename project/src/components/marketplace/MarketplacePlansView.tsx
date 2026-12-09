@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   CheckCircle2,
   Coins,
@@ -45,6 +45,63 @@ export default function MarketplacePlansView({
   // Admin Dynamic Config State
   const [editingPlan, setEditingPlan] = useState<MarketplacePlanTier | null>(null);
   const [savingConfig, setSavingConfig] = useState(false);
+
+  // Configurable Tax & Invoice Rules State
+  type TaxRule = {
+    countryCode: string;
+    countryName: string;
+    taxLabel: string;
+    taxRatePct: number;
+    b2bReverseCharge: boolean;
+    requireBusinessTaxId: boolean;
+    invoicePrefix: string;
+    defaultCurrency: string;
+  };
+  const [taxRules, setTaxRules] = useState<TaxRule[]>([]);
+  const [editingTaxRule, setEditingTaxRule] = useState<TaxRule | null>(null);
+  const [savingTax, setSavingTax] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/marketplace/tax-rules", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.rules) setTaxRules(data.rules);
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleSaveTaxRule = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingTaxRule) return;
+    setSavingTax(true);
+    try {
+      const res = await fetch("/api/marketplace/tax-rules", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(editingTaxRule),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.error || "Unable to save tax rule.");
+        return;
+      }
+      setTaxRules((prev) => {
+        const idx = prev.findIndex((r) => r.countryCode === data.rule.countryCode);
+        if (idx >= 0) {
+          const next = [...prev];
+          next[idx] = data.rule;
+          return next;
+        }
+        return [...prev, data.rule];
+      });
+      setEditingTaxRule(null);
+      toast.success(`Saved tax & invoice rule for ${data.rule.countryName}.`);
+    } catch {
+      toast.error("Failed to save tax rule.");
+    } finally {
+      setSavingTax(false);
+    }
+  };
 
   const handleUpgradeTier = async (tier: "FREE" | "PRO" | "ENTERPRISE") => {
     if (!currentVendor) {
@@ -553,6 +610,210 @@ export default function MarketplacePlansView({
             </Button>
           </div>
         </form>
+      )}
+
+      {/* Configurable International Tax & Invoice Rules */}
+      {taxRules.length > 0 && (
+        <div className="rounded-2xl border border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 space-y-4 shadow-2xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-bold text-[#0B1F3A] dark:text-white">
+                International Tax, VAT / GST &amp; Invoice Rules
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Country-specific billing prefixes, tax rates, and B2B reverse-charge policies.
+              </p>
+            </div>
+            {isSuperAdmin && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() =>
+                  setEditingTaxRule({
+                    countryCode: "",
+                    countryName: "",
+                    taxLabel: "VAT",
+                    taxRatePct: 0,
+                    b2bReverseCharge: true,
+                    requireBusinessTaxId: false,
+                    invoicePrefix: "PSS-INTL",
+                    defaultCurrency: "USD",
+                  })
+                }
+                className="h-8 rounded-lg text-xs font-semibold cursor-pointer"
+              >
+                + Add / Edit Country Rule
+              </Button>
+            )}
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs text-left">
+              <thead className="bg-[#F8FBFF] dark:bg-zinc-950 border-b border-blue-100 dark:border-zinc-800 text-slate-600 dark:text-slate-300">
+                <tr>
+                  <th className="py-2 px-3 font-bold">Country</th>
+                  <th className="py-2 px-3 font-bold">Tax Label</th>
+                  <th className="py-2 px-3 font-bold">Rate</th>
+                  <th className="py-2 px-3 font-bold">Invoice Prefix</th>
+                  <th className="py-2 px-3 font-bold">Currency</th>
+                  <th className="py-2 px-3 font-bold">B2B Reverse Charge</th>
+                  {isSuperAdmin && <th className="py-2 px-3 font-bold text-right">Edit</th>}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-blue-100/70 dark:divide-zinc-800">
+                {taxRules.map((rule) => (
+                  <tr key={rule.countryCode}>
+                    <td className="py-2 px-3 font-semibold text-[#0B1F3A] dark:text-white">
+                      {rule.countryName} ({rule.countryCode})
+                    </td>
+                    <td className="py-2 px-3">{rule.taxLabel}</td>
+                    <td className="py-2 px-3 font-bold tabular-nums">{rule.taxRatePct}%</td>
+                    <td className="py-2 px-3 font-mono">{rule.invoicePrefix}</td>
+                    <td className="py-2 px-3 font-semibold">{rule.defaultCurrency}</td>
+                    <td className="py-2 px-3">
+                      {rule.b2bReverseCharge ? "Enabled ✓" : "Standard"}
+                    </td>
+                    {isSuperAdmin && (
+                      <td className="py-2 px-3 text-right">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => setEditingTaxRule(rule)}
+                          className="h-7 text-[11px] cursor-pointer"
+                        >
+                          Edit
+                        </Button>
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {isSuperAdmin && editingTaxRule && (
+            <form
+              onSubmit={handleSaveTaxRule}
+              className="rounded-xl border border-[#0057FF]/40 bg-[#F8FBFF] dark:bg-zinc-950 p-4 space-y-3"
+            >
+              <div className="grid grid-cols-2 sm:grid-cols-6 gap-2.5 text-xs">
+                <Input
+                  required
+                  value={editingTaxRule.countryCode}
+                  onChange={(e) =>
+                    setEditingTaxRule({ ...editingTaxRule, countryCode: e.target.value })
+                  }
+                  placeholder="Code (e.g. PK)"
+                  className="h-8 text-xs"
+                />
+                <Input
+                  required
+                  value={editingTaxRule.countryName}
+                  onChange={(e) =>
+                    setEditingTaxRule({ ...editingTaxRule, countryName: e.target.value })
+                  }
+                  placeholder="Country Name"
+                  className="h-8 text-xs"
+                />
+                <Input
+                  required
+                  value={editingTaxRule.taxLabel}
+                  onChange={(e) =>
+                    setEditingTaxRule({ ...editingTaxRule, taxLabel: e.target.value })
+                  }
+                  placeholder="Tax Label (VAT/GST)"
+                  className="h-8 text-xs"
+                />
+                <Input
+                  type="number"
+                  min="0"
+                  max="50"
+                  step="0.1"
+                  required
+                  value={editingTaxRule.taxRatePct}
+                  onChange={(e) =>
+                    setEditingTaxRule({
+                      ...editingTaxRule,
+                      taxRatePct: Number(e.target.value),
+                    })
+                  }
+                  placeholder="Rate %"
+                  className="h-8 text-xs"
+                />
+                <Input
+                  required
+                  value={editingTaxRule.invoicePrefix}
+                  onChange={(e) =>
+                    setEditingTaxRule({ ...editingTaxRule, invoicePrefix: e.target.value })
+                  }
+                  placeholder="Invoice Prefix"
+                  className="h-8 text-xs"
+                />
+                <Input
+                  required
+                  value={editingTaxRule.defaultCurrency}
+                  onChange={(e) =>
+                    setEditingTaxRule({
+                      ...editingTaxRule,
+                      defaultCurrency: e.target.value,
+                    })
+                  }
+                  placeholder="Currency (USD)"
+                  className="h-8 text-xs"
+                />
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div className="flex flex-wrap gap-4">
+                  <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                    <Checkbox
+                      checked={editingTaxRule.b2bReverseCharge}
+                      onCheckedChange={(v) =>
+                        setEditingTaxRule({
+                          ...editingTaxRule,
+                          b2bReverseCharge: Boolean(v),
+                        })
+                      }
+                    />
+                    B2B Reverse Charge
+                  </label>
+                  <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                    <Checkbox
+                      checked={editingTaxRule.requireBusinessTaxId}
+                      onCheckedChange={(v) =>
+                        setEditingTaxRule({
+                          ...editingTaxRule,
+                          requireBusinessTaxId: Boolean(v),
+                        })
+                      }
+                    />
+                    Require Business Tax ID
+                  </label>
+                </div>
+                <div className="flex gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setEditingTaxRule(null)}
+                    className="h-7 text-xs cursor-pointer"
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="submit"
+                    size="sm"
+                    disabled={savingTax}
+                    className="h-7 rounded-md bg-[#0057FF] hover:bg-[#0044CC] text-white text-xs cursor-pointer"
+                  >
+                    {savingTax ? "Saving..." : "Save Rule"}
+                  </Button>
+                </div>
+              </div>
+            </form>
+          )}
+        </div>
       )}
     </div>
   );
