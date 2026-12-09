@@ -7,7 +7,6 @@ import { audit } from "@/lib/audit";
 import { getClientIp, rateLimit, rateLimitResponse } from "@/lib/rateLimit";
 import {
   ensureMarketplaceReady,
-  escapeHtml,
   generateAccessToken,
   generateReferenceCode,
   generateVerificationCode,
@@ -15,12 +14,11 @@ import {
   getMarketplaceSnapshot,
   parseOwnedRfqCookie,
   RFQ_COOKIE_NAME,
-  sendMarketplaceNotification,
   sendMarketplaceVerificationEmail,
   VENDOR_COOKIE_NAME,
 } from "@/lib/marketplace/store";
 import { matchProvidersForInquiry } from "@/lib/marketplace/matching";
-import { absoluteUrl } from "@/lib/seo";
+import { notifyMatchedProvidersForInquiry } from "@/lib/marketplace/notifications";
 
 const createInquirySchema = z.object({
   customerType: z.enum(["B2B", "B2C"]).default("B2B"),
@@ -308,7 +306,6 @@ export async function POST(req: NextRequest) {
         invitedVendorEmails
       ).slice(0, 5);
 
-      const rfqUrl = absoluteUrl(`/marketplace?rfqId=${createdInquiry.id}`);
       await Promise.all([
         audit(
           session?.userId
@@ -327,13 +324,10 @@ export async function POST(req: NextRequest) {
             matchedProviders: matched.map((m) => ({ id: m.vendor.id, score: m.score })),
           }
         ),
-        ...matched.map((m) =>
-          sendMarketplaceNotification({
-            to: m.vendor.contactEmail,
-            subject: `${m.isInvited ? "Invited RFQ" : "Matched RFQ"} (${m.score}% Match): ${createdInquiry.referenceCode}`,
-            html: `<p>Hello <strong>${escapeHtml(m.vendor.companyName)}</strong>, inquiry <strong>${escapeHtml(createdInquiry.referenceCode)}</strong> (${escapeHtml(createdInquiry.originCity)} → ${escapeHtml(createdInquiry.destinationCity)}) is a <strong>${m.score}% match</strong> for your capabilities. <a href="${rfqUrl}">Submit Quotation</a>.</p>`,
-            text: `Matched RFQ ${createdInquiry.referenceCode} (${m.score}% match). Quote at ${rfqUrl}`,
-          })
+        notifyMatchedProvidersForInquiry(
+          createdInquiry,
+          snapshot.vendors,
+          invitedVendorEmails
         ),
       ]);
     }

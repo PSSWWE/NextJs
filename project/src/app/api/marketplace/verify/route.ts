@@ -14,6 +14,7 @@ import {
   sendMarketplaceVerificationEmail,
   VENDOR_COOKIE_NAME,
 } from "@/lib/marketplace/store";
+import { notifyMatchedProvidersForInquiry } from "@/lib/marketplace/notifications";
 
 const verifySchema = z.object({
   action: z.enum(["verify", "resend"]).default("verify"),
@@ -200,6 +201,21 @@ export async function POST(req: NextRequest) {
       verifiedInquiryId = inquiry.id;
       verifiedReferenceCode = inquiry.referenceCode;
       ownedTokens[inquiry.id] = inquiry.accessToken;
+
+      const snapForMatch = await getMarketplaceSnapshot({
+        ownedTokens,
+        sessionUserId: session?.userId ?? null,
+        sessionOrgId: session?.organizationId ?? null,
+        sessionEmail: session?.email ?? null,
+        vendorCookieId,
+      });
+      await notifyMatchedProvidersForInquiry(
+        inquiry,
+        snapForMatch.vendors,
+        Array.isArray(inquiry.invitedVendorEmails)
+          ? inquiry.invitedVendorEmails.map(String)
+          : []
+      );
     } else {
       const vendor = input.token
         ? await prisma.marketplaceVendor.findFirst({

@@ -574,7 +574,7 @@ async function seedMarketplaceIfEmpty() {
 }
 
 async function ensureColumnExists(
-  table: "MarketplaceVendor" | "MarketplaceInquiry" | "MarketplaceQuote",
+  table: "MarketplaceVendor" | "MarketplaceInquiry" | "MarketplaceQuote" | "MarketplaceMessage",
   column: string,
   definition: string
 ): Promise<void> {
@@ -940,6 +940,49 @@ export async function ensureMarketplaceReady(): Promise<void> {
       });
     }
 
+    await ensureColumnExists("MarketplaceMessage", "quoteId", "INTEGER NULL");
+    await ensureColumnExists("MarketplaceMessage", "shipmentRef", "VARCHAR(191) NULL");
+    await ensureColumnExists("MarketplaceMessage", "attachments", "JSON NULL");
+    await ensureColumnExists("MarketplaceMessage", "isRead", "BOOLEAN NOT NULL DEFAULT false");
+    await ensureColumnExists("MarketplaceMessage", "readAt", "DATETIME(3) NULL");
+
+    await prisma.$executeRawUnsafe(`
+      CREATE TABLE IF NOT EXISTS \`MarketplaceNotification\` (
+        \`id\` INTEGER NOT NULL AUTO_INCREMENT,
+        \`recipientEmail\` VARCHAR(191) NOT NULL,
+        \`inquiryId\` INTEGER NULL,
+        \`vendorId\` INTEGER NULL,
+        \`quoteId\` INTEGER NULL,
+        \`channel\` VARCHAR(191) NOT NULL DEFAULT 'IN_APP',
+        \`category\` VARCHAR(191) NOT NULL DEFAULT 'MESSAGE',
+        \`title\` VARCHAR(191) NOT NULL,
+        \`body\` TEXT NOT NULL,
+        \`actionUrl\` VARCHAR(500) NULL,
+        \`isRead\` BOOLEAN NOT NULL DEFAULT false,
+        \`createdAt\` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+        INDEX \`MarketplaceNotification_recipientEmail_isRead_createdAt_idx\`(\`recipientEmail\`, \`isRead\`, \`createdAt\`),
+        INDEX \`MarketplaceNotification_inquiryId_idx\`(\`inquiryId\`),
+        PRIMARY KEY (\`id\`)
+      ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
+    `);
+
+    await prisma.$executeRawUnsafe(`
+      CREATE TABLE IF NOT EXISTS \`MarketplaceNotificationPreference\` (
+        \`id\` INTEGER NOT NULL AUTO_INCREMENT,
+        \`email\` VARCHAR(191) NOT NULL,
+        \`whatsappNumber\` VARCHAR(191) NULL,
+        \`emailEnabled\` BOOLEAN NOT NULL DEFAULT true,
+        \`whatsappEnabled\` BOOLEAN NOT NULL DEFAULT true,
+        \`inAppEnabled\` BOOLEAN NOT NULL DEFAULT true,
+        \`rfqUpdates\` BOOLEAN NOT NULL DEFAULT true,
+        \`quoteUpdates\` BOOLEAN NOT NULL DEFAULT true,
+        \`messageUpdates\` BOOLEAN NOT NULL DEFAULT true,
+        \`updatedAt\` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+        UNIQUE INDEX \`MarketplaceNotificationPreference_email_key\`(\`email\`),
+        PRIMARY KEY (\`id\`)
+      ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
+    `);
+
     await prisma.$executeRawUnsafe(`
       CREATE TABLE IF NOT EXISTS \`MarketplaceQuote\` (
         \`id\` INTEGER NOT NULL AUTO_INCREMENT,
@@ -1296,7 +1339,12 @@ export async function getMarketplaceSnapshot(opts?: {
         senderType: m.senderType === "CUSTOMER" ? "CUSTOMER" : "VENDOR",
         senderName: m.senderName,
         vendorId: m.vendorId,
+        quoteId: m.quoteId ?? null,
+        shipmentRef: m.shipmentRef ?? inq.trackingReference ?? null,
         message: m.message,
+        attachments: parseAttachments(m.attachments),
+        isRead: Boolean(m.isRead),
+        readAt: m.readAt ? m.readAt.toISOString() : null,
         createdAt: m.createdAt.toISOString(),
       }));
 

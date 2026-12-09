@@ -24,6 +24,7 @@ import {
   MessageSquare,
   Navigation,
   Package,
+  Paperclip,
   Pencil,
   Phone,
   Plane,
@@ -107,6 +108,7 @@ import {
 } from "@/lib/marketplace/i18n";
 import MarketplaceAdminPanel from "@/components/marketplace/MarketplaceAdminPanel";
 import MarketplaceDashboard from "@/components/marketplace/MarketplaceDashboard";
+import MarketplaceNotificationCenter from "@/components/marketplace/MarketplaceNotificationCenter";
 import MarketplacePlansView from "@/components/marketplace/MarketplacePlansView";
 import MarketplaceProviderDirectory from "@/components/marketplace/MarketplaceProviderDirectory";
 import MarketplaceRfqTable from "@/components/marketplace/MarketplaceRfqTable";
@@ -302,6 +304,8 @@ export default function MarketplaceClient({
   const [quoteSubmitting, setQuoteSubmitting] = useState(false);
   const [awardingId, setAwardingId] = useState<number | null>(null);
   const [messageText, setMessageText] = useState("");
+  const [msgQuoteId, setMsgQuoteId] = useState<string>("NONE");
+  const [msgAttachments, setMsgAttachments] = useState<RfqAttachment[]>([]);
   const [messageSubmitting, setMessageSubmitting] = useState(false);
 
   // Price Negotiation State
@@ -928,6 +932,44 @@ export default function MarketplaceClient({
     }
   };
 
+  const handleMsgAttachmentUpload = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    const next: RfqAttachment[] = [...msgAttachments];
+    for (const file of Array.from(files).slice(0, 5 - next.length)) {
+      if (file.size > 1024 * 1024) {
+        toast.error(`${file.name} exceeds 1 MB limit.`);
+        continue;
+      }
+      const dataUrl = await new Promise<string>((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ""));
+        reader.readAsDataURL(file);
+      });
+      next.push({ name: file.name, size: file.size, type: file.type, dataUrl });
+    }
+    setMsgAttachments(next);
+  };
+
+  useEffect(() => {
+    if (!selectedInquiry) return;
+    if (!selectedInquiry.canManage && !snapshot.currentVendor) return;
+    const otherType = selectedInquiry.canManage ? "VENDOR" : "CUSTOMER";
+    const hasUnread = selectedInquiry.messages.some(
+      (m) => m.senderType === otherType && !m.isRead
+    );
+    if (!hasUnread) return;
+    fetch("/api/marketplace/messages/read", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ inquiryId: selectedInquiry.id }),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.snapshot) setSnapshot(d.snapshot);
+      })
+      .catch(() => {});
+  }, [selectedInquiry, snapshot.currentVendor]);
+
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedInquiry || !messageText.trim()) return;
@@ -938,7 +980,11 @@ export default function MarketplaceClient({
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ message: messageText.trim() }),
+          body: JSON.stringify({
+            message: messageText.trim(),
+            ...(msgQuoteId !== "NONE" ? { quoteId: Number(msgQuoteId) } : {}),
+            ...(msgAttachments.length > 0 ? { attachments: msgAttachments } : {}),
+          }),
         }
       );
       const data = await res.json().catch(() => ({}));
@@ -948,6 +994,8 @@ export default function MarketplaceClient({
       }
       if (data.snapshot) setSnapshot(data.snapshot);
       setMessageText("");
+      setMsgQuoteId("NONE");
+      setMsgAttachments([]);
       toast.success("Message sent and counterparty notified.");
     } catch {
       toast.error("Network error while sending message.");
@@ -1375,6 +1423,13 @@ export default function MarketplaceClient({
               </select>
             </div>
 
+            <MarketplaceNotificationCenter
+              isAuthenticated={isAuthenticated}
+              onSelectInquiry={(id) => {
+                setSelectedInquiryId(id);
+                setActiveTab("board");
+              }}
+            />
             <ThemeToggle />
             <BackCloseButton fallbackHref="/" />
           </div>
@@ -3820,13 +3875,36 @@ export default function MarketplaceClient({
                                         {isCustomer ? "Shipper" : "Provider"}
                                       </span>
                                     </div>
-                                    <span className="text-[10px] text-[#64748B] dark:text-slate-400 shrink-0">
-                                      {new Date(msg.createdAt).toLocaleString()}
+                                    <span className="text-[10px] text-[#64748B] dark:text-slate-400 shrink-0 inline-flex items-center gap-1.5">
+                                      {msg.quoteId && (
+                                        <span className="rounded bg-blue-100/80 dark:bg-blue-950/60 px-1.5 py-0.5 font-semibold text-[#0057FF] dark:text-sky-300">
+                                          Quote #{msg.quoteId}
+                                        </span>
+                                      )}
+                                      <span>{formatIntlDateTime(msg.createdAt, locale, timeZone)}</span>
+                                      <span className={msg.isRead ? "text-emerald-600 font-semibold" : ""}>
+                                        {msg.isRead ? "✓✓ Read" : "✓ Sent"}
+                                      </span>
                                     </span>
                                   </div>
                                   <p className="text-xs text-[#334155] dark:text-slate-300 leading-relaxed whitespace-pre-wrap">
                                     {msg.message}
                                   </p>
+                                  {msg.attachments.length > 0 && (
+                                    <div className="mt-2 flex flex-wrap gap-1.5">
+                                      {msg.attachments.map((att, idx) => (
+                                        <a
+                                          key={`${att.name}-${idx}`}
+                                          href={att.dataUrl || "#"}
+                                          download={att.name}
+                                          className="inline-flex items-center gap-1 rounded-md border border-blue-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-2 py-0.5 text-[11px] font-medium text-[#0057FF] hover:underline"
+                                        >
+                                          <Paperclip className="w-3 h-3" />
+                                          {att.name}
+                                        </a>
+                                      ))}
+                                    </div>
+                                  )}
                                 </div>
                               );
                             })}
@@ -3834,24 +3912,52 @@ export default function MarketplaceClient({
                         )}
 
                         {selectedInquiry.canManage || snapshot.currentVendor ? (
-                          <form onSubmit={handleSendMessage} className="flex flex-col sm:flex-row gap-2">
-                            <Input
-                              value={messageText}
-                              onChange={(e) => setMessageText(e.target.value)}
-                              placeholder={
-                                selectedInquiry.canManage
-                                  ? "Reply to providers or clarify cargo details..."
-                                  : `Ask shipper a question as ${snapshot.currentVendor?.companyName}...`
-                              }
-                              maxLength={600}
-                              required
-                              className="h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100 text-sm flex-1"
-                            />
-                            <Button
-                              type="submit"
-                              disabled={messageSubmitting || !messageText.trim()}
-                              className="h-10 rounded-xl bg-[#0B1F3A] dark:bg-[#0057FF] hover:bg-[#0057FF] dark:hover:bg-[#0046D5] text-white text-xs font-semibold px-4 shrink-0 cursor-pointer"
-                            >
+                          <form onSubmit={handleSendMessage} className="space-y-2">
+                            <div className="flex flex-wrap items-center gap-2">
+                              {selectedInquiry.quotes.length > 0 && (
+                                <select
+                                  value={msgQuoteId}
+                                  onChange={(e) => setMsgQuoteId(e.target.value)}
+                                  className="h-8 rounded-lg border border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 px-2 text-xs"
+                                >
+                                  <option value="NONE">General RFQ Discussion</option>
+                                  {selectedInquiry.quotes.map((q) => (
+                                    <option key={q.id} value={String(q.id)}>
+                                      Quote #{q.id} · {q.vendor.companyName} ({q.currency} {q.price})
+                                    </option>
+                                  ))}
+                                </select>
+                              )}
+                              <label className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-2.5 py-1 text-xs font-semibold cursor-pointer hover:bg-blue-50">
+                                <Paperclip className="w-3.5 h-3.5 text-[#0057FF]" />
+                                Attach ({msgAttachments.length}/5)
+                                <input
+                                  type="file"
+                                  multiple
+                                  accept=".pdf,.png,.jpg,.jpeg,.csv,.xlsx,.doc,.docx"
+                                  onChange={(e) => void handleMsgAttachmentUpload(e.target.files)}
+                                  className="hidden"
+                                />
+                              </label>
+                            </div>
+                            <div className="flex flex-col sm:flex-row gap-2">
+                              <Input
+                                value={messageText}
+                                onChange={(e) => setMessageText(e.target.value)}
+                                placeholder={
+                                  selectedInquiry.canManage
+                                    ? "Reply to providers or clarify cargo details..."
+                                    : `Ask shipper a question as ${snapshot.currentVendor?.companyName}...`
+                                }
+                                maxLength={600}
+                                required
+                                className="h-10 rounded-xl border-blue-200 dark:border-zinc-700 bg-[#F8FBFF] dark:bg-zinc-950 dark:text-slate-100 text-sm flex-1"
+                              />
+                              <Button
+                                type="submit"
+                                disabled={messageSubmitting || !messageText.trim()}
+                                className="h-10 rounded-xl bg-[#0B1F3A] dark:bg-[#0057FF] hover:bg-[#0057FF] dark:hover:bg-[#0046D5] text-white text-xs font-semibold px-4 shrink-0 cursor-pointer"
+                              >
                               {messageSubmitting ? (
                                 <>
                                   <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
@@ -3864,6 +3970,7 @@ export default function MarketplaceClient({
                                 </>
                               )}
                             </Button>
+                            </div>
                           </form>
                         ) : (
                           <p className="text-xs text-[#64748B] dark:text-slate-400">

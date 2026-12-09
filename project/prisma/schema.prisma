@@ -821,17 +821,23 @@ model MarketplaceInquiry {
 }
 
 model MarketplaceMessage {
-  id         Int                @id @default(autoincrement())
-  inquiryId  Int
-  inquiry    MarketplaceInquiry @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
-  senderType String             @default("VENDOR")
-  senderName String
-  vendorId   Int?
-  message    String             @db.Text
-  createdAt  DateTime           @default(now())
+  id          Int                @id @default(autoincrement())
+  inquiryId   Int
+  inquiry     MarketplaceInquiry @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
+  senderType  String             @default("VENDOR")
+  senderName  String
+  vendorId    Int?
+  quoteId     Int?
+  shipmentRef String?
+  message     String             @db.Text
+  attachments Json?
+  isRead      Boolean            @default(false)
+  readAt      DateTime?
+  createdAt   DateTime           @default(now())
 
   @@index([inquiryId, createdAt])
   @@index([vendorId])
+  @@index([quoteId])
 }
 
 model MarketplaceQuote {
@@ -901,4 +907,35 @@ model MarketplaceTaxRule {
   defaultCurrency     String   @default("USD")
   isActive            Boolean  @default(true)
   updatedAt           DateTime @updatedAt
+}
+
+model MarketplaceNotification {
+  id             Int      @id @default(autoincrement())
+  recipientEmail String
+  inquiryId      Int?
+  vendorId       Int?
+  quoteId        Int?
+  channel        String   @default("IN_APP")
+  category       String   @default("MESSAGE")
+  title          String
+  body           String   @db.Text
+  actionUrl      String?
+  isRead         Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  @@index([recipientEmail, isRead, createdAt])
+  @@index([inquiryId])
+}
+
+model MarketplaceNotificationPreference {
+  id              Int      @id @default(autoincrement())
+  email           String   @unique
+  whatsappNumber  String?
+  emailEnabled    Boolean  @default(true)
+  whatsappEnabled Boolean  @default(true)
+  inAppEnabled    Boolean  @default(true)
+  rfqUpdates      Boolean  @default(true)
+  quoteUpdates    Boolean  @default(true)
+  messageUpdates  Boolean  @default(true)
+  updatedAt       DateTime @updatedAt
 }

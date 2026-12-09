@@ -11,9 +11,9 @@ import {
   getMarketplaceSnapshot,
   parseOwnedRfqCookie,
   RFQ_COOKIE_NAME,
-  sendMarketplaceNotification,
   VENDOR_COOKIE_NAME,
 } from "@/lib/marketplace/store";
+import { dispatchMarketplaceNotification } from "@/lib/marketplace/notifications";
 import { absoluteUrl } from "@/lib/seo";
 
 const createQuoteSchema = z
@@ -173,10 +173,17 @@ export async function POST(req: NextRequest) {
 
     const manageUrl = `${absoluteUrl("/marketplace")}?rfqId=${inquiry.id}&rfqToken=${encodeURIComponent(inquiry.accessToken)}`;
     const acceptUrl = `${manageUrl}&acceptQuoteId=${savedQuote.id}`;
-    await sendMarketplaceNotification({
-      to: inquiry.customerEmail,
-      subject: `New quote received for ${inquiry.referenceCode} (${vendor.companyName})`,
-      html: `
+    await dispatchMarketplaceNotification({
+      recipientEmail: inquiry.customerEmail,
+      recipientPhone: inquiry.customerPhone,
+      inquiryId: inquiry.id,
+      vendorId: vendor.id,
+      quoteId: savedQuote.id,
+      category: "QUOTE",
+      title: `New Quote: ${input.currency} ${input.price.toLocaleString()} for ${inquiry.referenceCode}`,
+      body: `${vendor.companyName} quoted ${input.currency} ${input.price.toLocaleString()} (${input.transitDaysMin}–${input.transitDaysMax} days). Accept: ${acceptUrl}`,
+      emailSubject: `New quote received for ${inquiry.referenceCode} (${vendor.companyName})`,
+      emailHtml: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
           <h2 style="color: #0B1F3A;">New Competitive Quotation Received</h2>
           <p><strong>${escapeHtml(vendor.companyName)}</strong> (${escapeHtml(vendor.city)}, ${escapeHtml(vendor.country)}) submitted a quote for your inquiry <strong>${escapeHtml(inquiry.referenceCode)}</strong> (${escapeHtml(inquiry.originCity)} to ${escapeHtml(inquiry.destinationCity)}).</p>
@@ -192,7 +199,7 @@ export async function POST(req: NextRequest) {
           </p>
         </div>
       `,
-      text: `New quote from ${vendor.companyName} for ${inquiry.referenceCode}: ${input.currency} ${input.price} (${input.transitDaysMin}-${input.transitDaysMax} days). Accept this quote: ${acceptUrl} | Compare all quotes: ${manageUrl}`,
+      actionUrl: acceptUrl,
     });
 
     return NextResponse.json({ success: true, snapshot });

@@ -226,8 +226,37 @@ export type PublicMarketplaceMessage = {
   senderType: "CUSTOMER" | "VENDOR";
   senderName: string;
   vendorId: number | null;
+  quoteId: number | null;
+  shipmentRef: string | null;
   message: string;
+  attachments: RfqAttachment[];
+  isRead: boolean;
+  readAt: string | null;
   createdAt: string;
+};
+
+export type MarketplaceNotificationItem = {
+  id: number;
+  inquiryId: number | null;
+  vendorId: number | null;
+  quoteId: number | null;
+  category: string;
+  title: string;
+  body: string;
+  actionUrl: string | null;
+  isRead: boolean;
+  createdAt: string;
+};
+
+export type NotificationPreference = {
+  email: string;
+  whatsappNumber: string | null;
+  emailEnabled: boolean;
+  whatsappEnabled: boolean;
+  inAppEnabled: boolean;
+  rfqUpdates: boolean;
+  quoteUpdates: boolean;
+  messageUpdates: boolean;
 };
 
 export type PublicQuote = {
