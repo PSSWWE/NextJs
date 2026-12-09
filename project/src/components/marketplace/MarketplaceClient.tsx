@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   Anchor,
   ArrowRight,
@@ -116,7 +115,7 @@ import {
   findCountryByName,
 } from "@/components/marketplace/CountryFlagSelect";
 
-type MarketplaceTab = "dashboard" | "board" | "vendors" | "admin";
+type MarketplaceTab = "dashboard" | "board" | "vendors" | "post" | "register" | "admin";
 
 function ServiceModeIcon({ mode, className = "w-4 h-4" }: { mode: string; className?: string }) {
   switch (mode) {
@@ -178,10 +177,6 @@ export default function MarketplaceClient({
 }) {
   const [snapshot, setSnapshot] = useState<MarketplaceSnapshot>(initialSnapshot);
   const [activeTab, setActiveTab] = useState<MarketplaceTab>("board");
-  const [postDialogOpen, setPostDialogOpen] = useState(false);
-  const [vendorFormOpen, setVendorFormOpen] = useState(false);
-  const shouldReduceMotion = useReducedMotion();
-  const dropdownContainerRef = useRef<HTMLDivElement | null>(null);
   const [selectedInquiryId, setSelectedInquiryId] = useState<number | null>(
     initialSelectedInquiryId &&
       initialSnapshot.inquiries.some((i) => i.id === initialSelectedInquiryId)
@@ -375,32 +370,6 @@ export default function MarketplaceClient({
   const [dmSubject, setDmSubject] = useState("");
   const [dmMessage, setDmMessage] = useState("");
   const [dmSending, setDmSending] = useState(false);
-
-  const togglePostForm = (forceOpen?: boolean) => {
-    setPostDialogOpen((prev) => {
-      const next = typeof forceOpen === "boolean" ? forceOpen : !prev;
-      if (next) {
-        setVendorFormOpen(false);
-        requestAnimationFrame(() => {
-          dropdownContainerRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-        });
-      }
-      return next;
-    });
-  };
-
-  const toggleVendorForm = (forceOpen?: boolean) => {
-    setVendorFormOpen((prev) => {
-      const next = typeof forceOpen === "boolean" ? forceOpen : !prev;
-      if (next) {
-        setPostDialogOpen(false);
-        requestAnimationFrame(() => {
-          dropdownContainerRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-        });
-      }
-      return next;
-    });
-  };
 
   const openDirectMessage = (vendor: PublicVendor) => {
     setDirectMsgVendor(vendor);
@@ -647,8 +616,7 @@ export default function MarketplaceClient({
     setRfqInsuranceRequired(inq.insuranceRequired);
     setRfqCustomsRequired(inq.customsRequired);
     setRfqSpecialHandling(inq.specialHandling || "");
-    setVendorFormOpen(false);
-    setPostDialogOpen(true);
+    setActiveTab("post");
     toast.success(`Duplicated ${inq.referenceCode} into the RFQ form.`);
   };
 
@@ -740,7 +708,6 @@ export default function MarketplaceClient({
 
       if (data.snapshot) setSnapshot(data.snapshot);
       if (data.inquiryId) setSelectedInquiryId(data.inquiryId);
-      setPostDialogOpen(false);
       setActiveTab("board");
       setRfqNotes("");
       toast.success(
@@ -763,7 +730,7 @@ export default function MarketplaceClient({
     if (!selectedInquiry) return;
     if (!snapshot.currentVendor) {
       toast.error("Register your logistics company first to submit competitive quotes.");
-      toggleVendorForm(true);
+      setActiveTab("register");
       return;
     }
 
@@ -1056,7 +1023,6 @@ export default function MarketplaceClient({
 
       if (data.snapshot) setSnapshot(data.snapshot);
       toast.success("Provider profile active! You can now bid on open shipping inquiries.");
-      setVendorFormOpen(false);
       setActiveTab("board");
     } catch {
       toast.error("Failed to register logistics provider.");
@@ -1093,13 +1059,11 @@ export default function MarketplaceClient({
       setVerificationCode("");
       if (target === "inquiry") {
         setRfqNotes("");
-        setPostDialogOpen(false);
         setActiveTab("board");
         toast.success(
           `Email verified! Inquiry ${data.referenceCode ?? ""} is now published live on the site.`
         );
       } else {
-        setVendorFormOpen(false);
         setActiveTab("board");
         toast.success(
           `Email verified! ${data.companyName ?? "Your provider profile"} is now live and ready to quote.`
@@ -1463,12 +1427,12 @@ export default function MarketplaceClient({
               { id: "vendors" as const, label: t.tabDirectory, count: snapshot.stats.totalVendors, icon: Users },
               {
                 id: "post" as const,
-                label: postDialogOpen ? "× Close form" : t.tabInquiry,
+                label: t.tabInquiry,
                 icon: Send,
               },
               {
                 id: "register" as const,
-                label: vendorFormOpen ? "× Close form" : t.tabVendor,
+                label: t.tabVendor,
                 icon: ShieldCheck,
               },
               ...(isSuperAdmin
@@ -1476,27 +1440,14 @@ export default function MarketplaceClient({
                 : []),
             ].map((tab) => {
               const Icon = tab.icon;
-              const active =
-                tab.id === "post"
-                  ? postDialogOpen
-                  : tab.id === "register"
-                    ? vendorFormOpen
-                    : activeTab === tab.id;
+              const active = activeTab === tab.id;
               return (
                 <button
                   key={tab.id}
                   type="button"
                   role="tab"
                   aria-selected={active}
-                  onClick={() => {
-                    if (tab.id === "post") {
-                      togglePostForm();
-                    } else if (tab.id === "register") {
-                      toggleVendorForm();
-                    } else {
-                      setActiveTab(tab.id);
-                    }
-                  }}
+                  onClick={() => setActiveTab(tab.id)}
                   className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
                     active
                       ? "bg-[#0057FF] text-white shadow-sm"
@@ -1525,18 +1476,10 @@ export default function MarketplaceClient({
 
       {/* ————————————————──────────────── TAB──────────────── CONTENT ————————————————— */}
       <section className="py-8 sm:py-10 flex-1">
-        <div ref={dropdownContainerRef} className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12">
+        <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12">
           {/* ————————————————──────────────── DROPDOWN──────────────── FORM 1:──────────────── POST──────────────── SHIPPING──────────────── INQUIRY (REVIEW-STYLE) ————————————————— */}
-          <AnimatePresence initial={false}>
-            {postDialogOpen && (
-              <motion.div
-                key="post-inquiry-dropdown"
-                initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: -8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
-                transition={{ duration: 0.18 }}
-                className="rounded-2xl border border-blue-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 sm:p-5 shadow-[0_14px_40px_-14px_rgba(0,87,255,0.14)] max-w-5xl mx-auto mb-6"
-              >
+          {activeTab === "post" && (
+            <div className="rounded-2xl border border-blue-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 sm:p-5 shadow-[0_14px_40px_-14px_rgba(0,87,255,0.14)] max-w-5xl mx-auto mb-6">
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-blue-100 dark:border-zinc-800 mb-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-sm sm:text-base font-bold text-[#0B1F3A] dark:text-white">
@@ -1559,7 +1502,7 @@ export default function MarketplaceClient({
                     </span>
                     <button
                       type="button"
-                      onClick={() => setPostDialogOpen(false)}
+                      onClick={() => setActiveTab("board")}
                       className="inline-flex items-center gap-1 rounded-full bg-[#0057FF] hover:bg-[#0046D5] text-white px-3 py-1 text-[11px] font-semibold transition-colors cursor-pointer"
                     >
                       <X className="w-3 h-3" />
@@ -2049,7 +1992,7 @@ export default function MarketplaceClient({
                     <Button
                       type="button"
                       variant="outline"
-                      onClick={() => setPostDialogOpen(false)}
+                      onClick={() => setActiveTab("board")}
                       className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 dark:bg-zinc-950 dark:text-slate-200 text-xs cursor-pointer"
                     >
                       Cancel
@@ -2080,21 +2023,12 @@ export default function MarketplaceClient({
                     </Button>
                   </div>
                 </form>
-              </motion.div>
-            )}
-          </AnimatePresence>
+            </div>
+          )}
 
           {/* ————————————————──────────────── DROPDOWN──────────────── FORM 2:──────────────── UPDATE /──────────────── REGISTER──────────────── PROVIDER──────────────── PROFILE (REVIEW-STYLE) ————————————————— */}
-          <AnimatePresence initial={false}>
-            {vendorFormOpen && (
-              <motion.div
-                key="vendor-profile-dropdown"
-                initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: -8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
-                transition={{ duration: 0.18 }}
-                className="rounded-2xl border border-blue-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 sm:p-5 shadow-[0_14px_40px_-14px_rgba(0,87,255,0.14)] max-w-5xl mx-auto mb-6"
-              >
+          {activeTab === "register" && (
+            <div className="rounded-2xl border border-blue-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 sm:p-5 shadow-[0_14px_40px_-14px_rgba(0,87,255,0.14)] max-w-5xl mx-auto mb-6">
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-blue-100 dark:border-zinc-800 mb-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-sm sm:text-base font-bold text-[#0B1F3A] dark:text-white">
@@ -2121,7 +2055,7 @@ export default function MarketplaceClient({
                     </span>
                     <button
                       type="button"
-                      onClick={() => setVendorFormOpen(false)}
+                      onClick={() => setActiveTab("vendors")}
                       className="inline-flex items-center gap-1 rounded-full bg-[#0057FF] hover:bg-[#0046D5] text-white px-3 py-1 text-[11px] font-semibold transition-colors cursor-pointer"
                     >
                       <X className="w-3 h-3" />
@@ -2378,7 +2312,7 @@ export default function MarketplaceClient({
                     <Button
                       type="button"
                       variant="outline"
-                      onClick={() => setVendorFormOpen(false)}
+                      onClick={() => setActiveTab("vendors")}
                       className="h-9 rounded-lg border-blue-200 dark:border-zinc-700 dark:bg-zinc-950 dark:text-slate-200 text-xs cursor-pointer"
                     >
                       Cancel
@@ -2401,9 +2335,8 @@ export default function MarketplaceClient({
                     </Button>
                   </div>
                 </form>
-              </motion.div>
-            )}
-          </AnimatePresence>
+            </div>
+          )}
           {/* TAB 0: REAL-TIME ENTERPRISE MARKETPLACE DASHBOARD */}
           {activeTab === "dashboard" && (
             <MarketplaceDashboard
@@ -3814,7 +3747,7 @@ export default function MarketplaceClient({
                                 </div>
                                 <Button
                                   type="button"
-                                  onClick={() => toggleVendorForm(true)}
+                                  onClick={() => setActiveTab("register")}
                                   className="rounded-xl bg-[#0B1F3A] dark:bg-[#0057FF] hover:bg-[#0057FF] dark:hover:bg-[#0046D5] text-white text-xs font-semibold shrink-0 cursor-pointer"
                                 >
                                   Register &amp; Quote
@@ -4111,7 +4044,7 @@ export default function MarketplaceClient({
                   onClick={() => {
                     const vendor = selectedVendorProfile;
                     setSelectedVendorProfile(null);
-                    togglePostForm(true);
+                    setActiveTab("post");
                     toast.info(`Post an RFQ to receive a quote from ${vendor.companyName}.`);
                   }}
                   className="h-9 rounded-xl border-blue-200 dark:border-zinc-700 text-xs font-semibold cursor-pointer"
