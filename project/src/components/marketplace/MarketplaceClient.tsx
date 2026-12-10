@@ -21,6 +21,7 @@ import {
   Mail,
   MapPin,
   MessageSquare,
+  Moon,
   Navigation,
   Package,
   Paperclip,
@@ -32,8 +33,10 @@ import {
   Search,
   Send,
   ShieldCheck,
+  SlidersHorizontal,
   Sparkles,
   Star,
+  Sun,
   Table2,
   TrainFront,
   Trash2,
@@ -42,9 +45,9 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { useTheme } from "next-themes";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { BackCloseButton } from "@/components/ui/back-close-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -196,8 +199,30 @@ export default function MarketplaceClient({
   const [fxSource, setFxSource] = useState<"live" | "fallback">("fallback");
   const [quoteViewMode, setQuoteViewMode] = useState<"cards" | "matrix">("cards");
   const [boardLayout, setBoardLayout] = useState<"split" | "table">("split");
+  const { setTheme, resolvedTheme } = useTheme();
+  const [mountedTheme, setMountedTheme] = useState(false);
+  const [prefsOpen, setPrefsOpen] = useState(false);
+  const prefsRef = useRef<HTMLDivElement>(null);
   const t = useMemo(() => getMarketplaceTranslations(locale), [locale]);
   const dir = useMemo(() => getMarketplaceDirection(locale), [locale]);
+
+  useEffect(() => {
+    setMountedTheme(true);
+    const handleClickOutside = (e: MouseEvent) => {
+      if (prefsRef.current && !prefsRef.current.contains(e.target as Node)) {
+        setPrefsOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setPrefsOpen(false);
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, []);
 
   useEffect(() => {
     try {
@@ -1343,13 +1368,10 @@ export default function MarketplaceClient({
               />
             </Link>
 
-            <div className="hidden md:flex items-center min-w-0">
+            <div className="hidden md:flex items-center min-w-0 border-l border-blue-200/80 dark:border-zinc-800 pl-3 sm:pl-4">
               <h1 className="font-display font-extrabold text-[#0B1F3A] dark:text-white text-base lg:text-lg xl:text-xl leading-tight tracking-[-0.02em] truncate">
-                <span className="text-[#0057FF] dark:text-sky-400">
-                  Global B2B &amp; B2C Freight Marketplace
-                </span>{" "}
-                Global courier, cargo &amp; freight{" "}
-                <span className="text-[#0057FF] dark:text-sky-400">quotes</span> in one place.
+                Global B2B &amp; B2C Courier, Cargo &amp; Freight{" "}
+                <span className="text-[#0057FF] dark:text-sky-400">Marketplace</span>.
               </h1>
             </div>
           </div>
@@ -1379,49 +1401,6 @@ export default function MarketplaceClient({
               )}
             </div>
 
-            {/* Timezone Switcher */}
-            <div className="hidden xl:flex items-center gap-1 rounded-lg border border-blue-200/80 dark:border-zinc-800 bg-[#F8FBFF] dark:bg-zinc-900 px-2 py-1">
-              <Clock className="w-3.5 h-3.5 text-[#0057FF] dark:text-sky-400 shrink-0" />
-              <select
-                aria-label="Marketplace timezone"
-                value={timeZone}
-                onChange={(e) => setTimeZone(e.target.value)}
-                className="bg-transparent text-xs font-medium text-[#0B1F3A] dark:text-slate-200 focus:outline-none cursor-pointer max-w-[140px]"
-              >
-                {!GLOBAL_TIMEZONES.some((tz) => tz.value === timeZone) && (
-                  <option value={timeZone} className="bg-white dark:bg-zinc-900">
-                    {timeZone}
-                  </option>
-                )}
-                {GLOBAL_TIMEZONES.map((tz) => (
-                  <option key={tz.value} value={tz.value} className="bg-white dark:bg-zinc-900">
-                    {tz.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* Language Switcher */}
-            <div className="flex items-center gap-1 rounded-lg border border-blue-200/80 dark:border-zinc-800 bg-[#F8FBFF] dark:bg-zinc-900 px-2 py-1">
-              <Languages className="w-3.5 h-3.5 text-[#0057FF] dark:text-sky-400 shrink-0" />
-              <select
-                aria-label="Marketplace language"
-                value={locale}
-                onChange={(e) => setLocale(e.target.value as MarketplaceLocale)}
-                className="bg-transparent text-xs font-semibold text-[#0B1F3A] dark:text-slate-200 focus:outline-none cursor-pointer"
-              >
-                {MARKETPLACE_LANGUAGES.map((lang) => (
-                  <option
-                    key={lang.code}
-                    value={lang.code}
-                    className="bg-white dark:bg-zinc-900 text-[#0B1F3A] dark:text-white"
-                  >
-                    {lang.nativeLabel}
-                  </option>
-                ))}
-              </select>
-            </div>
-
             <MarketplaceNotificationCenter
               isAuthenticated={isAuthenticated}
               onSelectInquiry={(id) => {
@@ -1429,7 +1408,120 @@ export default function MarketplaceClient({
                 setActiveTab("board");
               }}
             />
-            <ThemeToggle />
+
+            {/* Combined Preferences Round Button (Language, Timezone & Night Mode) */}
+            <div className="relative" ref={prefsRef}>
+              <button
+                type="button"
+                onClick={() => setPrefsOpen((v) => !v)}
+                aria-label="Language, timezone and theme settings"
+                aria-expanded={prefsOpen}
+                title="Language, Time Zone & Night Mode"
+                className="w-10 h-10 rounded-full bg-white/80 dark:bg-white/10 backdrop-blur-md border border-slate-200/80 dark:border-white/20 hover:bg-white dark:hover:bg-white/20 text-slate-700 dark:text-slate-200 transition-all duration-200 hover:scale-110 active:scale-90 flex items-center justify-center shadow-lg cursor-pointer"
+              >
+                <SlidersHorizontal className="h-4 w-4 text-[#0057FF] dark:text-sky-400" />
+              </button>
+
+              {prefsOpen && (
+                <div className="absolute right-0 mt-2 w-72 rounded-2xl border border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xl p-3.5 space-y-3 z-50">
+                  <div className="flex items-center justify-between border-b border-slate-100 dark:border-zinc-800 pb-2">
+                    <span className="text-xs font-bold text-[#0B1F3A] dark:text-white">
+                      Preferences
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setPrefsOpen(false)}
+                      className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                      aria-label="Close preferences"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+
+                  {/* Language */}
+                  <div className="space-y-1">
+                    <label className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                      <Languages className="w-3.5 h-3.5 text-[#0057FF] dark:text-sky-400" />
+                      <span>Language</span>
+                    </label>
+                    <select
+                      aria-label="Marketplace language"
+                      value={locale}
+                      onChange={(e) => setLocale(e.target.value as MarketplaceLocale)}
+                      className="w-full rounded-lg border border-blue-200/80 dark:border-zinc-800 bg-[#F8FBFF] dark:bg-zinc-950 px-2.5 py-1.5 text-xs font-semibold text-[#0B1F3A] dark:text-slate-200 focus:outline-none cursor-pointer"
+                    >
+                      {MARKETPLACE_LANGUAGES.map((lang) => (
+                        <option
+                          key={lang.code}
+                          value={lang.code}
+                          className="bg-white dark:bg-zinc-900 text-[#0B1F3A] dark:text-white"
+                        >
+                          {lang.nativeLabel}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Time Zone */}
+                  <div className="space-y-1">
+                    <label className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                      <Clock className="w-3.5 h-3.5 text-[#0057FF] dark:text-sky-400" />
+                      <span>Time Zone</span>
+                    </label>
+                    <select
+                      aria-label="Marketplace timezone"
+                      value={timeZone}
+                      onChange={(e) => setTimeZone(e.target.value)}
+                      className="w-full rounded-lg border border-blue-200/80 dark:border-zinc-800 bg-[#F8FBFF] dark:bg-zinc-950 px-2.5 py-1.5 text-xs font-medium text-[#0B1F3A] dark:text-slate-200 focus:outline-none cursor-pointer"
+                    >
+                      {!GLOBAL_TIMEZONES.some((tz) => tz.value === timeZone) && (
+                        <option value={timeZone} className="bg-white dark:bg-zinc-900">
+                          {timeZone}
+                        </option>
+                      )}
+                      {GLOBAL_TIMEZONES.map((tz) => (
+                        <option key={tz.value} value={tz.value} className="bg-white dark:bg-zinc-900">
+                          {tz.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Night Mode */}
+                  <div className="pt-1 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between">
+                    <span className="flex items-center gap-1.5 text-xs font-semibold text-[#0B1F3A] dark:text-slate-200">
+                      {mountedTheme && resolvedTheme === "dark" ? (
+                        <Sun className="w-3.5 h-3.5 text-amber-400" />
+                      ) : (
+                        <Moon className="w-3.5 h-3.5 text-[#0057FF] dark:text-sky-400" />
+                      )}
+                      <span>Night Mode</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setTheme(resolvedTheme === "dark" ? "light" : "dark")
+                      }
+                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer ${
+                        mountedTheme && resolvedTheme === "dark"
+                          ? "bg-[#0057FF]"
+                          : "bg-slate-200 dark:bg-zinc-700"
+                      }`}
+                      aria-label="Toggle night mode"
+                    >
+                      <span
+                        className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+                          mountedTheme && resolvedTheme === "dark"
+                            ? "translate-x-6"
+                            : "translate-x-1"
+                        }`}
+                      />
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+
             <BackCloseButton fallbackHref="/" />
           </div>
         </div>
@@ -1444,8 +1536,8 @@ export default function MarketplaceClient({
               <span>Global B2B &amp; B2C Freight Marketplace</span>
             </div>
             <h1 className="font-display font-extrabold text-[#0B1F3A] dark:text-white text-base leading-tight tracking-[-0.02em]">
-              Global courier, cargo &amp; freight{" "}
-              <span className="text-[#0057FF] dark:text-sky-400">quotes</span> in one place.
+              Global B2B &amp; B2C Courier, Cargo &amp; Freight{" "}
+              <span className="text-[#0057FF] dark:text-sky-400">Marketplace</span>.
             </h1>
           </div>
 
