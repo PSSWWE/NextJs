@@ -49,6 +49,7 @@ interface Shipment {
   totalWeight?: number;
   totalWeightVol?: number;
   totalPackages?: number;
+  calculatedValues?: unknown;
 }
 
 interface Invoice {
@@ -856,6 +857,19 @@ export default function ReceiptPage() {
   // Format date for timestamp
   const timestampDate = safeFormatDate(invoice.invoiceDate, 'dd MMM yy HH:mm:ss');
 
+  // Resolve Incoterm from shipment.calculatedValues (fallback to DDU)
+  let incoterm = "DDU";
+  try {
+    const rawCv = shipment?.calculatedValues;
+    const parsedCv = typeof rawCv === "string" ? JSON.parse(rawCv) : rawCv;
+    const val = (parsedCv as { incoterm?: string } | null)?.incoterm;
+    if (val && typeof val === "string" && val.trim()) {
+      incoterm = val.trim().toUpperCase();
+    }
+  } catch {
+    incoterm = "DDU";
+  }
+
   const orgName = org?.name || "PSS Worldwide Express";
 
   return (
@@ -1425,7 +1439,7 @@ export default function ReceiptPage() {
               
               {/* DAP & Value */}
               <div className="dap-section">
-                <div className="dap-box">** DDU **</div>
+                <div className="dap-box">** {incoterm} **</div>
                 <div className="currency-box">
                   <div className="declared-label" style={{ lineHeight: '1.2' }}>DECLARED VALUE FOR</div>
                   <div className="declared-label" style={{ lineHeight: '1.2' }}>CUSTOMS AND CURRENCY</div>
