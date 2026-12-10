@@ -63,8 +63,7 @@ import { TableViewOptions, type ColumnOption } from "@/components/TableViewOptio
 import { parseDateInputAsLocalDate, toDatetimeLocalValue } from "@/lib/noteFormats";
 
 const shipmentColumns: ColumnOption[] = [
-  { id: "date", label: "Date" },
-  { id: "bookingNumber", label: "Booking #" },
+  { id: "bookingNumber", label: "Booking & Date" },
   { id: "parties", label: "Sender / Recipient" },
   { id: "country", label: "Route" },
   { id: "modeTerm", label: "Mode & Term" },
@@ -90,7 +89,6 @@ export default function ShipmentsPage() {
   const [branches, setBranches] = useState<any[]>([]);
 
   const [visibleColumns, setVisibleColumns] = useState<Record<string, boolean>>({
-    date: true,
     bookingNumber: true,
     parties: true,
     country: true,
@@ -1454,26 +1452,13 @@ export default function ShipmentsPage() {
                       onChange={handleSelectAll}
                     />
                   </th>
-                  {visibleColumns.date !== false && (
-                    <th className="px-2 sm:px-3 lg:px-4 py-2 text-left">
-                      <button
-                        onClick={() => handleSort("shipmentDate")}
-                        className="flex items-center hover:text-gray-700 dark:hover:text-gray-200"
-                      >
-                        <span className="hidden sm:inline">Date</span>
-                        <span className="sm:hidden">D</span>
-                        {getSortIcon("shipmentDate")}
-                      </button>
-                    </th>
-                  )}
                   {visibleColumns.bookingNumber !== false && (
-                    <th className="px-2 sm:px-3 lg:px-4 py-2 text-left">
+                    <th className="py-2.5 px-3 text-left font-bold whitespace-nowrap">
                       <button
                         onClick={() => handleSort("invoiceNumber")}
-                        className="flex items-center hover:text-gray-700 dark:hover:text-gray-200"
+                        className="inline-flex items-center gap-1 hover:text-[#0057FF] cursor-pointer"
                       >
-                        <span className="hidden sm:inline">Booking#</span>
-                        <span className="sm:hidden">B</span>
+                        <span>Booking &amp; Date</span>
                         {getSortIcon("invoiceNumber")}
                       </button>
                     </th>
@@ -1581,24 +1566,18 @@ export default function ShipmentsPage() {
                           onChange={() => handleToggleSelect(shipment.id)}
                         />
                       </td>
-                      {visibleColumns.date !== false && (
-                        <td className="px-2 sm:px-3 lg:px-4 py-2 sm:py-3 text-left">
-                          <div className="flex flex-col gap-0.5">
-                            <span>{formatDate(shipment.shipmentDate || shipment.createdAt)}</span>
-                            <span className="text-[11px] text-gray-500 dark:text-gray-400 font-mono tracking-tight leading-none mt-0.5">
-                              {formatTime(shipment.shipmentDate || shipment.createdAt)}
-                            </span>
-                          </div>
-                        </td>
-                      )}
                       {visibleColumns.bookingNumber !== false && (
-                        <td className="px-2 sm:px-3 lg:px-4 py-2 sm:py-3">
+                        <td className="py-2.5 px-3 whitespace-nowrap">
                           <button
                             onClick={() => router.push(`/dashboard/shipments/${shipment.id}`)}
-                            className="font-bold text-blue-600 hover:text-white hover:bg-blue-600 px-2 py-1 rounded transition-colors duration-200 cursor-pointer"
+                            className="font-bold text-[#0057FF] dark:text-sky-400 hover:underline cursor-pointer"
                           >
                             {shipment.invoiceNumber}
                           </button>
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
+                            {formatDate(shipment.shipmentDate || shipment.createdAt)} ·{" "}
+                            {formatTime(shipment.shipmentDate || shipment.createdAt)}
+                          </div>
                         </td>
                       )}
                       {visibleColumns.parties !== false && (
@@ -1655,12 +1634,24 @@ export default function ShipmentsPage() {
                         );
                       })()}
                       {visibleColumns.modeTerm !== false && (() => {
-                        const incoterm = (shipment.calculatedValues as { incoterm?: string } | null)?.incoterm;
-                        const term =
-                          incoterm ||
-                          (shipment.serviceMode && shipment.serviceMode !== shipment.shippingMode
+                        let incoterm = "";
+                        try {
+                          const raw = shipment.calculatedValues;
+                          const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
+                          incoterm = (parsed as { incoterm?: string } | null)?.incoterm || "";
+                        } catch {
+                          incoterm = "";
+                        }
+                        const termParts = [
+                          incoterm,
+                          shipment.serviceMode && shipment.serviceMode !== shipment.shippingMode
                             ? shipment.serviceMode
-                            : shipment.deliveryTime || "—");
+                            : "",
+                        ].filter(Boolean);
+                        const term =
+                          termParts.length > 0
+                            ? termParts.join(" · ")
+                            : shipment.deliveryTime || "—";
                         return (
                           <td className="py-2.5 px-3 whitespace-nowrap">
                             <div className="font-semibold text-[#0B1F3A] dark:text-slate-100">

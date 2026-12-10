@@ -202,7 +202,7 @@ interface Package {
 }
 
 const DEFAULT_SHIPPING_MODES = [
-  { id: "sm-courier", name: "International Courier / Express" },
+  { id: "sm-courier", name: "Courier / Express" },
   { id: "sm-air", name: "Air Freight" },
   { id: "sm-sea-fcl", name: "Sea Freight FCL" },
   { id: "sm-sea-lcl", name: "Sea Freight LCL" },
@@ -709,7 +709,7 @@ const AddShipmentPage = () => {
     recipientName: "",
     recipientAddress: "",
     deliveryStatus: "",
-    shippingMode: "International Courier / Express",
+    shippingMode: "Courier / Express",
     incoterm: "DDP",
     packaging: "",
     vendor: "",
@@ -909,7 +909,7 @@ const AddShipmentPage = () => {
         recipientName: "",
         recipientAddress: "",
           deliveryStatus: "",
-          shippingMode: "International Courier / Express",
+          shippingMode: "Courier / Express",
           incoterm: "DDP",
           packaging: "",
           vendor: "",
@@ -1058,7 +1058,17 @@ const AddShipmentPage = () => {
           recipientAddress: s.recipientAddress || "",
           deliveryStatus: s.deliveryStatus || "",
           shippingMode: s.shippingMode || "",
-          incoterm: s.calculatedValues?.incoterm || "DDP",
+          incoterm: (() => {
+            try {
+              const cv =
+                typeof s.calculatedValues === "string"
+                  ? JSON.parse(s.calculatedValues)
+                  : s.calculatedValues;
+              return cv?.incoterm || "DDP";
+            } catch {
+              return "DDP";
+            }
+          })(),
           packaging: s.packaging || "",
           vendor: s.vendor || "",
           serviceMode: s.serviceMode || "",
