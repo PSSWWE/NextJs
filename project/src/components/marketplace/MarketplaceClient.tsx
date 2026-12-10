@@ -1329,18 +1329,31 @@ export default function MarketplaceClient({
       {/* ————————————————──────────────── STANDALONE──────────────── TOP──────────────── BAR (LOGO +──────────────── THEME +──────────────── CLOSE) ————————————————— */}
       <header className="w-full border-b border-blue-200/70 dark:border-zinc-800/90 bg-white/90 dark:bg-zinc-950/90 backdrop-blur-md sticky top-0 z-40 transition-colors">
         <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12 h-20 flex items-center justify-between gap-4">
-          <Link
-            href="/"
-            aria-label="Proxima Smart Solutions Home"
-            className="flex items-center gap-3 shrink-0"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/SaaS-Logo.png"
-              alt="Proxima Smart Solutions (PSS) Logo"
-              className="h-11 sm:h-12 w-auto object-contain rounded-lg dark:bg-white/95 dark:px-2 dark:py-1"
-            />
-          </Link>
+          <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+            <Link
+              href="/"
+              aria-label="Proxima Smart Solutions Home"
+              className="flex items-center gap-3 shrink-0"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/SaaS-Logo.png"
+                alt="Proxima Smart Solutions (PSS) Logo"
+                className="h-11 sm:h-12 w-auto object-contain rounded-lg dark:bg-white/95 dark:px-2 dark:py-1"
+              />
+            </Link>
+
+            <div className="hidden md:flex flex-col min-w-0 border-l border-blue-200/80 dark:border-zinc-800 pl-3 sm:pl-4">
+              <div className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.11em] text-[#0057FF] dark:text-sky-400 leading-tight">
+                <Globe2 className="w-3 h-3 shrink-0" />
+                <span className="truncate">Global B2B &amp; B2C Freight Marketplace</span>
+              </div>
+              <h1 className="font-display font-extrabold text-[#0B1F3A] dark:text-white text-sm lg:text-base xl:text-lg leading-tight tracking-[-0.02em] truncate">
+                Global courier, cargo &amp; freight{" "}
+                <span className="text-[#0057FF] dark:text-sky-400">quotes</span> in one place.
+              </h1>
+            </div>
+          </div>
 
           <div className="flex flex-wrap items-center gap-2">
             {/* Display Currency Switcher + Live FX indicator */}
@@ -1424,45 +1437,24 @@ export default function MarketplaceClient({
       </header>
 
       {/* ————————————————──────────────── HERO──────────────── COMMAND──────────────── HEADER ————————————————— */}
-      <section className="bg-gradient-to-br from-[#FFFFFF] via-[#F0F6FF] to-[#DFECFF] dark:from-zinc-950 dark:via-zinc-900 dark:to-slate-900/90 border-b border-blue-200/70 dark:border-zinc-800 pt-4 pb-4 sm:pt-5 sm:pb-5 transition-colors">
-        <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12 space-y-3.5">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 lg:gap-6 items-center">
-            <div className="lg:col-span-7 space-y-1.5">
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 dark:border-sky-800/70 bg-white/95 dark:bg-zinc-900/90 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[#0057FF] dark:text-sky-400 shadow-xs">
-                <Globe2 className="w-3 h-3" />
-                <span>Global B2B &amp; B2C Freight Marketplace</span>
-              </div>
-              <h1 className="font-display font-extrabold text-[#0B1F3A] dark:text-white text-[clamp(1.2rem,1.85vw,1.8rem)] leading-[1.12] tracking-[-0.025em] lg:whitespace-nowrap">
-                Global courier, cargo &amp; freight{" "}
-                <span className="text-[#0057FF] dark:text-sky-400">quotes</span> in one place.
-              </h1>
+      <section className="bg-gradient-to-br from-[#FFFFFF] via-[#F0F6FF] to-[#DFECFF] dark:from-zinc-950 dark:via-zinc-900 dark:to-slate-900/90 border-b border-blue-200/70 dark:border-zinc-800 py-3 transition-colors">
+        <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12 space-y-2.5">
+          <div className="md:hidden text-center space-y-1">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 dark:border-sky-800/70 bg-white/95 dark:bg-zinc-900/90 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.11em] text-[#0057FF] dark:text-sky-400 shadow-xs">
+              <Globe2 className="w-3 h-3" />
+              <span>Global B2B &amp; B2C Freight Marketplace</span>
             </div>
-            <div className="lg:col-span-5 lg:border-l lg:border-blue-200/80 dark:lg:border-zinc-800 lg:pl-5 space-y-2">
-              <p className="text-xs sm:text-[13px] text-[#475569] dark:text-slate-300 leading-[1.5]">
-                {t.heroSubtitle}
-              </p>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold text-[#0B1F3A] dark:text-slate-200">
-                <span className="inline-flex items-center gap-1">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#0057FF] dark:bg-sky-400" />
-                  100% Free Marketplace
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                  Verified Global Providers
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <span className="h-1.5 w-1.5 rounded-full bg-violet-500" />
-                  Live Multi-Currency Quotes
-                </span>
-              </div>
-            </div>
+            <h1 className="font-display font-extrabold text-[#0B1F3A] dark:text-white text-base leading-tight tracking-[-0.02em]">
+              Global courier, cargo &amp; freight{" "}
+              <span className="text-[#0057FF] dark:text-sky-400">quotes</span> in one place.
+            </h1>
           </div>
 
           {/* Marketplace Navigation Tabs */}
           <div
             role="tablist"
             aria-label="Marketplace views"
-            className="flex flex-wrap items-center justify-center gap-2 pt-3 border-t border-blue-200/60 dark:border-zinc-800/80"
+            className="flex flex-wrap items-center justify-center gap-2"
           >
             {[
               { id: "dashboard" as const, label: "Overview Dashboard", icon: BarChart3 },
