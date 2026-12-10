@@ -201,6 +201,33 @@ interface Package {
   hsCode?: string;
 }
 
+const DEFAULT_SHIPPING_MODES = [
+  { id: "sm-courier", name: "International Courier / Express" },
+  { id: "sm-air", name: "Air Freight" },
+  { id: "sm-sea-fcl", name: "Sea Freight FCL" },
+  { id: "sm-sea-lcl", name: "Sea Freight LCL" },
+  { id: "sm-road", name: "Road Freight" },
+  { id: "sm-rail", name: "Rail Freight" },
+  { id: "sm-customs", name: "Customs Clearance" },
+  { id: "sm-warehousing", name: "Warehousing" },
+  { id: "sm-d2d", name: "Door-to-Door Logistics" },
+  { id: "sm-ecom", name: "E-commerce Fulfilment" },
+];
+
+const INCOTERM_OPTIONS = [
+  { id: "EXW", name: "EXW" },
+  { id: "FCA", name: "FCA" },
+  { id: "CPT", name: "CPT" },
+  { id: "CIP", name: "CIP" },
+  { id: "DAP", name: "DAP" },
+  { id: "DPU", name: "DPU" },
+  { id: "DDP", name: "DDP" },
+  { id: "FAS", name: "FAS" },
+  { id: "FOB", name: "FOB" },
+  { id: "CFR", name: "CFR" },
+  { id: "CIF", name: "CIF" },
+];
+
 const AddShipmentPage = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -547,7 +574,16 @@ const AddShipmentPage = () => {
               );
               return;
             }
-            fn(data);
+            if (url.includes("/api/settings/shippingMode")) {
+              const seen = new Set(DEFAULT_SHIPPING_MODES.map((m) => m.name.toLowerCase()));
+              const merged = [
+                ...DEFAULT_SHIPPING_MODES,
+                ...data.filter((d: any) => d?.name && !seen.has(String(d.name).toLowerCase())),
+              ];
+              fn(merged);
+            } else {
+              fn(data);
+            }
           }
         } catch (error) {
           console.error(`Error fetching data from ${url}:`, error);
@@ -653,7 +689,7 @@ const AddShipmentPage = () => {
   type Option = { id: string; name: string; code?: string };
 
   const [deliveryStatuses, setDeliveryStatuses] = useState<Option[]>([]);
-  const [shippingModes, setShippingModes] = useState<Option[]>([]);
+  const [shippingModes, setShippingModes] = useState<Option[]>(DEFAULT_SHIPPING_MODES);
   const [packagingTypes, setPackagingTypes] = useState<Option[]>([]);
   const [vendors, setVendors] = useState<Option[]>([]);
   const [serviceModes, setServiceModes] = useState<Option[]>([]);
@@ -673,7 +709,8 @@ const AddShipmentPage = () => {
     recipientName: "",
     recipientAddress: "",
     deliveryStatus: "",
-    shippingMode: "Courier", // Default to Courier
+    shippingMode: "International Courier / Express",
+    incoterm: "DDP",
     packaging: "",
     vendor: "",
     serviceMode: "",
@@ -817,7 +854,10 @@ const AddShipmentPage = () => {
       selectedRecipient: selectedRecipient,
 
       // Calculated values from backend
-      calculatedValues: calculatedValues,
+      calculatedValues: {
+        ...(calculatedValues || {}),
+        incoterm: form.incoterm,
+      },
 
       // Additional metadata
       submissionTimestamp: new Date().toISOString(),
@@ -869,7 +909,8 @@ const AddShipmentPage = () => {
         recipientName: "",
         recipientAddress: "",
           deliveryStatus: "",
-          shippingMode: "",
+          shippingMode: "International Courier / Express",
+          incoterm: "DDP",
           packaging: "",
           vendor: "",
           serviceMode: "",
@@ -1017,6 +1058,7 @@ const AddShipmentPage = () => {
           recipientAddress: s.recipientAddress || "",
           deliveryStatus: s.deliveryStatus || "",
           shippingMode: s.shippingMode || "",
+          incoterm: s.calculatedValues?.incoterm || "DDP",
           packaging: s.packaging || "",
           vendor: s.vendor || "",
           serviceMode: s.serviceMode || "",
@@ -1171,6 +1213,7 @@ const AddShipmentPage = () => {
           serviceMode: s.serviceMode || prev.serviceMode,
           packaging: s.packaging || prev.packaging,
           shippingMode: s.shippingMode || prev.shippingMode,
+          incoterm: s.calculatedValues?.incoterm || prev.incoterm,
           deliveryStatus: s.deliveryStatus || prev.deliveryStatus,
         }));
 
@@ -1840,7 +1883,7 @@ const AddShipmentPage = () => {
             </div>
 
             {/* All selects in one row */}
-            <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-6 gap-4">
               {renderSelect(
                 "Shipping Mode",
                 "Select shipping mode",
@@ -1848,6 +1891,14 @@ const AddShipmentPage = () => {
                 form.shippingMode,
                 (value) => handleSelect("shippingMode", value),
                 "shippingMode"
+              )}
+              {renderSelect(
+                "Incoterm",
+                "Select incoterm",
+                INCOTERM_OPTIONS,
+                form.incoterm,
+                (value) => handleSelect("incoterm", value),
+                "incoterm"
               )}
               {renderSelect(
                 "Type of Packaging",

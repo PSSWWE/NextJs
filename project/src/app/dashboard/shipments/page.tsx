@@ -1654,18 +1654,24 @@ export default function ShipmentsPage() {
                           </td>
                         );
                       })()}
-                      {visibleColumns.modeTerm !== false && (
-                        <td className="py-2.5 px-3 whitespace-nowrap">
-                          <div className="font-semibold text-[#0B1F3A] dark:text-slate-100">
-                            {shipment.shippingMode || shipment.serviceMode || "N/A"}
-                          </div>
-                          <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                            {shipment.serviceMode && shipment.serviceMode !== shipment.shippingMode
-                              ? shipment.serviceMode
-                              : shipment.deliveryTime || "—"}
-                          </div>
-                        </td>
-                      )}
+                      {visibleColumns.modeTerm !== false && (() => {
+                        const incoterm = (shipment.calculatedValues as { incoterm?: string } | null)?.incoterm;
+                        const term =
+                          incoterm ||
+                          (shipment.serviceMode && shipment.serviceMode !== shipment.shippingMode
+                            ? shipment.serviceMode
+                            : shipment.deliveryTime || "—");
+                        return (
+                          <td className="py-2.5 px-3 whitespace-nowrap">
+                            <div className="font-semibold text-[#0B1F3A] dark:text-slate-100">
+                              {shipment.shippingMode || shipment.serviceMode || "N/A"}
+                            </div>
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                              {term}
+                            </div>
+                          </td>
+                        );
+                      })()}
                       {visibleColumns.type !== false && (
                         <td className="px-2 sm:px-3 lg:px-4 py-2 sm:py-3">{shipment.packaging || "N/A"}</td>
                       )}
