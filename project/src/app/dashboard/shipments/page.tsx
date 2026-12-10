@@ -249,6 +249,7 @@ export default function ShipmentsPage() {
     | "destination"
     | "totalCost"
     | "invoiceStatus"
+    | "shippingMode"
     | "packaging"
     | "amount"
     | "totalWeight";
@@ -1487,11 +1488,11 @@ export default function ShipmentsPage() {
                   {visibleColumns.modeTerm !== false && (
                     <th className="py-2.5 px-3 text-left font-bold whitespace-nowrap">
                       <button
-                        onClick={() => handleSort("packaging")}
+                        onClick={() => handleSort("shippingMode")}
                         className="inline-flex items-center gap-1 hover:text-[#0057FF] cursor-pointer"
                       >
                         <span>Mode &amp; Term</span>
-                        {getSortIcon("packaging")}
+                        {getSortIcon("shippingMode")}
                       </button>
                     </th>
                   )}
@@ -1636,18 +1637,16 @@ export default function ShipmentsPage() {
                         }
                         const termParts = [
                           incoterm,
-                          shipment.serviceMode && shipment.serviceMode !== shipment.shippingMode
-                            ? shipment.serviceMode
-                            : "",
+                          shipment.packaging,
                         ].filter(Boolean);
                         const term =
                           termParts.length > 0
-                            ? termParts.join(" · ")
-                            : shipment.deliveryTime || "—";
+                            ? termParts.join(" / ")
+                            : shipment.serviceMode || shipment.deliveryTime || "—";
                         return (
                           <td className="py-2.5 px-3 whitespace-nowrap">
                             <div className="font-semibold text-[#0B1F3A] dark:text-slate-100">
-                              {shipment.packaging || "N/A"}
+                              {shipment.shippingMode || shipment.serviceMode || "N/A"}
                             </div>
                             <div className="text-[11px] text-slate-500 dark:text-slate-400">
                               {term}

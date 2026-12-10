@@ -29,6 +29,7 @@ export async function GET(req: Request) {
     | "destination"
     | "totalCost"
     | "invoiceStatus"
+    | "shippingMode"
     | null;
   const sortOrder = (searchParams.get("sortOrder") as "asc" | "desc") || "desc";
 
