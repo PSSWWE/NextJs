@@ -8,6 +8,10 @@ import {
   Award,
   BarChart3,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
   Clock,
   ExternalLink,
   Eye,
@@ -566,16 +570,16 @@ export default function MarketplaceClient({
   }, [snapshot.inquiries, modeFilter, customerTypeFilter, statusFilter, listingDayFilter, searchQuery]);
 
   const [boardPage, setBoardPage] = useState(1);
-  const BOARD_PAGE_SIZE = 10;
-  const totalBoardPages = Math.max(1, Math.ceil(filteredInquiries.length / BOARD_PAGE_SIZE));
+  const [boardPageSize, setBoardPageSize] = useState(8);
+  const totalBoardPages = Math.max(1, Math.ceil(filteredInquiries.length / boardPageSize));
   const safeBoardPage = Math.min(boardPage, totalBoardPages);
   const paginatedBoardInquiries = useMemo(
     () =>
       filteredInquiries.slice(
-        (safeBoardPage - 1) * BOARD_PAGE_SIZE,
-        safeBoardPage * BOARD_PAGE_SIZE
+        (safeBoardPage - 1) * boardPageSize,
+        safeBoardPage * boardPageSize
       ),
-    [filteredInquiries, safeBoardPage]
+    [filteredInquiries, safeBoardPage, boardPageSize]
   );
 
   const handleSelectInquiry = (inqId: number) => {
@@ -1383,7 +1387,7 @@ export default function MarketplaceClient({
 
             <div className="hidden md:flex items-center min-w-0 border-l border-blue-200/80 dark:border-zinc-800 pl-3 sm:pl-4">
               <h1 className="font-display font-extrabold text-[#0B1F3A] dark:text-white text-lg lg:text-xl xl:text-2xl leading-tight tracking-[-0.02em] truncate">
-                Global B2B &amp; B2C Courier, Cargo &amp; Freight{" "}
+                Global B2B &amp; B2C Courier, Cargo &amp; Freight Quotation{" "}
                 <span className="text-[#0057FF] dark:text-sky-400">Marketplace</span>.
               </h1>
             </div>
@@ -1549,7 +1553,7 @@ export default function MarketplaceClient({
               <span>Global B2B &amp; B2C Freight Marketplace</span>
             </div>
             <h1 className="font-display font-extrabold text-[#0B1F3A] dark:text-white text-base leading-tight tracking-[-0.02em]">
-              Global B2B &amp; B2C Courier, Cargo &amp; Freight{" "}
+              Global B2B &amp; B2C Courier, Cargo &amp; Freight Quotation{" "}
               <span className="text-[#0057FF] dark:text-sky-400">Marketplace</span>.
             </h1>
           </div>
@@ -2737,7 +2741,7 @@ export default function MarketplaceClient({
                     </div>
                   ) : (
                     <>
-                      <div className="max-h-[calc(100vh-240px)] min-h-[460px] overflow-y-auto pr-1 space-y-2.5">
+                      <div className="space-y-2.5">
                         {paginatedBoardInquiries.map((inq) => {
                           const active = selectedInquiry?.id === inq.id;
                           const dayInfo = getListingDayInfo(inq.createdAt);
@@ -2820,33 +2824,84 @@ export default function MarketplaceClient({
                         })}
                       </div>
 
-                      {totalBoardPages > 1 && (
-                        <div className="flex items-center justify-between gap-2 pt-1 text-xs">
-                          <span className="text-slate-500 dark:text-slate-400 tabular-nums">
-                            {(safeBoardPage - 1) * BOARD_PAGE_SIZE + 1}–
-                            {Math.min(safeBoardPage * BOARD_PAGE_SIZE, filteredInquiries.length)}{" "}
-                            of {filteredInquiries.length}
+                      {filteredInquiries.length > 0 && (
+                        <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs text-slate-500 dark:text-slate-400">
+                          <span>
+                            Showing {(safeBoardPage - 1) * boardPageSize + 1} to{" "}
+                            {Math.min(safeBoardPage * boardPageSize, filteredInquiries.length)} of{" "}
+                            {filteredInquiries.length} inquiries
                           </span>
-                          <div className="flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              disabled={safeBoardPage <= 1}
-                              onClick={() => setBoardPage((p) => Math.max(1, p - 1))}
-                              className="rounded-lg border border-blue-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-2.5 py-1 font-semibold text-[#0B1F3A] dark:text-slate-200 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed hover:bg-blue-50 dark:hover:bg-zinc-800"
-                            >
-                              Prev
-                            </button>
-                            <span className="px-2 font-semibold text-[#0B1F3A] dark:text-slate-200 tabular-nums">
-                              {safeBoardPage} / {totalBoardPages}
+                          <div className="flex flex-wrap items-center gap-3">
+                            <div className="flex items-center gap-2">
+                              <span>Rows per page</span>
+                              <Select
+                                value={String(boardPageSize)}
+                                onValueChange={(val) => {
+                                  setBoardPageSize(Number(val));
+                                  setBoardPage(1);
+                                }}
+                              >
+                                <SelectTrigger className="h-8 w-[68px] rounded-lg border-0 shadow-none bg-white dark:bg-zinc-900 text-xs font-medium text-[#0B1F3A] dark:text-white">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent className="bg-white dark:bg-zinc-900 border-blue-200 dark:border-zinc-700">
+                                  {[8, 10, 20, 50].map((s) => (
+                                    <SelectItem key={s} value={String(s)}>
+                                      {s}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <span className="font-semibold text-[#0B1F3A] dark:text-white tabular-nums">
+                              Page {safeBoardPage} of {totalBoardPages}
                             </span>
-                            <button
-                              type="button"
-                              disabled={safeBoardPage >= totalBoardPages}
-                              onClick={() => setBoardPage((p) => Math.min(totalBoardPages, p + 1))}
-                              className="rounded-lg border border-blue-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-2.5 py-1 font-semibold text-[#0B1F3A] dark:text-slate-200 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed hover:bg-blue-50 dark:hover:bg-zinc-800"
-                            >
-                              Next
-                            </button>
+                            <div className="flex items-center gap-1">
+                              <Button
+                                type="button"
+                                size="icon"
+                                variant="ghost"
+                                disabled={safeBoardPage <= 1}
+                                onClick={() => setBoardPage(1)}
+                                aria-label="First page"
+                                className="h-8 w-8 rounded-lg bg-white/80 dark:bg-zinc-900 hover:bg-blue-50 dark:hover:bg-zinc-800 cursor-pointer"
+                              >
+                                <ChevronsLeft className="w-3.5 h-3.5" />
+                              </Button>
+                              <Button
+                                type="button"
+                                size="icon"
+                                variant="ghost"
+                                disabled={safeBoardPage <= 1}
+                                onClick={() => setBoardPage((p) => Math.max(1, p - 1))}
+                                aria-label="Previous page"
+                                className="h-8 w-8 rounded-lg bg-white/80 dark:bg-zinc-900 hover:bg-blue-50 dark:hover:bg-zinc-800 cursor-pointer"
+                              >
+                                <ChevronLeft className="w-3.5 h-3.5" />
+                              </Button>
+                              <Button
+                                type="button"
+                                size="icon"
+                                variant="ghost"
+                                disabled={safeBoardPage >= totalBoardPages}
+                                onClick={() => setBoardPage((p) => Math.min(totalBoardPages, p + 1))}
+                                aria-label="Next page"
+                                className="h-8 w-8 rounded-lg bg-white/80 dark:bg-zinc-900 hover:bg-blue-50 dark:hover:bg-zinc-800 cursor-pointer"
+                              >
+                                <ChevronRight className="w-3.5 h-3.5" />
+                              </Button>
+                              <Button
+                                type="button"
+                                size="icon"
+                                variant="ghost"
+                                disabled={safeBoardPage >= totalBoardPages}
+                                onClick={() => setBoardPage(totalBoardPages)}
+                                aria-label="Last page"
+                                className="h-8 w-8 rounded-lg bg-white/80 dark:bg-zinc-900 hover:bg-blue-50 dark:hover:bg-zinc-800 cursor-pointer"
+                              >
+                                <ChevronsRight className="w-3.5 h-3.5" />
+                              </Button>
+                            </div>
                           </div>
                         </div>
                       )}
