@@ -1343,12 +1343,16 @@ export default function MarketplaceClient({
               />
             </Link>
 
-            <div className="hidden md:flex flex-col min-w-0 border-l border-blue-200/80 dark:border-zinc-800 pl-3 sm:pl-4">
-              <div className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.11em] text-[#0057FF] dark:text-sky-400 leading-tight">
-                <Globe2 className="w-3 h-3 shrink-0" />
-                <span className="truncate">Global B2B &amp; B2C Freight Marketplace</span>
+            <div className="hidden md:flex items-center gap-3 sm:gap-4 min-w-0 border-l border-blue-200/80 dark:border-zinc-800 pl-3 sm:pl-4">
+              <div className="hidden xl:inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.09em] text-[#0057FF] dark:text-sky-400 leading-[1.2] max-w-[140px] shrink-0">
+                <Globe2 className="w-3.5 h-3.5 shrink-0" />
+                <span>Global B2B &amp; B2C Freight Marketplace</span>
               </div>
-              <h1 className="font-display font-extrabold text-[#0B1F3A] dark:text-white text-sm lg:text-base xl:text-lg leading-tight tracking-[-0.02em] truncate">
+              <span
+                className="hidden xl:block h-6 w-px bg-blue-200 dark:bg-zinc-700 shrink-0"
+                aria-hidden="true"
+              />
+              <h1 className="font-display font-extrabold text-[#0B1F3A] dark:text-white text-base sm:text-lg lg:text-xl xl:text-[22px] leading-tight tracking-[-0.025em] truncate">
                 Global courier, cargo &amp; freight{" "}
                 <span className="text-[#0057FF] dark:text-sky-400">quotes</span> in one place.
               </h1>

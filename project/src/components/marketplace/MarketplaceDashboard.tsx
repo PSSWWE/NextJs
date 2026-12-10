@@ -7,15 +7,9 @@ import {
   Award,
   BarChart3,
   Bot,
-  CheckCircle2,
-  Clock,
   DollarSign,
-  Globe2,
   Loader2,
-  PackageCheck,
-  ShieldCheck,
   Star,
-  TrendingUp,
   Truck,
   Users,
 } from "lucide-react";
@@ -95,102 +89,71 @@ export default function MarketplaceDashboard({
     displayCurrency
   );
 
+  const verifiedPct =
+    stats.totalVendors > 0
+      ? Math.round((stats.verifiedVendors / stats.totalVendors) * 100)
+      : 0;
+
   const kpiCards = [
     {
-      label: "Total Shipping RFQs",
+      label: "Shipping RFQs",
       value: stats.totalInquiries.toLocaleString(),
-      sub: "All verified inquiries",
+      primaryHint: "Total verified inquiries",
+      secondaryLeft: `Open: ${stats.openInquiries.toLocaleString()}`,
+      secondaryRight: "Live quotes",
       icon: Activity,
       tone: "from-blue-50/90 via-white to-white dark:from-blue-950/30 dark:via-zinc-900 dark:to-zinc-900 border-blue-200/80 dark:border-blue-900/50",
       iconColor: "text-[#0057FF]",
     },
     {
-      label: "Open RFQs",
-      value: stats.openInquiries.toLocaleString(),
-      sub: "Accepting live quotes",
-      icon: TrendingUp,
-      tone: "from-emerald-50/90 via-white to-white dark:from-emerald-950/30 dark:via-zinc-900 dark:to-zinc-900 border-emerald-200/80 dark:border-emerald-900/50",
-      iconColor: "text-emerald-600",
-    },
-    {
-      label: "Pending Quotations",
-      value: stats.pendingQuotations.toLocaleString(),
-      sub: "Open RFQs awaiting 1st bid",
-      icon: Clock,
+      label: "Quotations",
+      value: stats.totalQuotes.toLocaleString(),
+      primaryHint: "Competitive provider bids",
+      secondaryLeft: `Pending: ${stats.pendingQuotations.toLocaleString()}`,
+      secondaryRight: `Avg ${stats.avgQuotesPerRfq.toFixed(1)} / RFQ`,
+      icon: BarChart3,
       tone: "from-amber-50/90 via-white to-white dark:from-amber-950/30 dark:via-zinc-900 dark:to-zinc-900 border-amber-200/80 dark:border-amber-900/50",
       iconColor: "text-amber-600",
     },
     {
-      label: "Received Quotations",
-      value: stats.totalQuotes.toLocaleString(),
-      sub: "Competitive provider bids",
-      icon: BarChart3,
-      tone: "from-indigo-50/90 via-white to-white dark:from-indigo-950/30 dark:via-zinc-900 dark:to-zinc-900 border-indigo-200/80 dark:border-indigo-900/50",
-      iconColor: "text-indigo-600",
-    },
-    {
-      label: "Registered Providers",
+      label: "Logistics Providers",
       value: stats.totalVendors.toLocaleString(),
-      sub: "Global logistics partners",
+      primaryHint: "Registered global partners",
+      secondaryLeft: `Verified: ${stats.verifiedVendors.toLocaleString()}`,
+      secondaryRight: `${verifiedPct}% KYC`,
       icon: Truck,
       tone: "from-sky-50/90 via-white to-white dark:from-sky-950/30 dark:via-zinc-900 dark:to-zinc-900 border-sky-200/80 dark:border-sky-900/50",
       iconColor: "text-sky-600",
     },
     {
-      label: "Verified Providers",
-      value: stats.verifiedVendors.toLocaleString(),
-      sub: `${stats.totalVendors > 0 ? Math.round((stats.verifiedVendors / stats.totalVendors) * 100) : 0}% KYC & email verified`,
-      icon: ShieldCheck,
-      tone: "from-violet-50/90 via-white to-white dark:from-violet-950/30 dark:via-zinc-900 dark:to-zinc-900 border-violet-200/80 dark:border-violet-900/50",
-      iconColor: "text-violet-600",
-    },
-    {
-      label: "Active Customers",
+      label: "Customers & Hubs",
       value: stats.activeCustomers.toLocaleString(),
-      sub: "Exporters, importers & B2C",
+      primaryHint: "Exporters, importers & B2C",
+      secondaryLeft: `Hubs: ${stats.countriesCovered.toLocaleString()} countries`,
+      secondaryRight: "Global lanes",
       icon: Users,
       tone: "from-cyan-50/90 via-white to-white dark:from-cyan-950/30 dark:via-zinc-900 dark:to-zinc-900 border-cyan-200/80 dark:border-cyan-900/50",
       iconColor: "text-cyan-600",
     },
     {
-      label: "Awarded Shipments",
+      label: "Shipments",
       value: stats.activeShipments.toLocaleString(),
-      sub: "Matched & in execution",
+      primaryHint: "Awarded & in execution",
+      secondaryLeft: `Completed: ${stats.completedShipments.toLocaleString()}`,
+      secondaryRight: "Delivered",
       icon: Award,
       tone: "from-teal-50/90 via-white to-white dark:from-teal-950/30 dark:via-zinc-900 dark:to-zinc-900 border-teal-200/80 dark:border-teal-900/50",
       iconColor: "text-teal-600",
     },
     {
-      label: "Completed Shipments",
-      value: stats.completedShipments.toLocaleString(),
-      sub: "Delivered milestones",
-      icon: PackageCheck,
-      tone: "from-lime-50/90 via-white to-white dark:from-lime-950/30 dark:via-zinc-900 dark:to-zinc-900 border-lime-200/80 dark:border-lime-900/50",
-      iconColor: "text-lime-700",
-    },
-    {
       label: "Total Freight Value",
       value: formatMoney(convertedFreightValue, displayCurrency),
-      sub: "Awarded contract volume",
+      primaryHint: "Awarded contract volume",
+      secondaryLeft: `Liquidity: ${stats.avgQuotesPerRfq.toFixed(1)}`,
+      secondaryRight: `${stats.countriesCovered} hubs`,
       icon: DollarSign,
       tone: "from-emerald-50/90 via-white to-white dark:from-emerald-950/30 dark:via-zinc-900 dark:to-zinc-900 border-emerald-200/80 dark:border-emerald-900/50",
       iconColor: "text-emerald-700",
-    },
-    {
-      label: "Countries Connected",
-      value: stats.countriesCovered.toLocaleString(),
-      sub: "Origin & destination hubs",
-      icon: Globe2,
-      tone: "from-purple-50/90 via-white to-white dark:from-purple-950/30 dark:via-zinc-900 dark:to-zinc-900 border-purple-200/80 dark:border-purple-900/50",
-      iconColor: "text-purple-600",
-    },
-    {
-      label: "Avg Quotes / RFQ",
-      value: stats.avgQuotesPerRfq.toFixed(1),
-      sub: "Marketplace liquidity",
-      icon: CheckCircle2,
-      tone: "from-rose-50/90 via-white to-white dark:from-rose-950/30 dark:via-zinc-900 dark:to-zinc-900 border-rose-200/80 dark:border-rose-900/50",
-      iconColor: "text-rose-600",
     },
   ];
 
@@ -206,14 +169,14 @@ export default function MarketplaceDashboard({
 
   return (
     <div className="space-y-6">
-      {/* 12 Real-Time DB KPI Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3">
+      {/* 6 Combined Real-Time DB KPI Square Cards */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         {kpiCards.map((kpi) => {
           const Icon = kpi.icon;
           return (
             <div
               key={kpi.label}
-              className={`rounded-2xl border bg-gradient-to-br ${kpi.tone} p-4 shadow-2xs transition-all hover:shadow-sm`}
+              className={`rounded-2xl border bg-gradient-to-br ${kpi.tone} p-4 shadow-2xs transition-all hover:shadow-sm min-h-[154px] flex flex-col justify-between`}
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 truncate">
@@ -221,12 +184,18 @@ export default function MarketplaceDashboard({
                 </span>
                 <Icon className={`w-4 h-4 shrink-0 ${kpi.iconColor}`} />
               </div>
-              <p className="font-display text-xl sm:text-2xl font-extrabold text-[#0B1F3A] dark:text-white tabular-nums mt-2 truncate">
-                {kpi.value}
-              </p>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 truncate">
-                {kpi.sub}
-              </p>
+              <div className="my-2">
+                <p className="font-display text-xl sm:text-2xl font-extrabold text-[#0B1F3A] dark:text-white tabular-nums truncate">
+                  {kpi.value}
+                </p>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                  {kpi.primaryHint}
+                </p>
+              </div>
+              <div className="pt-2 border-t border-slate-200/70 dark:border-zinc-800/80 flex items-center justify-between gap-1 text-[10px] font-semibold text-slate-600 dark:text-slate-300">
+                <span className="truncate">{kpi.secondaryLeft}</span>
+                <span className="text-slate-400 dark:text-slate-500 shrink-0">{kpi.secondaryRight}</span>
+              </div>
             </div>
           );
         })}
