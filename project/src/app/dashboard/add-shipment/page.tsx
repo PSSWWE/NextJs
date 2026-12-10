@@ -26,7 +26,7 @@ import {
   FaTrash,
 } from "react-icons/fa";
 import BulkUploadModal from "@/components/BulkUploadModal";
-import { ChevronDown, Upload } from "lucide-react";
+import { Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Upload } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Country, State } from "country-state-city";
 import { matchHsCode, type HsCodeItem } from "@/lib/matchHsCode";
@@ -1432,15 +1432,63 @@ const AddShipmentPage = () => {
     );
   };
 
+  const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4>(1);
+
+  const WIZARD_STEPS = [
+    { id: 1 as const, label: "Origin & Destination" },
+    { id: 2 as const, label: "Package Details" },
+    { id: 3 as const, label: "Service Selection" },
+    { id: 4 as const, label: "Review & Confirm" },
+  ];
+
+  const handleNextStep = () => {
+    if (currentStep === 1) {
+      if (!form.trackingId.trim()) {
+        toast.error("Please enter or wait for Tracking #");
+        return;
+      }
+      if (!form.senderName.trim()) {
+        toast.error("Please select or enter Sender / Origin customer");
+        return;
+      }
+      if (!form.recipientName.trim()) {
+        toast.error("Please select or enter Recipient / Destination customer");
+        return;
+      }
+      setCurrentStep(2);
+      return;
+    }
+    if (currentStep === 2) {
+      if (packages.length === 0 || totals.weight <= 0) {
+        toast.error("Please enter package weight before continuing");
+        return;
+      }
+      setCurrentStep(3);
+      return;
+    }
+    if (currentStep === 3) {
+      setCurrentStep(4);
+    }
+  };
+
   return (
     <div className="w-full px-2 sm:px-4 lg:px-6 xl:px-8 py-4 sm:py-6 text-foreground h-[calc(100vh-64px)] overflow-y-auto">
-      <form onSubmit={handleSubmit}>
+      <form
+        onSubmit={(e) => {
+          if (currentStep < 4) {
+            e.preventDefault();
+            handleNextStep();
+            return;
+          }
+          handleSubmit(e);
+        }}
+      >
         {/* Record shipment header */}
         <div className="flex items-center justify-between gap-2 mb-4 sm:mb-6">
           <div className="flex items-center gap-2">
             <FaBoxOpen className="text-lg sm:text-xl text-primary" />
             <h1 className="text-xl sm:text-2xl lg:text-3xl font-semibold">
-              Add shipment
+              {editId ? "Edit shipment" : "Add shipment"}
             </h1>
           </div>
           <Button
@@ -1452,6 +1500,61 @@ const AddShipmentPage = () => {
             <span>Import shipment</span>
           </Button>
         </div>
+
+        {/* 4-Step Wizard Stepper */}
+        <div className="mb-6 px-2 sm:px-6">
+          <div className="relative flex items-start justify-between max-w-4xl mx-auto">
+            <div
+              className="absolute top-4 left-6 right-6 h-0.5 bg-slate-200 dark:bg-zinc-800 -z-0"
+              aria-hidden="true"
+            />
+            {WIZARD_STEPS.map((step) => {
+              const isActive = currentStep === step.id;
+              const isCompleted = currentStep > step.id;
+              return (
+                <button
+                  key={step.id}
+                  type="button"
+                  onClick={() => {
+                    if (step.id <= currentStep) {
+                      setCurrentStep(step.id);
+                    } else if (step.id === currentStep + 1) {
+                      handleNextStep();
+                    }
+                  }}
+                  className="relative z-10 flex flex-col items-center gap-1.5 group cursor-pointer bg-transparent"
+                >
+                  <span
+                    className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-xs sm:text-sm font-bold transition-all ${
+                      isActive
+                        ? "bg-blue-600 text-white shadow-md ring-4 ring-blue-100 dark:ring-blue-950/60"
+                        : isCompleted
+                          ? "bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 border border-blue-300 dark:border-blue-800"
+                          : "bg-white dark:bg-zinc-900 text-slate-400 dark:text-slate-500 border border-slate-200 dark:border-zinc-700"
+                    }`}
+                  >
+                    {isCompleted ? <Check className="w-4 h-4" /> : step.id}
+                  </span>
+                  <span
+                    className={`text-[11px] sm:text-xs font-semibold text-center whitespace-nowrap ${
+                      isActive
+                        ? "text-blue-600 dark:text-sky-400"
+                        : isCompleted
+                          ? "text-slate-700 dark:text-slate-200"
+                          : "text-slate-400 dark:text-slate-500"
+                    }`}
+                  >
+                    {step.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* STEP 1: Origin & Destination */}
+        {currentStep === 1 && (
+          <>
 
         {/* Shipment Info Section */}
         <div className="mb-4 sm:mb-6">
@@ -1895,7 +1998,12 @@ const AddShipmentPage = () => {
             </CardContent>
           </Card>
         </div>
+          </>
+        )}
 
+        {/* STEP 3: Service Selection (Shipping Info + Rate & Taxes) */}
+        {currentStep === 3 && (
+          <>
         {/* Shipping Information Section */}
         <Card className="bg-card border border-border shadow-sm mb-4">
           <CardContent className="p-4">
@@ -1957,7 +2065,12 @@ const AddShipmentPage = () => {
             </div>
           </CardContent>
         </Card>
+          </>
+        )}
 
+        {/* STEP 2: Package Details */}
+        {currentStep === 2 && (
+          <>
         {/* Package Information Section */}
         <Card className="bg-card border border-border shadow-sm mb-4 sm:mb-6">
           <CardContent className="p-3 sm:p-4">
@@ -2208,8 +2321,11 @@ const AddShipmentPage = () => {
             </div>
         </CardContent>
       </Card>
+          </>
+        )}
 
-        {/* Rate & Taxes Information Section */}
+        {/* STEP 3 CONTINUED: Rate & Taxes (shown inside Step 3) */}
+        {currentStep === 3 && (
         <Card className="bg-card border border-border shadow-sm mb-4 sm:mb-6">
           <CardContent className="p-3 sm:p-4">
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 mb-4">
@@ -2371,12 +2487,146 @@ const AddShipmentPage = () => {
               >
                 Price list calculation
               </Button>
-              <Button type="submit" disabled={isSubmitting} className="bg-green-500 w-full sm:w-auto">
-                {isSubmitting ? "Saving..." : "Save"}
-              </Button>
             </div>
           </CardContent>
         </Card>
+        )}
+
+        {/* STEP 4: Review & Confirm */}
+        {currentStep === 4 && (
+          <Card className="bg-card border border-border shadow-sm mb-4 sm:mb-6">
+            <CardContent className="p-4 sm:p-6 space-y-5">
+              <div className="flex items-center gap-2 border-b border-border pb-3">
+                <CheckCircle2 className="w-5 h-5 text-blue-600" />
+                <div>
+                  <h2 className="text-base sm:text-lg font-semibold">Review &amp; Confirm Shipment</h2>
+                  <p className="text-xs text-muted-foreground">
+                    Verify origin, destination, package details, service mode, and pricing before saving.
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                <div className="rounded-xl border border-border p-4 space-y-1.5 bg-muted/30">
+                  <p className="text-xs font-bold uppercase tracking-wider text-blue-600">
+                    Origin (Sender)
+                  </p>
+                  <p className="font-semibold">{form.senderName || "—"}</p>
+                  <p className="text-xs text-muted-foreground">{form.senderAddress || "—"}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {[selectedSender?.City, selectedSender?.State, selectedSender?.Country]
+                      .filter(Boolean)
+                      .join(", ") || "—"}
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-border p-4 space-y-1.5 bg-muted/30">
+                  <p className="text-xs font-bold uppercase tracking-wider text-purple-600">
+                    Destination (Recipient)
+                  </p>
+                  <p className="font-semibold">{form.recipientName || "—"}</p>
+                  <p className="text-xs text-muted-foreground">{form.recipientAddress || "—"}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {[selectedRecipient?.City, selectedRecipient?.State, selectedRecipient?.Country]
+                      .filter(Boolean)
+                      .join(", ") || "—"}
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-border p-4 space-y-1.5 bg-muted/30">
+                  <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                    Booking &amp; Service
+                  </p>
+                  <p>
+                    <span className="text-muted-foreground">Booking #:</span>{" "}
+                    <span className="font-semibold">{form.invoiceNumber || "Auto-generated"}</span>
+                  </p>
+                  <p>
+                    <span className="text-muted-foreground">Tracking #:</span>{" "}
+                    <span className="font-semibold">{form.trackingId || "—"}</span>
+                  </p>
+                  <p>
+                    <span className="text-muted-foreground">Mode &amp; Term:</span>{" "}
+                    <span className="font-semibold">
+                      {form.shippingMode || "—"} · {form.incoterm || "DDP"}
+                    </span>
+                  </p>
+                  <p>
+                    <span className="text-muted-foreground">Vendor / Service:</span>{" "}
+                    <span className="font-semibold">
+                      {[form.vendor, form.serviceMode, form.packaging].filter(Boolean).join(" · ") || "—"}
+                    </span>
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-border p-4 space-y-1.5 bg-muted/30">
+                  <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                    Packages &amp; Pricing
+                  </p>
+                  <p>
+                    <span className="text-muted-foreground">Packages:</span>{" "}
+                    <span className="font-semibold">
+                      {totals.amount} pcs · {totals.weight} kg (Vol: {totals.weightVol} kg)
+                    </span>
+                  </p>
+                  <p>
+                    <span className="text-muted-foreground">Price:</span>{" "}
+                    <span className="font-semibold">PKR {Number(form.price || 0).toLocaleString()}</span>
+                  </p>
+                  <p>
+                    <span className="text-muted-foreground">Discount / Fuel / Profit:</span>{" "}
+                    <span className="font-semibold">
+                      {form.discount || 0}% · PKR {form.fuelSurcharge || 0} · {form.profitPercentage || 0}%
+                    </span>
+                  </p>
+                  <p className="pt-1 text-base font-bold text-emerald-600">
+                    TOTAL: PKR{" "}
+                    {(calculatedValues.total > 0
+                      ? calculatedValues.total
+                      : Number(form.price || 0)
+                    ).toLocaleString()}
+                  </p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Wizard Navigation Footer */}
+        <div className="flex items-center justify-between gap-3 pt-2 pb-6 border-t border-border">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={currentStep === 1}
+            onClick={() => setCurrentStep((s) => (s > 1 ? ((s - 1) as 1 | 2 | 3 | 4) : s))}
+            className="inline-flex items-center gap-1.5"
+          >
+            <ChevronLeft className="w-4 h-4" />
+            <span>Back</span>
+          </Button>
+
+          <div className="flex items-center gap-2">
+            {currentStep < 4 ? (
+              <Button
+                type="button"
+                onClick={handleNextStep}
+                className="bg-blue-600 hover:bg-blue-700 text-white inline-flex items-center gap-1.5"
+              >
+                <span>Next Step</span>
+                <ChevronRight className="w-4 h-4" />
+              </Button>
+            ) : (
+              <Button
+                type="submit"
+                disabled={isSubmitting}
+                className="bg-emerald-600 hover:bg-emerald-700 text-white inline-flex items-center gap-1.5"
+              >
+                <CheckCircle2 className="w-4 h-4" />
+                <span>{isSubmitting ? "Saving..." : editId ? "Update Shipment" : "Save Shipment"}</span>
+              </Button>
+            )}
+          </div>
+        </div>
       </form>
 
       {/* Import shipments modal */}
