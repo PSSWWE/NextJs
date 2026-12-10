@@ -67,6 +67,7 @@ const shipmentColumns: ColumnOption[] = [
   { id: "bookingNumber", label: "Booking #" },
   { id: "parties", label: "Sender / Recipient" },
   { id: "country", label: "Route" },
+  { id: "modeTerm", label: "Mode & Term" },
   { id: "type", label: "Type" },
   { id: "weight", label: "Weight / CBM" },
   { id: "tracking", label: "Tracking" },
@@ -93,6 +94,7 @@ export default function ShipmentsPage() {
     bookingNumber: true,
     parties: true,
     country: true,
+    modeTerm: true,
     type: true,
     weight: true,
     tracking: true,
@@ -1499,6 +1501,11 @@ export default function ShipmentsPage() {
                       </button>
                     </th>
                   )}
+                  {visibleColumns.modeTerm !== false && (
+                    <th className="py-2.5 px-3 text-left font-bold whitespace-nowrap">
+                      Mode &amp; Term
+                    </th>
+                  )}
                   {visibleColumns.type !== false && (
                     <th className="px-2 sm:px-3 lg:px-4 py-2 text-left">
                       <button
@@ -1647,6 +1654,18 @@ export default function ShipmentsPage() {
                           </td>
                         );
                       })()}
+                      {visibleColumns.modeTerm !== false && (
+                        <td className="py-2.5 px-3 whitespace-nowrap">
+                          <div className="font-semibold text-[#0B1F3A] dark:text-slate-100">
+                            {shipment.shippingMode || shipment.serviceMode || "N/A"}
+                          </div>
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                            {shipment.serviceMode && shipment.serviceMode !== shipment.shippingMode
+                              ? shipment.serviceMode
+                              : shipment.deliveryTime || "—"}
+                          </div>
+                        </td>
+                      )}
                       {visibleColumns.type !== false && (
                         <td className="px-2 sm:px-3 lg:px-4 py-2 sm:py-3">{shipment.packaging || "N/A"}</td>
                       )}
@@ -1655,17 +1674,17 @@ export default function ShipmentsPage() {
                         const w = Number(shipment.width || 0);
                         const h = Number(shipment.height || 0);
                         const pcs = Number(shipment.amount || 1);
-                        const cbmVal =
+                        const cbmStr =
                           l > 0 && w > 0 && h > 0
-                            ? Number(((l * w * h * pcs) / 1000000).toFixed(2))
-                            : 0;
+                            ? ((l * w * h * pcs) / 1000000).toFixed(2)
+                            : "0.00";
                         return (
                           <td className="px-2 sm:px-3 lg:px-4 py-2 sm:py-3 whitespace-nowrap">
                             <div className="font-semibold text-slate-900 dark:text-white tabular-nums">
                               {shipment.totalWeight || shipment.weight || 0} kg
                             </div>
                             <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
-                              {pcs} pcs{cbmVal > 0 ? ` · ${cbmVal} CBM` : ""}
+                              {pcs} pcs · {cbmStr} CBM
                             </div>
                           </td>
                         );
