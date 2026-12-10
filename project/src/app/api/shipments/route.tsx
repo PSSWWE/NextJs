@@ -160,7 +160,81 @@ export async function GET(req: Request) {
 
     const totalValue = Number(sumResult._sum.totalCost || 0);
 
-    return NextResponse.json({ shipments, total, grandTotal, bookedCount, inTransitCount, deliveredCount, cancelledCount, totalValue });
+    const resolveCountryLabel = (raw?: string | null): string => {
+      const val = (raw ?? "").trim();
+      if (!val) return "";
+      if (val.length === 2) {
+        return Country.getCountryByCode(val.toUpperCase())?.name ?? val;
+      }
+      return val;
+    };
+
+    const senderNames = Array.from(new Set(shipments.map((s) => s.senderName).filter(Boolean)));
+    const recipientNames = Array.from(new Set(shipments.map((s) => s.recipientName).filter(Boolean)));
+
+    const [matchedCustomers, matchedRecipients] = await Promise.all([
+      senderNames.length > 0
+        ? prisma.customers.findMany({
+            where: {
+              ...orgWhere(session),
+              OR: [
+                { CompanyName: { in: senderNames } },
+                { PersonName: { in: senderNames } },
+              ],
+            },
+            select: { CompanyName: true, PersonName: true, City: true, Country: true },
+          })
+        : Promise.resolve([]),
+      recipientNames.length > 0
+        ? prisma.recipients.findMany({
+            where: {
+              ...orgWhere(session),
+              OR: [
+                { CompanyName: { in: recipientNames } },
+                { PersonName: { in: recipientNames } },
+              ],
+            },
+            select: { CompanyName: true, PersonName: true, City: true, Country: true },
+          })
+        : Promise.resolve([]),
+    ]);
+
+    const customerMap = new Map<string, { city: string; country: string }>();
+    for (const c of matchedCustomers) {
+      const info = { city: c.City?.trim() || "", country: resolveCountryLabel(c.Country) };
+      if (c.CompanyName) customerMap.set(c.CompanyName.toLowerCase(), info);
+      if (c.PersonName) customerMap.set(c.PersonName.toLowerCase(), info);
+    }
+
+    const recipientMap = new Map<string, { city: string; country: string }>();
+    for (const r of matchedRecipients) {
+      const info = { city: r.City?.trim() || "", country: resolveCountryLabel(r.Country) };
+      if (r.CompanyName) recipientMap.set(r.CompanyName.toLowerCase(), info);
+      if (r.PersonName) recipientMap.set(r.PersonName.toLowerCase(), info);
+    }
+
+    const enrichedShipments = shipments.map((s) => {
+      const originMatch = customerMap.get((s.senderName || "").toLowerCase());
+      const destMatch = recipientMap.get((s.recipientName || "").toLowerCase());
+      return {
+        ...s,
+        originCity: originMatch?.city || "",
+        originCountry: originMatch?.country || "",
+        destinationCity: destMatch?.city || "",
+        destinationCountry: destMatch?.country || resolveCountryLabel(s.destination),
+      };
+    });
+
+    return NextResponse.json({
+      shipments: enrichedShipments,
+      total,
+      grandTotal,
+      bookedCount,
+      inTransitCount,
+      deliveredCount,
+      cancelledCount,
+      totalValue,
+    });
   } catch (error) {
     console.error('Error in shipments API:', error);
     return NextResponse.json(

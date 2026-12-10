@@ -66,7 +66,7 @@ const shipmentColumns: ColumnOption[] = [
   { id: "date", label: "Date" },
   { id: "bookingNumber", label: "Booking #" },
   { id: "parties", label: "Sender / Recipient" },
-  { id: "country", label: "Country" },
+  { id: "country", label: "Route" },
   { id: "type", label: "Type" },
   { id: "weight", label: "Weight / CBM" },
   { id: "tracking", label: "Tracking" },
@@ -1434,20 +1434,20 @@ export default function ShipmentsPage() {
       </div>
 
       {/* Shipments Table */}
-      <Card className="shadow-xl rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 min-w-0 w-full">
-        <CardContent className="p-3 sm:p-4 lg:p-6 overflow-x-auto min-w-0">
+      <Card className="rounded-2xl border border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xs overflow-hidden min-w-0 w-full">
+        <CardContent className="p-0 overflow-x-auto min-w-0">
           {shipments.length === 0 ? (
-            <p className="text-gray-600 dark:text-gray-400 text-center py-10 text-lg">
+            <p className="text-slate-400 text-center py-10 text-sm">
               No shipments found.
             </p>
           ) : (
-            <table className="min-w-full table-auto border-separate border-spacing-y-2 sm:border-spacing-y-4">
-              <thead>
-                <tr className="text-xs sm:text-sm text-gray-500 dark:text-gray-300">
-                  <th className="w-12 px-2 sm:px-3 lg:px-4 py-2 text-left">
+            <table className="w-full text-xs text-left">
+              <thead className="bg-slate-50 dark:bg-zinc-950 border-b border-blue-100 dark:border-zinc-800 text-slate-600 dark:text-slate-300">
+                <tr>
+                  <th className="w-10 py-2.5 px-3 text-left font-bold">
                     <input 
                       type="checkbox" 
-                      className="rounded border-gray-300 dark:border-gray-700 text-indigo-600 focus:ring-indigo-500 h-4 w-4 cursor-pointer"
+                      className="rounded border-blue-300 dark:border-zinc-700 text-[#0057FF] focus:ring-[#0057FF] h-4 w-4 cursor-pointer"
                       checked={shipments.length > 0 && selectedShipmentIds.length === shipments.length}
                       onChange={handleSelectAll}
                     />
@@ -1489,13 +1489,12 @@ export default function ShipmentsPage() {
                     </th>
                   )}
                   {visibleColumns.country !== false && (
-                    <th className="px-2 sm:px-3 lg:px-4 py-2 text-left">
+                    <th className="py-2.5 px-3 text-left font-bold whitespace-nowrap">
                       <button
                         onClick={() => handleSort("destination")}
-                        className="flex items-center hover:text-gray-700 dark:hover:text-gray-200"
+                        className="inline-flex items-center gap-1 hover:text-[#0057FF] cursor-pointer"
                       >
-                        <span className="hidden sm:inline">Country</span>
-                        <span className="sm:hidden">D</span>
+                        <span>Route</span>
                         {getSortIcon("destination")}
                       </button>
                     </th>
@@ -1557,15 +1556,15 @@ export default function ShipmentsPage() {
                 </tr>
               </thead>
               <AnimatePresence>
-                <tbody className="text-xs sm:text-sm text-gray-700 dark:text-gray-200 font-light">
+                <tbody className="divide-y divide-blue-100/70 dark:divide-zinc-800 text-xs text-slate-700 dark:text-slate-200">
                   {shipments.map((shipment) => (
                     <motion.tr
                       key={shipment.id}
-                      className="bg-white dark:bg-gray-800 rounded-lg shadow-sm hover:shadow-md transition-shadow duration-300"
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -10 }}
-                      transition={{ duration: 0.3 }}
+                      className="hover:bg-[#F5F9FF]/70 dark:hover:bg-zinc-800/40 transition-colors"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.2 }}
                     >
                       <td className="w-12 px-2 sm:px-3 lg:px-4 py-2 sm:py-3">
                         <input 
@@ -1618,12 +1617,36 @@ export default function ShipmentsPage() {
                           </div>
                         </td>
                       )}
-                      {visibleColumns.country !== false && (
-                        <td className="px-2 sm:px-3 lg:px-4 py-2 sm:py-3">
-                          <span className="hidden sm:inline">{getCountryName(shipment.destination)}</span>
-                          <span className="sm:hidden">{getCountryName(shipment.destination)?.substring(0, 8)}...</span>
-                        </td>
-                      )}
+                      {visibleColumns.country !== false && (() => {
+                        const sh = shipment as typeof shipment & {
+                          originCity?: string;
+                          originCountry?: string;
+                          destinationCity?: string;
+                          destinationCountry?: string;
+                        };
+                        const origLabel = [sh.originCity, sh.originCountry].filter(Boolean).join(", ");
+                        const destCountryName = sh.destinationCountry || getCountryName(shipment.destination);
+                        const destLabel = [sh.destinationCity, destCountryName].filter(Boolean).join(", ");
+                        return (
+                          <td className="py-2.5 px-3 whitespace-nowrap">
+                            {origLabel ? (
+                              <>
+                                <div className="font-semibold text-[#0B1F3A] dark:text-slate-100">
+                                  {origLabel}
+                                </div>
+                                <div className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400">
+                                  <ArrowRight className="h-3 w-3 shrink-0 text-slate-400" />
+                                  <span>{destLabel}</span>
+                                </div>
+                              </>
+                            ) : (
+                              <div className="font-semibold text-[#0B1F3A] dark:text-slate-100">
+                                {destLabel}
+                              </div>
+                            )}
+                          </td>
+                        );
+                      })()}
                       {visibleColumns.type !== false && (
                         <td className="px-2 sm:px-3 lg:px-4 py-2 sm:py-3">{shipment.packaging || "N/A"}</td>
                       )}
