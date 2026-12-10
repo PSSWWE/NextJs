@@ -54,6 +54,7 @@ import {
   Legend,
 } from "@/components/charts";
 import { Country } from "country-state-city";
+import { format, parseISO } from "date-fns";
 import { getCountryNameFromCode } from "@/lib/utils";
 import { getTrackingUrl } from "@/lib/tracking-links";
 import CountryRevenueMap from "@/components/CountryRevenueMap";
@@ -163,12 +164,22 @@ const DashboardPage = () => {
       senderName: string;
       recipientName: string;
       destination: string;
+      originCity?: string;
+      originCountry?: string;
+      destinationCity?: string;
+      destinationCountry?: string;
       totalCost: number;
       status: string;
       invoiceStatus: string;
+      shippingMode?: string | null;
       packaging: string;
       amount: number;
       totalWeight: number;
+      length?: number;
+      width?: number;
+      height?: number;
+      calculatedValues?: unknown;
+      deliveryTime?: string | null;
       shipmentDate: Date;
       createdAt: string;
       serviceMode?: string | null;
@@ -723,136 +734,209 @@ const DashboardPage = () => {
             {/* Tab Content */}
             <div className="overflow-x-auto">
               {activeTab === 'shipments' ? (
-                /* Shipments Table */
-                <table className="min-w-full table-auto border-separate border-spacing-y-2 sm:border-spacing-y-4">
-                  <thead>
-                    <tr className="text-xs sm:text-sm text-gray-500 dark:text-gray-300 font-medium">
-                      <th className="px-2 sm:px-3 lg:px-4 py-2 text-left">Date</th>
-                      <th className="px-2 sm:px-3 lg:px-4 py-2 text-left">Booking#</th>
-                      <th className="px-2 sm:px-3 lg:px-4 py-2 text-left min-w-[180px]">Sender / Recipient</th>
-                      <th className="px-2 sm:px-3 lg:px-4 py-2 text-left">Country</th>
-                      <th className="px-2 sm:px-3 lg:px-4 py-2 text-left">Type</th>
-                      <th className="px-2 sm:px-3 lg:px-4 py-2 text-left">Pcs</th>
-                      <th className="px-2 sm:px-3 lg:px-4 py-2 text-left">Weight</th>
-                      <th className="px-2 sm:px-3 lg:px-4 py-2 text-left min-w-[140px]">Tracking</th>
-                      <th className="px-2 sm:px-3 lg:px-4 py-2 text-left">Total</th>
-                    </tr>
-                  </thead>
-                  <tbody className="text-xs sm:text-sm text-gray-700 dark:text-gray-200 font-light">
+                /* Shipments Table (aligned with All Shipments table) */
+                <div className="rounded-2xl border border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xs overflow-hidden">
+                  <div className="overflow-x-auto">
                     {data.recentShipments.length === 0 ? (
-                      <tr>
-                        <td colSpan={9} className="px-2 sm:px-3 lg:px-4 py-8 text-center text-gray-500 dark:text-gray-400">
-                          No recent shipments found.
-                        </td>
-                      </tr>
+                      <p className="text-slate-400 text-center py-10 text-sm">
+                        No recent shipments found.
+                      </p>
                     ) : (
-                      data.recentShipments.map((shipment) => (
-                        <motion.tr
-                          key={shipment.id}
-                          className="bg-gray-50 dark:bg-slate-900/40 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all rounded-lg"
-                        >
-                          <td className="px-2 sm:px-3 lg:px-4 py-2 sm:py-3 whitespace-nowrap">
-                            <div className="flex flex-col">
-                              <span className="text-gray-800 dark:text-gray-200">
-                                {new Date(shipment.shipmentDate || shipment.createdAt).toLocaleDateString('en-GB', {
-                                  year: 'numeric',
-                                  month: '2-digit',
-                                  day: '2-digit',
-                                }).split('/').join('/')}
-                              </span>
-                              <span className="text-[10px] sm:text-xs text-gray-400 dark:text-gray-500 mt-0.5 font-medium">
-                                {new Date(shipment.createdAt).toLocaleTimeString('en-US', {
-                                  hour: '2-digit',
-                                  minute: '2-digit',
-                                  hour12: true
-                                })}
-                              </span>
-                            </div>
-                          </td>
-                          <td className="px-2 sm:px-3 lg:px-4 py-2 sm:py-3 whitespace-nowrap">
-                            <button
-                              onClick={() => router.push(`/dashboard/shipments/${shipment.id}`)}
-                              className="inline-block font-bold text-blue-600 dark:text-blue-400 hover:text-white hover:bg-blue-600 dark:hover:bg-blue-500 px-2 py-1 rounded transition-colors duration-200 cursor-pointer text-left"
-                            >
-                              {shipment.invoiceNumber}
-                            </button>
-                          </td>
-                          <td className="px-2 sm:px-3 lg:px-4 py-2 sm:py-3 max-w-[200px]">
-                            <div className="flex items-center gap-3">
-                              {/* Initials Circle */}
-                              <div className="w-8 h-8 rounded-full bg-blue-50 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900/60 flex items-center justify-center text-xs font-bold text-blue-600 dark:text-blue-300 shrink-0">
-                                {getInitials(shipment.senderName)}
-                              </div>
-                              <div className="min-w-0 flex-1">
-                                <div className="font-semibold text-slate-800 dark:text-slate-100 truncate">
-                                  {truncateName(shipment.senderName, 18)}
-                                </div>
-                                <div className="mt-0.5 flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400 min-w-0">
-                                  <ArrowRight className="h-3 w-3 shrink-0 text-slate-400" />
-                                  <span className="truncate">
-                                    {truncateName(shipment.recipientName, 18)}
-                                  </span>
-                                </div>
-                              </div>
-                            </div>
-                          </td>
-                          <td className="px-2 sm:px-3 lg:px-4 py-2 sm:py-3 whitespace-nowrap font-medium text-slate-700 dark:text-slate-300">
-                            {shipment.destination}
-                          </td>
-                          <td className="px-2 sm:px-3 lg:px-4 py-2 sm:py-3 whitespace-nowrap">
-                            {shipment.packaging}
-                          </td>
-                          <td className="px-2 sm:px-3 lg:px-4 py-2 sm:py-3 whitespace-nowrap">
-                            1
-                          </td>
-                          <td className="px-2 sm:px-3 lg:px-4 py-2 sm:py-3 whitespace-nowrap font-medium text-slate-700 dark:text-slate-300">
-                            {shipment.totalWeight} kg
-                          </td>
-                          <td className="px-2 sm:px-3 lg:px-4 py-2 sm:py-3 font-mono text-[10px] sm:text-xs">
-                            <div className="flex min-w-0 flex-col items-start gap-1">
-                              {getTrackingUrl(shipment) ? (
-                                <a
-                                  href={getTrackingUrl(shipment)!}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="block max-w-full truncate font-bold text-slate-900 dark:text-white hover:text-white dark:hover:text-black hover:bg-slate-900 dark:hover:bg-white px-2 py-1 rounded transition-colors duration-200 cursor-pointer"
-                                >
-                                  <span className="hidden sm:inline">{shipment.trackingId?.startsWith("#") ? shipment.trackingId : `#${shipment.trackingId}`}</span>
-                                  <span className="sm:hidden">{shipment.trackingId?.startsWith("#") ? shipment.trackingId?.substring(0, 9) : `#${shipment.trackingId?.substring(0, 8)}`}...</span>
-                                </a>
-                              ) : (
-                                <button
-                                  onClick={() => router.push(`/dashboard/shipments/${shipment.id}`)}
-                                  className="block max-w-full truncate text-left font-bold text-slate-900 dark:text-white hover:text-white dark:hover:text-black hover:bg-slate-900 dark:hover:bg-white px-2 py-1 rounded transition-colors duration-200 cursor-pointer"
-                                >
-                                  <span className="hidden sm:inline">{shipment.trackingId?.startsWith("#") ? shipment.trackingId : `#${shipment.trackingId}`}</span>
-                                  <span className="sm:hidden">{shipment.trackingId?.startsWith("#") ? shipment.trackingId?.substring(0, 9) : `#${shipment.trackingId?.substring(0, 8)}`}...</span>
-                                </button>
-                              )}
-                              {shipment.status && (
-                                <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium ${getDeliveryStatusColor(shipment.status)}`}>
-                                  {shipment.status}
-                                </span>
-                              )}
-                            </div>
-                          </td>
-                          <td className="px-2 sm:px-3 lg:px-4 py-2 sm:py-3 font-medium text-slate-900 dark:text-white">
-                             <div className="flex flex-col items-start gap-1">
-                               <span>
-                                 {data.currency} {(shipment.totalCost || shipment.amount || 0).toLocaleString()}
-                               </span>
-                               {shipment.invoiceStatus && (
-                                 <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium ${getInvoiceColor(shipment.invoiceStatus)}`}>
-                                   {shipment.invoiceStatus}
-                                 </span>
-                               )}
-                             </div>
-                           </td>
-                        </motion.tr>
-                      ))
+                      <table className="w-full text-xs text-left">
+                        <thead className="bg-slate-50 dark:bg-zinc-950 border-b border-blue-100 dark:border-zinc-800 text-slate-600 dark:text-slate-300">
+                          <tr>
+                            <th className="py-2.5 px-3 text-left font-bold whitespace-nowrap">Booking &amp; Date</th>
+                            <th className="px-2 sm:px-3 lg:px-4 py-2 text-left min-w-[180px] font-bold">
+                              <span className="hidden sm:inline">Sender / Recipient</span>
+                              <span className="sm:hidden">S / R</span>
+                            </th>
+                            <th className="py-2.5 px-3 text-left font-bold whitespace-nowrap">Route</th>
+                            <th className="py-2.5 px-3 text-left font-bold whitespace-nowrap">Mode &amp; Term</th>
+                            <th className="px-2 sm:px-3 lg:px-4 py-2 text-left font-bold whitespace-nowrap">
+                              <span className="hidden sm:inline">Weight / CBM</span>
+                              <span className="sm:hidden">W / Pcs</span>
+                            </th>
+                            <th className="px-2 sm:px-3 lg:px-4 py-2 text-left min-w-[140px] font-bold">
+                              <span className="hidden sm:inline">Tracking</span>
+                              <span className="sm:hidden">T</span>
+                            </th>
+                            <th className="px-2 sm:px-3 lg:px-4 py-2 text-left font-bold">Total</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-blue-100/70 dark:divide-zinc-800 text-xs text-slate-700 dark:text-slate-200">
+                          {data.recentShipments.map((shipment) => {
+                            const dateSrc = shipment.shipmentDate || shipment.createdAt;
+                            const parsedDate =
+                              typeof dateSrc === "string" ? parseISO(dateSrc) : new Date(dateSrc);
+                            const dateLabel = isNaN(parsedDate.getTime())
+                              ? "—"
+                              : format(parsedDate, "dd/MM/yyyy");
+                            const timeLabel = isNaN(parsedDate.getTime())
+                              ? ""
+                              : format(parsedDate, "HH:mm");
+
+                            const origLabel = [shipment.originCity, shipment.originCountry]
+                              .filter(Boolean)
+                              .join(", ");
+                            const destCountryName =
+                              shipment.destinationCountry || shipment.destination || "N/A";
+                            const destLabel = [shipment.destinationCity, destCountryName]
+                              .filter(Boolean)
+                              .join(", ");
+
+                            let incoterm = "";
+                            try {
+                              const raw = shipment.calculatedValues;
+                              const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
+                              incoterm = (parsed as { incoterm?: string } | null)?.incoterm || "";
+                            } catch {
+                              incoterm = "";
+                            }
+                            const termParts = [incoterm, shipment.packaging].filter(Boolean);
+                            const term =
+                              termParts.length > 0
+                                ? termParts.join(" · ")
+                                : shipment.serviceMode || shipment.deliveryTime || "—";
+
+                            const l = Number(shipment.length || 0);
+                            const w = Number(shipment.width || 0);
+                            const h = Number(shipment.height || 0);
+                            const pcs = Number(shipment.amount || 1);
+                            const cbmStr =
+                              l > 0 && w > 0 && h > 0
+                                ? ((l * w * h * pcs) / 1000000).toFixed(2)
+                                : "0.00";
+
+                            const displayTrackingId =
+                              shipment.trackingId?.replace(/^#/, "") || "";
+
+                            return (
+                              <motion.tr
+                                key={shipment.id}
+                                className="hover:bg-[#F5F9FF]/70 dark:hover:bg-zinc-800/40 transition-colors"
+                              >
+                                <td className="py-2.5 px-3 whitespace-nowrap">
+                                  <button
+                                    onClick={() => router.push(`/dashboard/shipments/${shipment.id}`)}
+                                    className="font-bold text-[#0057FF] dark:text-sky-400 hover:underline cursor-pointer"
+                                  >
+                                    {shipment.invoiceNumber}
+                                  </button>
+                                  <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
+                                    {dateLabel}
+                                    {timeLabel ? ` · ${timeLabel}` : ""}
+                                  </div>
+                                </td>
+                                <td className="px-2 sm:px-3 lg:px-4 py-2 sm:py-3">
+                                  <div className="flex items-center gap-3">
+                                    <div className="w-8 h-8 rounded-full bg-blue-50 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900/60 flex items-center justify-center text-xs font-bold text-blue-600 dark:text-blue-300 shrink-0">
+                                      {getInitials(shipment.senderName)}
+                                    </div>
+                                    <div className="min-w-0 flex-1">
+                                      <div className="font-semibold text-gray-900 dark:text-gray-100 truncate">
+                                        <span className="hidden sm:inline">{shipment.senderName || "N/A"}</span>
+                                        <span className="sm:hidden">{truncateName(shipment.senderName, 14)}</span>
+                                      </div>
+                                      <div className="mt-0.5 flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400 min-w-0">
+                                        <ArrowRight className="h-3 w-3 shrink-0 text-slate-400 animate-pulse" />
+                                        <span className="truncate">
+                                          <span className="hidden sm:inline">{shipment.recipientName || "N/A"}</span>
+                                          <span className="sm:hidden">{truncateName(shipment.recipientName, 14)}</span>
+                                        </span>
+                                      </div>
+                                    </div>
+                                  </div>
+                                </td>
+                                <td className="py-2.5 px-3 whitespace-nowrap">
+                                  {origLabel ? (
+                                    <>
+                                      <div className="font-semibold text-[#0B1F3A] dark:text-slate-100">
+                                        {origLabel}
+                                      </div>
+                                      <div className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400">
+                                        <ArrowRight className="h-3 w-3 shrink-0 text-slate-400" />
+                                        <span>{destLabel}</span>
+                                      </div>
+                                    </>
+                                  ) : (
+                                    <div className="font-semibold text-[#0B1F3A] dark:text-slate-100">
+                                      {destLabel}
+                                    </div>
+                                  )}
+                                </td>
+                                <td className="py-2.5 px-3 whitespace-nowrap">
+                                  <div className="font-semibold text-[#0B1F3A] dark:text-slate-100">
+                                    {shipment.shippingMode || shipment.serviceMode || "N/A"}
+                                  </div>
+                                  <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                                    {term}
+                                  </div>
+                                </td>
+                                <td className="px-2 sm:px-3 lg:px-4 py-2 sm:py-3 whitespace-nowrap">
+                                  <div className="font-semibold text-slate-900 dark:text-white tabular-nums">
+                                    {shipment.totalWeight || 0} kg · {pcs} pcs
+                                  </div>
+                                  <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                                    {cbmStr} CBM
+                                  </div>
+                                </td>
+                                <td className="px-2 sm:px-3 lg:px-4 py-2 sm:py-3">
+                                  <div className="flex min-w-0 flex-col items-start gap-1">
+                                    {getTrackingUrl(shipment) ? (
+                                      <a
+                                        href={getTrackingUrl(shipment)!}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="block max-w-full truncate font-bold text-slate-900 dark:text-white hover:text-white dark:hover:text-black hover:bg-slate-900 dark:hover:bg-white px-2 py-1 rounded transition-colors duration-200 cursor-pointer"
+                                      >
+                                        <span className="hidden sm:inline">{displayTrackingId}</span>
+                                        <span className="sm:hidden">{displayTrackingId.substring(0, 8)}...</span>
+                                      </a>
+                                    ) : (
+                                      <button
+                                        onClick={() => router.push(`/dashboard/shipments/${shipment.id}`)}
+                                        className="block max-w-full truncate text-left font-bold text-slate-900 dark:text-white hover:text-white dark:hover:text-black hover:bg-slate-900 dark:hover:bg-white px-2 py-1 rounded transition-colors duration-200 cursor-pointer"
+                                      >
+                                        <span className="hidden sm:inline">{displayTrackingId}</span>
+                                        <span className="sm:hidden">{displayTrackingId.substring(0, 8)}...</span>
+                                      </button>
+                                    )}
+                                    {shipment.status && (
+                                      <span
+                                        className={`rounded px-1.5 sm:px-2 py-0.5 text-xs font-medium ${getDeliveryStatusColor(
+                                          shipment.status
+                                        )}`}
+                                      >
+                                        {shipment.status}
+                                      </span>
+                                    )}
+                                  </div>
+                                </td>
+                                <td className="px-2 sm:px-3 lg:px-4 py-2 sm:py-3">
+                                  <div className="min-w-0">
+                                    <div className="font-semibold text-gray-900 dark:text-gray-100">
+                                      {Number(shipment.totalCost || 0).toLocaleString()}
+                                    </div>
+                                    {shipment.invoiceStatus && (
+                                      <span
+                                        className={`mt-1 inline-block rounded px-1.5 sm:px-2 py-0.5 text-xs font-medium ${getInvoiceColor(
+                                          shipment.invoiceStatus
+                                        )}`}
+                                      >
+                                        <span className="hidden sm:inline">{shipment.invoiceStatus}</span>
+                                        <span className="sm:hidden">{shipment.invoiceStatus.substring(0, 3)}</span>
+                                      </span>
+                                    )}
+                                  </div>
+                                </td>
+                              </motion.tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
                     )}
-                  </tbody>
-                </table>
+                  </div>
+                </div>
               ) : (
                 /* Payments Table */
                 <table className="min-w-full table-auto border-separate border-spacing-y-2 sm:border-spacing-y-4">

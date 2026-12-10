@@ -7,6 +7,7 @@ import { orgWhere } from "@/lib/tenant/prismaScope";
 import type { PrismaClient } from "@prisma/client";
 import { money } from "@/lib/money";
 import { reportError } from "@/lib/logger";
+import { Country } from "country-state-city";
 
 /**
  * For a calendar period: gross of customer invoices created in that period,
@@ -264,15 +265,72 @@ export async function GET(req: Request) {
         totalCost: true,
         deliveryStatus: true,
         invoiceStatus: true,
+        shippingMode: true,
         packaging: true,
         amount: true,
         totalWeight: true,
         weight: true,
+        length: true,
+        width: true,
+        height: true,
+        calculatedValues: true,
+        deliveryTime: true,
         shipmentDate: true,
         createdAt: true,
         serviceMode: true
       }
     });
+
+    const resolveCountryLabel = (raw?: string | null): string => {
+      const val = (raw ?? "").trim();
+      if (!val) return "";
+      if (val.length === 2) {
+        return Country.getCountryByCode(val.toUpperCase())?.name ?? val;
+      }
+      return val;
+    };
+
+    const recentSenderNames = Array.from(new Set(recentShipments.map((s) => s.senderName).filter(Boolean)));
+    const recentRecipientNames = Array.from(new Set(recentShipments.map((s) => s.recipientName).filter(Boolean)));
+
+    const [matchedCustomers, matchedRecipients] = await Promise.all([
+      recentSenderNames.length > 0
+        ? prisma.customers.findMany({
+            where: org({
+              OR: [
+                { CompanyName: { in: recentSenderNames } },
+                { PersonName: { in: recentSenderNames } },
+              ],
+            }),
+            select: { CompanyName: true, PersonName: true, City: true, Country: true },
+          })
+        : Promise.resolve([]),
+      recentRecipientNames.length > 0
+        ? prisma.recipients.findMany({
+            where: org({
+              OR: [
+                { CompanyName: { in: recentRecipientNames } },
+                { PersonName: { in: recentRecipientNames } },
+              ],
+            }),
+            select: { CompanyName: true, PersonName: true, City: true, Country: true },
+          })
+        : Promise.resolve([]),
+    ]);
+
+    const recentCustomerMap = new Map<string, { city: string; country: string }>();
+    for (const c of matchedCustomers) {
+      const info = { city: c.City?.trim() || "", country: resolveCountryLabel(c.Country) };
+      if (c.CompanyName) recentCustomerMap.set(c.CompanyName.toLowerCase(), info);
+      if (c.PersonName) recentCustomerMap.set(c.PersonName.toLowerCase(), info);
+    }
+
+    const recentRecipientMap = new Map<string, { city: string; country: string }>();
+    for (const r of matchedRecipients) {
+      const info = { city: r.City?.trim() || "", country: resolveCountryLabel(r.Country) };
+      if (r.CompanyName) recentRecipientMap.set(r.CompanyName.toLowerCase(), info);
+      if (r.PersonName) recentRecipientMap.set(r.PersonName.toLowerCase(), info);
+    }
     
     // Get invoice statuses for all shipments
     const invoiceNumbers = recentShipments
@@ -308,6 +366,8 @@ export async function GET(req: Request) {
       const destinationCountry = shipment.destination 
         ? getCountryNameFromCode(shipment.destination) 
         : shipment.destination || "N/A";
+      const originMatch = recentCustomerMap.get((shipment.senderName || "").toLowerCase());
+      const destMatch = recentRecipientMap.get((shipment.recipientName || "").toLowerCase());
       
       return {
         id: shipment.id,
@@ -316,12 +376,22 @@ export async function GET(req: Request) {
         senderName: shipment.senderName,
         recipientName: shipment.recipientName,
         destination: destinationCountry,
+        originCity: originMatch?.city || "",
+        originCountry: originMatch?.country || "",
+        destinationCity: destMatch?.city || "",
+        destinationCountry: destMatch?.country || destinationCountry,
         totalCost: money(shipment.totalCost),
         status: shipment.deliveryStatus || "Pending",
         invoiceStatus: invoiceStatus,
-        packaging: shipment.packaging || "N/A",
+        shippingMode: shipment.shippingMode || null,
+        packaging: shipment.packaging || "",
         amount: shipment.amount || 1,
         totalWeight: shipment.totalWeight || shipment.weight || 0,
+        length: shipment.length || 0,
+        width: shipment.width || 0,
+        height: shipment.height || 0,
+        calculatedValues: shipment.calculatedValues || null,
+        deliveryTime: shipment.deliveryTime || null,
         shipmentDate: shipment.shipmentDate || shipment.createdAt,
         createdAt: shipment.createdAt.toISOString(),
         serviceMode: shipment.serviceMode
