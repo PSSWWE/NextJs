@@ -565,6 +565,19 @@ export default function MarketplaceClient({
     });
   }, [snapshot.inquiries, modeFilter, customerTypeFilter, statusFilter, listingDayFilter, searchQuery]);
 
+  const [boardPage, setBoardPage] = useState(1);
+  const BOARD_PAGE_SIZE = 10;
+  const totalBoardPages = Math.max(1, Math.ceil(filteredInquiries.length / BOARD_PAGE_SIZE));
+  const safeBoardPage = Math.min(boardPage, totalBoardPages);
+  const paginatedBoardInquiries = useMemo(
+    () =>
+      filteredInquiries.slice(
+        (safeBoardPage - 1) * BOARD_PAGE_SIZE,
+        safeBoardPage * BOARD_PAGE_SIZE
+      ),
+    [filteredInquiries, safeBoardPage]
+  );
+
   const handleSelectInquiry = (inqId: number) => {
     setSelectedInquiryId(inqId);
     if (!snapshot.currentVendor) return;
@@ -1369,7 +1382,7 @@ export default function MarketplaceClient({
             </Link>
 
             <div className="hidden md:flex items-center min-w-0 border-l border-blue-200/80 dark:border-zinc-800 pl-3 sm:pl-4">
-              <h1 className="font-display font-extrabold text-[#0B1F3A] dark:text-white text-base lg:text-lg xl:text-xl leading-tight tracking-[-0.02em] truncate">
+              <h1 className="font-display font-extrabold text-[#0B1F3A] dark:text-white text-lg lg:text-xl xl:text-2xl leading-tight tracking-[-0.02em] truncate">
                 Global B2B &amp; B2C Courier, Cargo &amp; Freight{" "}
                 <span className="text-[#0057FF] dark:text-sky-400">Marketplace</span>.
               </h1>
@@ -2709,7 +2722,7 @@ export default function MarketplaceClient({
 
               {/* Split Master-Detail Board */}
               {boardLayout === "split" && (
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
                 {/* Left Column: Inquiries Feed */}
                 <div className="lg:col-span-5 space-y-3">
                   {filteredInquiries.length === 0 ? (
@@ -2723,91 +2736,126 @@ export default function MarketplaceClient({
                       </p>
                     </div>
                   ) : (
-                    filteredInquiries.map((inq) => {
-                      const active = selectedInquiry?.id === inq.id;
-                      const dayInfo = getListingDayInfo(inq.createdAt);
-                      const vendorViews = Math.max(inq.viewCount ?? 0, inq.quotes.length);
-                      const isNewListing = vendorViews === 0;
-                      return (
-                        <button
-                          key={inq.id}
-                          type="button"
-                          onClick={() => handleSelectInquiry(inq.id)}
-                          className={`w-full text-left rounded-2xl border p-4 sm:p-5 transition-all cursor-pointer ${
-                            active
-                              ? "border-2 border-[#0057FF] bg-white dark:bg-zinc-900 shadow-[0_14px_34px_-14px_rgba(0,87,255,0.2)]"
-                              : "border-blue-200/80 dark:border-zinc-800 bg-white/95 dark:bg-zinc-900/70 hover:border-blue-300 dark:hover:border-zinc-700 hover:bg-white dark:hover:bg-zinc-900 shadow-2xs"
-                          }`}
-                        >
-                          <div className="flex items-center justify-between gap-2 mb-2">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="text-xs font-bold text-[#0057FF] dark:text-sky-400 tabular-nums">
-                                {inq.referenceCode}
-                              </span>
-                              <span className="rounded-md bg-slate-100 dark:bg-zinc-800 px-2 py-0.5 text-[10px] font-bold text-[#0B1F3A] dark:text-slate-200">
-                                {inq.customerType}
-                              </span>
-                              <span className="rounded-md bg-blue-50 dark:bg-blue-950/40 border border-blue-200/80 dark:border-blue-800/60 px-2 py-0.5 text-[10px] font-semibold text-[#0057FF] dark:text-sky-300">
-                                {dayInfo.label}
-                              </span>
-                              {isNewListing ? (
-                                <span className="rounded-md bg-emerald-500 text-white px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider">
-                                  NEW
-                                </span>
-                              ) : (
-                                <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 dark:bg-zinc-800 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
-                                  <Eye className="w-3 h-3 text-[#0057FF]" />
-                                  Read · {vendorViews} {vendorViews === 1 ? "vendor" : "vendors"}
-                                </span>
-                              )}
-                              {inq.canManage && (
-                                <span className="rounded-md bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/70 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
-                                  Your RFQ
-                                </span>
-                              )}
-                            </div>
-                            <StatusBadge status={inq.status} />
-                          </div>
+                    <>
+                      <div className="max-h-[calc(100vh-240px)] min-h-[460px] overflow-y-auto pr-1 space-y-2.5">
+                        {paginatedBoardInquiries.map((inq) => {
+                          const active = selectedInquiry?.id === inq.id;
+                          const dayInfo = getListingDayInfo(inq.createdAt);
+                          const vendorViews = Math.max(inq.viewCount ?? 0, inq.quotes.length);
+                          const isNewListing = vendorViews === 0;
+                          return (
+                            <button
+                              key={inq.id}
+                              type="button"
+                              onClick={() => handleSelectInquiry(inq.id)}
+                              className={`w-full text-left rounded-2xl border p-3.5 sm:p-4 transition-all cursor-pointer ${
+                                active
+                                  ? "border-2 border-[#0057FF] bg-white dark:bg-zinc-900 shadow-[0_14px_34px_-14px_rgba(0,87,255,0.2)]"
+                                  : "border-blue-200/80 dark:border-zinc-800 bg-white/95 dark:bg-zinc-900/70 hover:border-blue-300 dark:hover:border-zinc-700 hover:bg-white dark:hover:bg-zinc-900 shadow-2xs"
+                              }`}
+                            >
+                              <div className="flex items-center justify-between gap-2 mb-1.5">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <span className="text-xs font-bold text-[#0057FF] dark:text-sky-400 tabular-nums">
+                                    {inq.referenceCode}
+                                  </span>
+                                  <span className="rounded-md bg-slate-100 dark:bg-zinc-800 px-2 py-0.5 text-[10px] font-bold text-[#0B1F3A] dark:text-slate-200">
+                                    {inq.customerType}
+                                  </span>
+                                  <span className="rounded-md bg-blue-50 dark:bg-blue-950/40 border border-blue-200/80 dark:border-blue-800/60 px-2 py-0.5 text-[10px] font-semibold text-[#0057FF] dark:text-sky-300">
+                                    {dayInfo.label}
+                                  </span>
+                                  {isNewListing ? (
+                                    <span className="rounded-md bg-emerald-500 text-white px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider">
+                                      NEW
+                                    </span>
+                                  ) : (
+                                    <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 dark:bg-zinc-800 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
+                                      <Eye className="w-3 h-3 text-[#0057FF]" />
+                                      Read · {vendorViews} {vendorViews === 1 ? "vendor" : "vendors"}
+                                    </span>
+                                  )}
+                                  {inq.canManage && (
+                                    <span className="rounded-md bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/70 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                                      Your RFQ
+                                    </span>
+                                  )}
+                                </div>
+                                <StatusBadge status={inq.status} />
+                              </div>
 
-                          <div className="flex items-center gap-2 text-base font-bold text-[#0B1F3A] dark:text-white">
-                            <span>
-                              {inq.originCity}, {inq.originCountry}
-                            </span>
-                            <ArrowRight className="w-4 h-4 text-[#0057FF] dark:text-sky-400 shrink-0" />
-                            <span>
-                              {inq.destinationCity}, {inq.destinationCountry}
-                            </span>
-                          </div>
+                              <div className="flex items-center gap-2 text-sm sm:text-[15px] font-bold text-[#0B1F3A] dark:text-white">
+                                <span className="truncate">
+                                  {inq.originCity}, {inq.originCountry}
+                                </span>
+                                <ArrowRight className="w-4 h-4 text-[#0057FF] dark:text-sky-400 shrink-0" />
+                                <span className="truncate">
+                                  {inq.destinationCity}, {inq.destinationCountry}
+                                </span>
+                              </div>
 
-                          <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#475569] dark:text-slate-400">
-                            <span className="inline-flex items-center gap-1 font-medium text-[#0B1F3A] dark:text-slate-200">
-                              <ServiceModeIcon mode={inq.serviceMode} className="w-3.5 h-3.5 text-[#0057FF] dark:text-sky-400" />
-                              {getServiceModeLabel(inq.serviceMode)}
-                            </span>
-                            <span className="tabular-nums">{inq.weightKg} kg</span>
-                            {inq.volumeCbm ? (
-                              <span className="tabular-nums">{inq.volumeCbm} CBM</span>
-                            ) : null}
-                            <span>{inq.incoterm}</span>
-                          </div>
+                              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#475569] dark:text-slate-400">
+                                <span className="inline-flex items-center gap-1 font-medium text-[#0B1F3A] dark:text-slate-200">
+                                  <ServiceModeIcon mode={inq.serviceMode} className="w-3.5 h-3.5 text-[#0057FF] dark:text-sky-400" />
+                                  {getServiceModeLabel(inq.serviceMode)}
+                                </span>
+                                <span className="tabular-nums">{inq.weightKg} kg</span>
+                                {inq.volumeCbm ? (
+                                  <span className="tabular-nums">{inq.volumeCbm} CBM</span>
+                                ) : null}
+                                <span>{inq.incoterm}</span>
+                              </div>
 
-                          <div className="mt-3 pt-2.5 border-t border-blue-100 dark:border-zinc-800 flex items-center justify-between text-xs">
-                            <span className="text-[#475569] dark:text-slate-400 truncate max-w-[200px]">
-                              {inq.cargoType}
+                              <div className="mt-2.5 pt-2 border-t border-blue-100 dark:border-zinc-800 flex items-center justify-between text-xs">
+                                <span className="text-[#475569] dark:text-slate-400 truncate max-w-[200px]">
+                                  {inq.cargoType}
+                                </span>
+                                <span className="font-bold text-[#0057FF] dark:text-sky-400 tabular-nums">
+                                  {inq.quotes.length}{" "}
+                                  {inq.quotes.length === 1 ? "Quote" : "Quotes"}
+                                </span>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {totalBoardPages > 1 && (
+                        <div className="flex items-center justify-between gap-2 pt-1 text-xs">
+                          <span className="text-slate-500 dark:text-slate-400 tabular-nums">
+                            {(safeBoardPage - 1) * BOARD_PAGE_SIZE + 1}–
+                            {Math.min(safeBoardPage * BOARD_PAGE_SIZE, filteredInquiries.length)}{" "}
+                            of {filteredInquiries.length}
+                          </span>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              disabled={safeBoardPage <= 1}
+                              onClick={() => setBoardPage((p) => Math.max(1, p - 1))}
+                              className="rounded-lg border border-blue-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-2.5 py-1 font-semibold text-[#0B1F3A] dark:text-slate-200 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed hover:bg-blue-50 dark:hover:bg-zinc-800"
+                            >
+                              Prev
+                            </button>
+                            <span className="px-2 font-semibold text-[#0B1F3A] dark:text-slate-200 tabular-nums">
+                              {safeBoardPage} / {totalBoardPages}
                             </span>
-                            <span className="font-bold text-[#0057FF] dark:text-sky-400 tabular-nums">
-                              {inq.quotes.length}{" "}
-                              {inq.quotes.length === 1 ? "Quote" : "Quotes"}
-                            </span>
+                            <button
+                              type="button"
+                              disabled={safeBoardPage >= totalBoardPages}
+                              onClick={() => setBoardPage((p) => Math.min(totalBoardPages, p + 1))}
+                              className="rounded-lg border border-blue-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-2.5 py-1 font-semibold text-[#0B1F3A] dark:text-slate-200 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed hover:bg-blue-50 dark:hover:bg-zinc-800"
+                            >
+                              Next
+                            </button>
                           </div>
-                        </button>
-                      );
-                    })
+                        </div>
+                      )}
+                    </>
                   )}
                 </div>
 
                 {/* Right Column: Selected Inquiry + Quotes + Vendor Bid Box */}
-                <div className="lg:col-span-7">
+                <div className="lg:col-span-7 lg:sticky lg:top-24">
                   {selectedInquiry ? (
                     <div className="rounded-2xl border border-blue-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 sm:p-7 shadow-sm space-y-6">
                       {/* Inquiry Header */}
@@ -3269,7 +3317,7 @@ export default function MarketplaceClient({
                             </table>
                           </div>
                         ) : (
-                          <div className="space-y-3">
+                          <div className="grid grid-cols-1 xl:grid-cols-2 gap-3 max-h-[460px] overflow-y-auto pr-1">
                             {initialAcceptQuoteId &&
                               selectedInquiry.canManage &&
                               selectedInquiry.status !== "AWARDED" &&
@@ -3279,7 +3327,7 @@ export default function MarketplaceClient({
                                 );
                                 if (!targetQuote) return null;
                                 return (
-                                  <div className="rounded-xl border-2 border-emerald-400 bg-emerald-50/90 dark:bg-emerald-950/30 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                  <div className="xl:col-span-2 rounded-xl border-2 border-emerald-400 bg-emerald-50/90 dark:bg-emerald-950/30 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                                     <div className="text-xs text-emerald-950 dark:text-emerald-100">
                                       <p className="font-bold text-sm">
                                         Accept quote from {targetQuote.vendor.companyName}?
