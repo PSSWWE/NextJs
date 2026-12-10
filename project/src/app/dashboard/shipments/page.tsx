@@ -1641,7 +1641,7 @@ export default function ShipmentsPage() {
                         ].filter(Boolean);
                         const term =
                           termParts.length > 0
-                            ? termParts.join(" / ")
+                            ? termParts.join(" · ")
                             : shipment.serviceMode || shipment.deliveryTime || "—";
                         return (
                           <td className="py-2.5 px-3 whitespace-nowrap">
@@ -1666,15 +1666,17 @@ export default function ShipmentsPage() {
                         return (
                           <td className="px-2 sm:px-3 lg:px-4 py-2 sm:py-3 whitespace-nowrap">
                             <div className="font-semibold text-slate-900 dark:text-white tabular-nums">
-                              {shipment.totalWeight || shipment.weight || 0} kg
+                              {shipment.totalWeight || shipment.weight || 0} kg · {pcs} pcs
                             </div>
                             <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
-                              {pcs} pcs · {cbmStr} CBM
+                              {cbmStr} CBM
                             </div>
                           </td>
                         );
                       })()}
-                      {visibleColumns.tracking !== false && (
+                      {visibleColumns.tracking !== false && (() => {
+                        const displayTrackingId = shipment.trackingId?.replace(/^#/, "") || "";
+                        return (
                         <td className="px-2 sm:px-3 lg:px-4 py-2 sm:py-3">
                           <div className="flex min-w-0 flex-col items-start gap-1">
                             {getTrackingUrl(shipment) ? (
@@ -1684,16 +1686,16 @@ export default function ShipmentsPage() {
                                 rel="noopener noreferrer"
                                 className="block max-w-full truncate font-bold text-slate-900 dark:text-white hover:text-white dark:hover:text-black hover:bg-slate-900 dark:hover:bg-white px-2 py-1 rounded transition-colors duration-200 cursor-pointer"
                               >
-                                <span className="hidden sm:inline">{shipment.trackingId?.startsWith("#") ? shipment.trackingId : `#${shipment.trackingId}`}</span>
-                                <span className="sm:hidden">{shipment.trackingId?.startsWith("#") ? shipment.trackingId?.substring(0, 9) : `#${shipment.trackingId?.substring(0, 8)}`}...</span>
+                                <span className="hidden sm:inline">{displayTrackingId}</span>
+                                <span className="sm:hidden">{displayTrackingId.substring(0, 8)}...</span>
                               </a>
                             ) : (
                               <button
                                 onClick={() => router.push(`/dashboard/shipments/${shipment.id}`)}
                                 className="block max-w-full truncate text-left font-bold text-slate-900 dark:text-white hover:text-white dark:hover:text-black hover:bg-slate-900 dark:hover:bg-white px-2 py-1 rounded transition-colors duration-200 cursor-pointer"
                               >
-                                <span className="hidden sm:inline">{shipment.trackingId?.startsWith("#") ? shipment.trackingId : `#${shipment.trackingId}`}</span>
-                                <span className="sm:hidden">{shipment.trackingId?.startsWith("#") ? shipment.trackingId?.substring(0, 9) : `#${shipment.trackingId?.substring(0, 8)}`}...</span>
+                                <span className="hidden sm:inline">{displayTrackingId}</span>
+                                <span className="sm:hidden">{displayTrackingId.substring(0, 8)}...</span>
                               </button>
                             )}
                             {deliveryStatusFilter === "All" && (
@@ -1707,7 +1709,8 @@ export default function ShipmentsPage() {
                             )}
                           </div>
                         </td>
-                      )}
+                        );
+                      })()}
                       {visibleColumns.totalValue !== false && (
                         <td className="px-2 sm:px-3 lg:px-4 py-2 sm:py-3">
                           <div className="min-w-0">

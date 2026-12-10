@@ -221,6 +221,7 @@ const INCOTERM_OPTIONS = [
   { id: "CIP", name: "CIP" },
   { id: "DAP", name: "DAP" },
   { id: "DPU", name: "DPU" },
+  { id: "DDU", name: "DDU" },
   { id: "DDP", name: "DDP" },
   { id: "FAS", name: "FAS" },
   { id: "FOB", name: "FOB" },
