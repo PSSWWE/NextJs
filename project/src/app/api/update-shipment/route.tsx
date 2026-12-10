@@ -322,8 +322,11 @@ async function handleShipmentUpdate(req: Request) {
     // Calculate profit amount as percentage of original price
     const profitAmount = Math.round((originalPrice * profitPercentageValue) / 100);
 
-    // Customer invoice uses the price with profit (from frontend)
-    const customerTotalCost = Math.round(priceWithProfit + fuelSurchargeAmount - discountAmount);
+    // Customer invoice uses the price with profit (from frontend), never negative
+    const customerTotalCost = Math.max(
+      0,
+      Math.round(priceWithProfit + fuelSurchargeAmount - discountAmount)
+    );
 
     // Vendor invoice: use CoS (Cost of Service) if in manual mode, otherwise vendorPrice or originalPrice - fixedCharge
     const effectiveManualRate = manualRate !== undefined ? Boolean(manualRate) : Boolean(existingShipment.manualRate);
@@ -391,22 +394,49 @@ async function handleShipmentUpdate(req: Request) {
 
 
 
+    const existingProfitPct = Number(existingShipment.profitPercentage) || 0;
+    const existingExpectedPriceWithProfit =
+      existingProfitPct > 0
+        ? Math.round(existingPriceNum * (1 + existingProfitPct / 100))
+        : Math.round(existingPriceNum);
+    const incomingPriceNum =
+      price !== undefined ? Math.round(parseFloat(price) || 0) : existingExpectedPriceWithProfit;
+
+    const priceChanged =
+      price !== undefined && Math.abs(incomingPriceNum - existingExpectedPriceWithProfit) > 1;
+    const fuelChanged =
+      fuelSurcharge !== undefined &&
+      Math.abs(effectiveFuelSurcharge - (Number(existingShipment.fuelSurcharge) || 0)) > 0.01;
+    const discountChanged =
+      discount !== undefined &&
+      Math.abs(effectiveDiscount - (Number(existingShipment.discount) || 0)) > 0.01;
+    const profitPctChanged =
+      profitPercentage !== undefined &&
+      Math.abs(effectiveProfitPercentage - existingProfitPct) > 0.01;
+    const totalCostChanged =
+      totalCost !== undefined &&
+      Math.abs((parseFloat(totalCost) || 0) - (Number(existingShipment.totalCost) || 0)) > 0.5;
+
     const customerPricingChanged =
-      price !== undefined ||
-      fuelSurcharge !== undefined ||
-      discount !== undefined ||
-      profitPercentage !== undefined ||
-      totalCost !== undefined;
+      priceChanged || fuelChanged || discountChanged || profitPctChanged || totalCostChanged;
+
+    const cosChanged =
+      cos !== undefined &&
+      Math.abs((parseFloat(String(cos)) || 0) - existingShipmentCos) > 0.5;
+    const vendorPriceChanged =
+      body.vendorPrice !== undefined &&
+      Math.abs((parseFloat(String(body.vendorPrice)) || 0) - existingVendorInvAmount) > 0.5;
+
     const vendorPricingChanged =
-      (effectiveManualRate && cos !== undefined) ||
-      (!effectiveManualRate && (body.vendorPrice !== undefined || price !== undefined));
+      (effectiveManualRate && cosChanged) ||
+      (!effectiveManualRate && (vendorPriceChanged || priceChanged));
 
     // For backward compatibility, also calculate the old format
     let calculatedTotalCost: number;
-    if (price !== undefined || fuelSurcharge !== undefined || discount !== undefined || profitPercentage !== undefined) {
+    if (priceChanged || fuelChanged || discountChanged || profitPctChanged) {
       calculatedTotalCost = customerTotalCost;
-    } else if (totalCost !== undefined) {
-      calculatedTotalCost = parseFloat(totalCost) || 0;
+    } else if (totalCostChanged) {
+      calculatedTotalCost = Math.max(0, parseFloat(totalCost) || 0);
     } else {
       calculatedTotalCost = Number(existingShipment.totalCost) || 0;
     }
@@ -513,7 +543,7 @@ async function handleShipmentUpdate(req: Request) {
           weightVol: weightVol ? parseFloat(weightVol) : undefined,
           fixedCharge: fixedCharge !== undefined ? parseFloat(fixedCharge) || 0 : undefined,
           decValue: decValue !== undefined ? parseFloat(decValue) || 0 : undefined,
-          price: price !== undefined ? originalPrice : undefined,
+          price: customerPricingChanged && price !== undefined ? originalPrice : undefined,
           discount: discount !== undefined ? parseFloat(discount) || 0 : undefined,
           fuelSurcharge: fuelSurcharge !== undefined ? parseFloat(fuelSurcharge) || 0 : undefined,
           insurance: insurance !== undefined ? parseFloat(insurance) || 0 : undefined,

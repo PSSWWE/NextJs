@@ -1082,7 +1082,18 @@ const AddShipmentPage = () => {
           weightVol: s.weightVol || 0,
           fixedCharge: s.fixedCharge || 0,
           decValue: s.decValue || 0,
-          price: (s.price && s.price > 0) ? s.price : (s.totalCost || 0),
+          price: (() => {
+            const basePrice = Number(s.price) || 0;
+            const profitPct = Number(s.profitPercentage) || 0;
+            if (basePrice > 0) {
+              return String(
+                profitPct > 0
+                  ? Math.round(basePrice * (1 + profitPct / 100))
+                  : basePrice
+              );
+            }
+            return String(Number(s.totalCost) || 0);
+          })(),
           discount: s.discount || 0,
           fuelSurcharge: s.fuelSurcharge || 0,
           insurance: s.insurance || 0,
