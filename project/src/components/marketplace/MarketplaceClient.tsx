@@ -1442,27 +1442,45 @@ export default function MarketplaceClient({
       </header>
 
       {/* ————————————————──────────────── HERO──────────────── COMMAND──────────────── HEADER ————————————————— */}
-      <section className="bg-gradient-to-br from-[#FFFFFF] via-[#F0F6FF] to-[#DFECFF] dark:from-zinc-950 dark:via-zinc-900 dark:to-slate-900/90 border-b border-blue-200/70 dark:border-zinc-800 pt-6 pb-7 sm:pt-7 sm:pb-8 transition-colors">
-        <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12 space-y-5">
-          <div className="max-w-4xl space-y-2.5">
-            <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 dark:border-sky-800/70 bg-white/95 dark:bg-zinc-900/90 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-[#0057FF] dark:text-sky-400 shadow-xs">
-              <Globe2 className="w-3.5 h-3.5" />
-              <span>Global B2B &amp; B2C Freight Marketplace</span>
+      <section className="bg-gradient-to-br from-[#FFFFFF] via-[#F0F6FF] to-[#DFECFF] dark:from-zinc-950 dark:via-zinc-900 dark:to-slate-900/90 border-b border-blue-200/70 dark:border-zinc-800 pt-4 pb-4 sm:pt-5 sm:pb-5 transition-colors">
+        <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12 space-y-3.5">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 lg:gap-6 items-center">
+            <div className="lg:col-span-7 space-y-1.5">
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 dark:border-sky-800/70 bg-white/95 dark:bg-zinc-900/90 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[#0057FF] dark:text-sky-400 shadow-xs">
+                <Globe2 className="w-3 h-3" />
+                <span>Global B2B &amp; B2C Freight Marketplace</span>
+              </div>
+              <h1 className="font-display font-extrabold text-[#0B1F3A] dark:text-white text-[clamp(1.45rem,2.35vw,2.15rem)] leading-[1.1] tracking-[-0.025em]">
+                Compare global courier, cargo &amp;{" "}
+                <span className="text-[#0057FF] dark:text-sky-400">freight quotes</span> in one place.
+              </h1>
             </div>
-            <h1 className="font-display font-extrabold text-[#0B1F3A] dark:text-white text-[clamp(1.75rem,3.1vw,2.75rem)] leading-[1.06] tracking-[-0.03em]">
-              Compare global courier, cargo &amp;{" "}
-              <span className="text-[#0057FF] dark:text-sky-400">freight quotes</span> in one place.
-            </h1>
-            <p className="text-xs sm:text-sm text-[#475569] dark:text-slate-300 leading-[1.55]">
-              {t.heroSubtitle}
-            </p>
+            <div className="lg:col-span-5 lg:border-l lg:border-blue-200/80 dark:lg:border-zinc-800 lg:pl-5 space-y-2">
+              <p className="text-xs sm:text-[13px] text-[#475569] dark:text-slate-300 leading-[1.5]">
+                {t.heroSubtitle}
+              </p>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold text-[#0B1F3A] dark:text-slate-200">
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#0057FF] dark:bg-sky-400" />
+                  100% Free Marketplace
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                  Verified Global Providers
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-1.5 w-1.5 rounded-full bg-violet-500" />
+                  Live Multi-Currency Quotes
+                </span>
+              </div>
+            </div>
           </div>
 
           {/* Marketplace Navigation Tabs */}
           <div
             role="tablist"
             aria-label="Marketplace views"
-            className="flex flex-wrap items-center gap-2 pt-1"
+            className="flex flex-wrap items-center gap-2 pt-3 border-t border-blue-200/60 dark:border-zinc-800/80"
           >
             {[
               { id: "dashboard" as const, label: "Overview Dashboard", icon: BarChart3 },
