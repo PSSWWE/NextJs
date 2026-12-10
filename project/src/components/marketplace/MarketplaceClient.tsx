@@ -1342,24 +1342,6 @@ export default function MarketplaceClient({
             />
           </Link>
 
-          {/* Global Marketplace Search */}
-          <div className="hidden md:block flex-1 max-w-md relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <Input
-              value={activeTab === "vendors" ? vendorSearch : searchQuery}
-              onChange={(e) => {
-                if (activeTab === "vendors") {
-                  setVendorSearch(e.target.value);
-                } else {
-                  setSearchQuery(e.target.value);
-                  if (activeTab === "dashboard") setActiveTab("board");
-                }
-              }}
-              placeholder="Global search across RFQs, lanes, cargo, or providers..."
-              className="pl-9 h-9 rounded-xl border-blue-200/80 dark:border-zinc-800 bg-[#F8FBFF] dark:bg-zinc-900 text-xs"
-            />
-          </div>
-
           <div className="flex flex-wrap items-center gap-2">
             {/* Display Currency Switcher + Live FX indicator */}
             <div className="hidden sm:flex items-center gap-1.5 rounded-lg border border-blue-200/80 dark:border-zinc-800 bg-[#F8FBFF] dark:bg-zinc-900 px-2 py-1">
@@ -1450,9 +1432,9 @@ export default function MarketplaceClient({
                 <Globe2 className="w-3 h-3" />
                 <span>Global B2B &amp; B2C Freight Marketplace</span>
               </div>
-              <h1 className="font-display font-extrabold text-[#0B1F3A] dark:text-white text-[clamp(1.45rem,2.35vw,2.15rem)] leading-[1.1] tracking-[-0.025em]">
-                Compare global courier, cargo &amp;{" "}
-                <span className="text-[#0057FF] dark:text-sky-400">freight quotes</span> in one place.
+              <h1 className="font-display font-extrabold text-[#0B1F3A] dark:text-white text-[clamp(1.2rem,1.85vw,1.8rem)] leading-[1.12] tracking-[-0.025em] lg:whitespace-nowrap">
+                Global courier, cargo &amp; freight{" "}
+                <span className="text-[#0057FF] dark:text-sky-400">quotes</span> in one place.
               </h1>
             </div>
             <div className="lg:col-span-5 lg:border-l lg:border-blue-200/80 dark:lg:border-zinc-800 lg:pl-5 space-y-2">
@@ -1480,7 +1462,7 @@ export default function MarketplaceClient({
           <div
             role="tablist"
             aria-label="Marketplace views"
-            className="flex flex-wrap items-center gap-2 pt-3 border-t border-blue-200/60 dark:border-zinc-800/80"
+            className="flex flex-wrap items-center justify-center gap-2 pt-3 border-t border-blue-200/60 dark:border-zinc-800/80"
           >
             {[
               { id: "dashboard" as const, label: "Overview Dashboard", icon: BarChart3 },
