@@ -1426,31 +1426,35 @@ export default function MarketplaceClient({
       {/* ————————————————──────────────── HERO──────────────── COMMAND──────────────── HEADER ————————————————— */}
       <section className="bg-gradient-to-br from-[#FFFFFF] via-[#F0F6FF] to-[#DFECFF] dark:from-zinc-950 dark:via-zinc-900 dark:to-slate-900/90 border-b border-blue-200/70 dark:border-zinc-800 pt-4 pb-4 sm:pt-5 sm:pb-5 transition-colors">
         <div className="mx-auto max-w-screen-2xl px-5 sm:px-8 lg:px-12 space-y-3.5">
-          <div className="flex flex-col items-center justify-center text-center space-y-2.5">
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 dark:border-sky-800/70 bg-white/95 dark:bg-zinc-900/90 px-3 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[#0057FF] dark:text-sky-400 shadow-xs">
-              <Globe2 className="w-3 h-3" />
-              <span>Global B2B &amp; B2C Freight Marketplace</span>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 lg:gap-6 items-center">
+            <div className="lg:col-span-7 space-y-1.5">
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 dark:border-sky-800/70 bg-white/95 dark:bg-zinc-900/90 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[#0057FF] dark:text-sky-400 shadow-xs">
+                <Globe2 className="w-3 h-3" />
+                <span>Global B2B &amp; B2C Freight Marketplace</span>
+              </div>
+              <h1 className="font-display font-extrabold text-[#0B1F3A] dark:text-white text-[clamp(1.2rem,1.85vw,1.8rem)] leading-[1.12] tracking-[-0.025em] lg:whitespace-nowrap">
+                Global courier, cargo &amp; freight{" "}
+                <span className="text-[#0057FF] dark:text-sky-400">quotes</span> in one place.
+              </h1>
             </div>
-            <h1 className="font-display font-extrabold text-[#0B1F3A] dark:text-white text-[clamp(1.5rem,2.85vw,2.65rem)] leading-[1.1] tracking-[-0.03em] lg:whitespace-nowrap">
-              Global courier, cargo &amp; freight{" "}
-              <span className="text-[#0057FF] dark:text-sky-400">quotes</span> in one place.
-            </h1>
-            <p className="max-w-4xl text-xs sm:text-sm text-[#475569] dark:text-slate-300 leading-[1.5]">
-              {t.heroSubtitle}
-            </p>
-            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] font-semibold text-[#0B1F3A] dark:text-slate-200 pt-0.5">
-              <span className="inline-flex items-center gap-1">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#0057FF] dark:bg-sky-400" />
-                100% Free Marketplace
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                Verified Global Providers
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <span className="h-1.5 w-1.5 rounded-full bg-violet-500" />
-                Live Multi-Currency Quotes
-              </span>
+            <div className="lg:col-span-5 lg:border-l lg:border-blue-200/80 dark:lg:border-zinc-800 lg:pl-5 space-y-2">
+              <p className="text-xs sm:text-[13px] text-[#475569] dark:text-slate-300 leading-[1.5]">
+                {t.heroSubtitle}
+              </p>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold text-[#0B1F3A] dark:text-slate-200">
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#0057FF] dark:bg-sky-400" />
+                  100% Free Marketplace
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                  Verified Global Providers
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-1.5 w-1.5 rounded-full bg-violet-500" />
+                  Live Multi-Currency Quotes
+                </span>
+              </div>
             </div>
           </div>
 
