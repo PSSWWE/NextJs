@@ -67,7 +67,6 @@ const shipmentColumns: ColumnOption[] = [
   { id: "parties", label: "Sender / Recipient" },
   { id: "country", label: "Route" },
   { id: "modeTerm", label: "Mode & Term" },
-  { id: "type", label: "Type" },
   { id: "weight", label: "Weight / CBM" },
   { id: "tracking", label: "Tracking" },
   { id: "totalValue", label: "Total Value" },
@@ -93,7 +92,6 @@ export default function ShipmentsPage() {
     parties: true,
     country: true,
     modeTerm: true,
-    type: true,
     weight: true,
     tracking: true,
     totalValue: true,
@@ -461,7 +459,7 @@ export default function ShipmentsPage() {
     try {
       const date =
         typeof dateString === "string" ? parseISO(dateString) : dateString;
-      return format(date, "hh:mm a");
+      return format(date, "HH:mm");
     } catch (error) {
       console.error("Error formatting time:", error);
       return "";
@@ -1488,17 +1486,11 @@ export default function ShipmentsPage() {
                   )}
                   {visibleColumns.modeTerm !== false && (
                     <th className="py-2.5 px-3 text-left font-bold whitespace-nowrap">
-                      Mode &amp; Term
-                    </th>
-                  )}
-                  {visibleColumns.type !== false && (
-                    <th className="px-2 sm:px-3 lg:px-4 py-2 text-left">
                       <button
                         onClick={() => handleSort("packaging")}
-                        className="flex items-center hover:text-gray-700 dark:hover:text-gray-200"
+                        className="inline-flex items-center gap-1 hover:text-[#0057FF] cursor-pointer"
                       >
-                        <span className="hidden sm:inline">Type</span>
-                        <span className="sm:hidden">T</span>
+                        <span>Mode &amp; Term</span>
                         {getSortIcon("packaging")}
                       </button>
                     </th>
@@ -1655,7 +1647,7 @@ export default function ShipmentsPage() {
                         return (
                           <td className="py-2.5 px-3 whitespace-nowrap">
                             <div className="font-semibold text-[#0B1F3A] dark:text-slate-100">
-                              {shipment.shippingMode || shipment.serviceMode || "N/A"}
+                              {shipment.packaging || "N/A"}
                             </div>
                             <div className="text-[11px] text-slate-500 dark:text-slate-400">
                               {term}
@@ -1663,9 +1655,6 @@ export default function ShipmentsPage() {
                           </td>
                         );
                       })()}
-                      {visibleColumns.type !== false && (
-                        <td className="px-2 sm:px-3 lg:px-4 py-2 sm:py-3">{shipment.packaging || "N/A"}</td>
-                      )}
                       {visibleColumns.weight !== false && (() => {
                         const l = Number(shipment.length || 0);
                         const w = Number(shipment.width || 0);
