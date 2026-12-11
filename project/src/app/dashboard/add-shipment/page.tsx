@@ -1007,17 +1007,40 @@ const AddShipmentPage = () => {
     // Get destination from recipient's country
     const destination = selectedRecipient.Country;
 
+    const normalizedPackages = packages.map((pkg) => {
+      const m = computeBoxMetrics(pkg, weightUnit, dimUnit);
+      const factor = DIM_TO_CM[dimUnit];
+      return {
+        ...pkg,
+        length: Number(((pkg.length || 0) * factor).toFixed(2)),
+        width: Number(((pkg.width || 0) * factor).toFixed(2)),
+        height: Number(((pkg.height || 0) * factor).toFixed(2)),
+        weightVol: m.weightVolKg,
+        cbm: Number(m.cbm.toFixed(4)),
+        hsCode: pkg.hsCode || matchHsCode(pkg.packageDescription, hsCodesList) || "",
+      };
+    });
+    const firstPkg = normalizedPackages[0];
+
     // Prepare all collected data
     const shipmentData = {
       // Basic form data with tracking ID and destination
       ...form,
       destination: destination,
+      length: firstPkg?.length || form.length || 0,
+      width: firstPkg?.width || form.width || 0,
+      height: firstPkg?.height || form.height || 0,
+      weight: totals.physicalWeight || firstPkg?.weight || form.weight || 0,
+      weightVol: totals.weightVol || firstPkg?.weightVol || form.weightVol || 0,
+      decValue: totals.decValue || form.decValue || 0,
+      packageDescription:
+        normalizedPackages
+          .map((p) => p.packageDescription)
+          .filter(Boolean)
+          .join(", ") || form.packageDescription,
 
       // Package information
-      packages: packages.map((pkg) => ({
-        ...pkg,
-        hsCode: pkg.hsCode || matchHsCode(pkg.packageDescription, hsCodesList) || "",
-      })),
+      packages: normalizedPackages,
       packageTotals: totals,
 
       // Selected sender and recipient data

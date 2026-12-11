@@ -1655,14 +1655,41 @@ export default function ShipmentsPage() {
                         );
                       })()}
                       {visibleColumns.weight !== false && (() => {
-                        const l = Number(shipment.length || 0);
-                        const w = Number(shipment.width || 0);
-                        const h = Number(shipment.height || 0);
                         const pcs = Number(shipment.amount || 1);
-                        const cbmStr =
-                          l > 0 && w > 0 && h > 0
-                            ? ((l * w * h * pcs) / 1000000).toFixed(2)
-                            : "0.00";
+                        let cbmVal = 0;
+                        try {
+                          const rawPkgs = (shipment as { packages?: unknown }).packages;
+                          const parsedPkgs =
+                            typeof rawPkgs === "string"
+                              ? JSON.parse(rawPkgs)
+                              : Array.isArray(rawPkgs)
+                                ? rawPkgs
+                                : [];
+                          if (Array.isArray(parsedPkgs) && parsedPkgs.length > 0) {
+                            cbmVal = parsedPkgs.reduce((sum: number, p: any) => {
+                              const directCbm = Number(p?.cbm || 0);
+                              if (directCbm > 0) return sum + directCbm;
+                              const pl = Number(p?.length || 0);
+                              const pw = Number(p?.width || 0);
+                              const ph = Number(p?.height || 0);
+                              const pa = Math.max(1, Number(p?.amount || 1));
+                              return pl > 0 && pw > 0 && ph > 0
+                                ? sum + (pl * pw * ph * pa) / 1000000
+                                : sum;
+                            }, 0);
+                          }
+                        } catch {
+                          cbmVal = 0;
+                        }
+                        if (cbmVal <= 0) {
+                          const l = Number(shipment.length || 0);
+                          const w = Number(shipment.width || 0);
+                          const h = Number(shipment.height || 0);
+                          if (l > 0 && w > 0 && h > 0) {
+                            cbmVal = (l * w * h * pcs) / 1000000;
+                          }
+                        }
+                        const cbmStr = cbmVal > 0 ? cbmVal.toFixed(2) : "0.00";
                         return (
                           <td className="px-2 sm:px-3 lg:px-4 py-2 sm:py-3 whitespace-nowrap">
                             <div className="font-semibold text-slate-900 dark:text-white tabular-nums">
