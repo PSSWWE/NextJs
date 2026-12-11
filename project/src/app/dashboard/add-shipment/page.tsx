@@ -24,7 +24,7 @@ import {
   FaTrash,
 } from "react-icons/fa";
 import BulkUploadModal from "@/components/BulkUploadModal";
-import { Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, MapPin, Plus, RefreshCw, Trash2, Upload } from "lucide-react";
+import { Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, MapPin, Plus, Trash2, Upload } from "lucide-react";
 import { CountryFlagSelect, StateSelect, CitySelect } from "@/components/ui/location-pickers";
 import { Switch } from "@/components/ui/switch";
 import { Country, State } from "country-state-city";
@@ -218,6 +218,7 @@ interface Package {
   weightVol: number;
   cbm?: number;
   fixedCharge: number;
+  unitValue?: number;
   decValue: number;
   vendorWeight: number;
   remarks: string;
@@ -2285,9 +2286,8 @@ const AddShipmentPage = () => {
                 <div className="flex flex-wrap items-center gap-2">
                   <Button
                     type="button"
-                    variant="outline"
                     onClick={addPackage}
-                    className="h-9 inline-flex items-center gap-1.5 text-xs font-semibold"
+                    className="h-9 inline-flex items-center gap-1.5 text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-sm"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Add box</span>
@@ -2514,9 +2514,8 @@ const AddShipmentPage = () => {
                               <Button
                                 type="button"
                                 size="sm"
-                                variant="outline"
                                 onClick={() => addPackageItem(pkg.id)}
-                                className="h-7 text-xs inline-flex items-center gap-1"
+                                className="h-7 text-xs font-bold inline-flex items-center gap-1 bg-blue-600 hover:bg-blue-700 text-white shadow-sm"
                               >
                                 <Plus className="w-3 h-3" />
                                 <span>Add item</span>
@@ -2540,13 +2539,25 @@ const AddShipmentPage = () => {
                                     type="number"
                                     min="1"
                                     value={pkg.amount || 1}
-                                    onChange={(e) =>
-                                      updatePackage(
-                                        pkg.id,
-                                        "amount",
-                                        Math.max(1, parseInt(e.target.value) || 1)
-                                      )
-                                    }
+                                    onChange={(e) => {
+                                      const nextQty = Math.max(1, parseInt(e.target.value) || 1);
+                                      setPackages((prev) =>
+                                        prev.map((p) => {
+                                          if (p.id !== pkg.id) return p;
+                                          const uVal =
+                                            p.unitValue !== undefined
+                                              ? p.unitValue
+                                              : p.amount > 0
+                                                ? (p.decValue || 0) / p.amount
+                                                : 0;
+                                          return {
+                                            ...p,
+                                            amount: nextQty,
+                                            decValue: Math.round(nextQty * uVal * 100) / 100,
+                                          };
+                                        })
+                                      );
+                                    }}
                                     className="h-8 text-xs text-center"
                                   />
                                 </div>
@@ -2570,8 +2581,35 @@ const AddShipmentPage = () => {
                                     className="h-8 text-xs"
                                   />
                                 </div>
-                                <div className="col-span-6 sm:col-span-2 text-xs tabular-nums">
-                                  {Number(pkg.decValue || 0).toFixed(2)}
+                                <div className="col-span-6 sm:col-span-2">
+                                  <Input
+                                    type="number"
+                                    step="0.01"
+                                    min="0"
+                                    value={
+                                      pkg.unitValue !== undefined
+                                        ? pkg.unitValue
+                                        : pkg.amount > 0 && pkg.decValue > 0
+                                          ? Number((pkg.decValue / pkg.amount).toFixed(2))
+                                          : 0
+                                    }
+                                    placeholder="Unit Value"
+                                    onChange={(e) => {
+                                      const nextUnitVal = parseFloat(e.target.value) || 0;
+                                      setPackages((prev) =>
+                                        prev.map((p) => {
+                                          if (p.id !== pkg.id) return p;
+                                          const qty = Math.max(1, p.amount || 1);
+                                          return {
+                                            ...p,
+                                            unitValue: nextUnitVal,
+                                            decValue: Math.round(qty * nextUnitVal * 100) / 100,
+                                          };
+                                        })
+                                      );
+                                    }}
+                                    className="h-8 text-xs"
+                                  />
                                 </div>
                                 <div className="col-span-6 sm:col-span-2">
                                   <Select value={declaredCurrency} onValueChange={setDeclaredCurrency}>
@@ -2794,61 +2832,6 @@ const AddShipmentPage = () => {
                       </span>
                     </div>
                   </div>
-
-                  <Button
-                    type="button"
-                    onClick={() => {
-                      setPackages((prev) =>
-                        prev.map((pkg) => {
-                          const rawWeightVol =
-                            pkg.length > 0 && pkg.width > 0 && pkg.height > 0
-                              ? (pkg.length * pkg.width * pkg.height) / 5000
-                              : 0;
-                          const calculatedWeightVol =
-                            rawWeightVol > 0 ? Math.ceil(rawWeightVol * 2) / 2 : 0;
-                          const cbm =
-                            pkg.length > 0 && pkg.width > 0 && pkg.height > 0
-                              ? Number(
-                                  (
-                                    (pkg.length *
-                                      pkg.width *
-                                      pkg.height *
-                                      Math.max(1, pkg.amount || 1)) /
-                                    1000000
-                                  ).toFixed(4)
-                                )
-                              : 0;
-                          const matchedHs =
-                            pkg.hsCode ||
-                            matchHsCode(pkg.packageDescription, hsCodesList) ||
-                            "";
-                          const itemsDec = (pkg.items || []).reduce(
-                            (s, it) => s + (Number(it.qty) || 0) * (Number(it.unitValue) || 0),
-                            0
-                          );
-                          return {
-                            ...pkg,
-                            weightVol: calculatedWeightVol,
-                            cbm,
-                            hsCode: matchedHs,
-                            decValue:
-                              (pkg.items?.length || 0) > 0
-                                ? Math.round(itemsDec * 100) / 100
-                                : pkg.decValue,
-                          };
-                        })
-                      );
-                      toast.success("Package weight, CBM, HS code & declared value recalculated");
-                    }}
-                    className="w-full bg-indigo-600 hover:bg-indigo-700 text-white inline-flex items-center justify-center gap-2"
-                  >
-                    <RefreshCw className="w-4 h-4" />
-                    <span>Calculate</span>
-                  </Button>
-
-                  <p className="text-[11px] text-amber-600 dark:text-amber-400">
-                    Preliminary estimate. Final rate is calculated in Step 3.
-                  </p>
                 </CardContent>
               </Card>
             </div>
