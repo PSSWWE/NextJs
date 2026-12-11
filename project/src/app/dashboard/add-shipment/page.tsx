@@ -3,8 +3,6 @@
 import { useEffect, useMemo, useState, useRef } from "react";
 import AddCustomerDialog from "@/components/AddCustomerDialog";
 import AddRecipientDialog from "@/components/AddRecipientDialog";
-import UpdateCustomerAddressDialog from "@/components/UpdateCustomerAddressDialog";
-import UpdateRecipientAddressDialog from "@/components/UpdateRecipientAddressDialog";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -26,7 +24,8 @@ import {
   FaTrash,
 } from "react-icons/fa";
 import BulkUploadModal from "@/components/BulkUploadModal";
-import { Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Upload } from "lucide-react";
+import { Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, MapPin, Upload } from "lucide-react";
+import { CountryFlagSelect, StateSelect, CitySelect } from "@/components/ui/location-pickers";
 import { Switch } from "@/components/ui/switch";
 import { Country, State } from "country-state-city";
 import { matchHsCode, type HsCodeItem } from "@/lib/matchHsCode";
@@ -37,6 +36,8 @@ interface Party {
   id: number;
   Company: string;
   PersonName?: string;
+  Email?: string;
+  Phone?: string;
   Address: string;
   Country: string;
   State: string;
@@ -59,7 +60,8 @@ function partyOptionLabel(party: Party) {
   const nameLabel = hasDistinctNames
     ? `${party.Company} (${party.PersonName})`
     : party.Company || party.PersonName || "";
-  return `${nameLabel}${loc ? ` — ${loc}` : ""}`;
+  const contact = [party.Phone, party.Email].filter(Boolean).join(" · ");
+  return `${nameLabel}${loc ? ` — ${loc}` : ""}${contact ? ` (${contact})` : ""}`;
 }
 
 /**
@@ -1125,6 +1127,8 @@ const AddShipmentPage = () => {
             id: number;
             CompanyName?: string | null;
             PersonName?: string | null;
+            Email?: string | null;
+            Phone?: string | null;
             Address?: string | null;
             Country?: string | null;
             State?: string | null;
@@ -1140,6 +1144,8 @@ const AddShipmentPage = () => {
               id: row.id,
               Company: row.CompanyName || row.PersonName || fallbackName,
               PersonName: row.PersonName || undefined,
+              Email: row.Email || "",
+              Phone: row.Phone || "",
               Address: row.Address || fallbackAddress || "",
               Country: row.Country || fallbackCountry || "",
               State: row.State || "",
@@ -1675,324 +1681,351 @@ const AddShipmentPage = () => {
           </Card>
         </div>
 
-        {/* Sender/Recipient Info Section */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4 mb-4 sm:mb-6">
-          {/* Sender Card */}
-          <Card className="bg-card border border-border shadow-sm">
-            <CardContent className="p-3 sm:p-4 lg:p-6">
-              {/* Header */}
-              <div className="flex items-center gap-2 mb-4">
-                <FaInfoCircle className="text-primary" />
-                <span className="font-medium">Sender Information</span>
+        {/* Origin & Destination Section (Step 1) */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 mb-6">
+          {/* Origin Card */}
+          <Card className="bg-card border border-border shadow-sm rounded-2xl">
+            <CardContent className="p-4 sm:p-6 space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <span className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/60 border border-blue-200/80 dark:border-blue-800/70 flex items-center justify-center text-blue-600 dark:text-sky-400">
+                    <MapPin className="w-4 h-4" />
+                  </span>
+                  <span className="text-base font-semibold text-foreground">Origin</span>
+                </div>
+                <AddCustomerDialog
+                  triggerLabel="+ Add New"
+                  onSuccess={() => {
+                    if (senderQuery.length >= 2) {
+                      fetch(`/api/search/customers?query=${encodeURIComponent(senderQuery)}`)
+                        .then((res) => res.json())
+                        .then((data) => {
+                          if (Array.isArray(data)) setSenderResults(data);
+                        })
+                        .catch((err) => console.error("Error refreshing senders:", err));
+                    }
+                  }}
+                />
               </div>
 
-              <div className="space-y-6">
-                {/* Sender Name with Add Button */}
-                <div className="flex flex-col text-foreground">
-                  <Label className="mb-2">Sender/Customer</Label>
-                  <div className="flex items-center gap-2">
-                    <div className="flex-1">
-                      <PartyCombobox
-                        selected={selectedSender}
-                        results={senderResults}
-                        draft={senderSearchDraft}
-                        onDraftChange={setSenderSearchDraft}
-                        open={senderDropdownOpen}
-                        onOpenChange={(open) => {
-                          setSenderDropdownOpen(open);
-                          if (open) setSenderSearchDraft("");
-                        }}
-                        searchRef={senderSearchRef}
-                        placeholder="Search sender name..."
-                        searchPlaceholder="Search sender..."
-                        onSelect={(sender) => {
-                          setSelectedSender(sender);
-                          const chosenName = sender.Company || sender.PersonName || "";
-                          setSenderQuery(chosenName);
-                          setForm((prev) => ({
-                            ...prev,
-                            senderName: chosenName,
-                            senderAddress: sender.Address,
-                          }));
-                        }}
-                      />
-                    </div>
-                    <AddCustomerDialog
-                      triggerLabel="+"
-                      onSuccess={() => {
-                        // Refresh sender search results
-                        if (senderQuery.length >= 2) {
-                          fetch(
-                            `/api/search/customers?query=${encodeURIComponent(
-                              senderQuery
-                            )}`
-                          )
-                            .then((res) => res.json())
-                            .then((data) => {
-                              if (Array.isArray(data)) {
-                                setSenderResults(data);
-                              }
-                            })
-                            .catch((error) => {
-                              console.error("Error refreshing senders:", error);
-                            });
-                        }
-                      }}
-                    />
-                  </div>
-            </div>
+              <div>
+                <Label className="mb-1.5 block text-xs font-medium">Search customer</Label>
+                <PartyCombobox
+                  selected={selectedSender}
+                  results={senderResults}
+                  draft={senderSearchDraft}
+                  onDraftChange={setSenderSearchDraft}
+                  open={senderDropdownOpen}
+                  onOpenChange={(open) => {
+                    setSenderDropdownOpen(open);
+                    if (open) setSenderSearchDraft("");
+                  }}
+                  searchRef={senderSearchRef}
+                  placeholder="Search by name, company, email, phone..."
+                  searchPlaceholder="Search by name, company, email, phone..."
+                  onSelect={(sender) => {
+                    setSelectedSender(sender);
+                    const chosenName = sender.Company || sender.PersonName || "";
+                    setSenderQuery(chosenName);
+                    setForm((prev) => ({
+                      ...prev,
+                      senderName: chosenName,
+                      senderAddress: sender.Address || "",
+                    }));
+                  }}
+                />
+              </div>
 
-                {/* Sender Address */}
-                <div className="flex flex-col text-foreground">
-                  <Label className="mb-2">Sender/Customer Address</Label>
-                  <div className="flex gap-2">
-                    <Input
-                      value={formatFullAddress(selectedSender)}
-                      readOnly
-                      placeholder="Sender address"
-                      className="flex-1 bg-muted"
-                    />
-                    {/* Keep both triggers mounted; swapping them during Select
-                        close races portal teardown and crashes the page. */}
-                    <div
-                      className={
-                        selectedSender && selectedSender.id > 0
-                          ? "hidden"
-                          : undefined
-                      }
-                    >
-                      <AddCustomerDialog
-                        triggerLabel="+"
-                        onSuccess={() => {
-                          if (senderQuery.length >= 2) {
-                            fetch(
-                              `/api/search/customers?query=${encodeURIComponent(
-                                senderQuery
-                              )}`
-                            )
-                              .then((res) => res.json())
-                              .then((data) => {
-                                if (Array.isArray(data)) {
-                                  setSenderResults(data);
-                                }
-                              })
-                              .catch((error) => {
-                                console.error(
-                                  "Error refreshing senders:",
-                                  error
-                                );
-                              });
-                          }
-                        }}
-                      />
-                    </div>
-                    <div
-                      className={
-                        selectedSender && selectedSender.id > 0
-                          ? undefined
-                          : "hidden"
-                      }
-                    >
-                      <UpdateCustomerAddressDialog
-                        triggerLabel="+"
-                        customerId={selectedSender?.id}
-                        currentAddress={selectedSender?.Address}
-                        currentCity={selectedSender?.City}
-                        currentState={selectedSender?.State}
-                        currentCountry={selectedSender?.Country}
-                        currentZip={selectedSender?.Zip}
-                        onSuccess={() => {
-                          if (senderQuery.length >= 2) {
-                            fetch(
-                              `/api/search/customers?query=${encodeURIComponent(
-                                senderQuery
-                              )}`
-                            )
-                              .then((res) => res.json())
-                              .then((data) => {
-                                if (Array.isArray(data)) {
-                                  setSenderResults(data);
-                                  const updatedSender = data.find(
-                                    (s) => s.id === selectedSender?.id
-                                  );
-                                  if (updatedSender) {
-                                    setSelectedSender(updatedSender);
-                                  }
-                                }
-                              })
-                              .catch((error) => {
-                                console.error(
-                                  "Error refreshing senders:",
-                                  error
-                                );
-                              });
-                          }
-                        }}
-                      />
-                    </div>
-                  </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <Label className="mb-1.5 block text-xs font-medium">Full Name *</Label>
+                  <Input
+                    value={form.senderName}
+                    placeholder="Full Name"
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setForm((prev) => ({ ...prev, senderName: val }));
+                      setSelectedSender((prev) =>
+                        prev
+                          ? { ...prev, Company: val, PersonName: val }
+                          : { id: -1, Company: val, PersonName: val, Address: form.senderAddress, Country: "", State: "", City: "", Zip: "" }
+                      );
+                    }}
+                  />
+                </div>
+                <div>
+                  <Label className="mb-1.5 block text-xs font-medium">Phone *</Label>
+                  <Input
+                    value={selectedSender?.Phone || ""}
+                    placeholder="+923001234567"
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setSelectedSender((prev) =>
+                        prev
+                          ? { ...prev, Phone: val }
+                          : { id: -1, Company: form.senderName, Phone: val, Address: form.senderAddress, Country: "", State: "", City: "", Zip: "" }
+                      );
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <Label className="mb-1.5 block text-xs font-medium">Address *</Label>
+                <Input
+                  value={selectedSender?.Address ?? form.senderAddress}
+                  placeholder="Address"
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setForm((prev) => ({ ...prev, senderAddress: val }));
+                    setSelectedSender((prev) =>
+                      prev
+                        ? { ...prev, Address: val }
+                        : { id: -1, Company: form.senderName, Address: val, Country: "", State: "", City: "", Zip: "" }
+                    );
+                  }}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <Label className="mb-1.5 block text-xs font-medium">Country *</Label>
+                  <CountryFlagSelect
+                    value={selectedSender?.Country || ""}
+                    onValueChange={(val) => {
+                      setSelectedSender((prev) =>
+                        prev
+                          ? { ...prev, Country: val, State: "", City: "" }
+                          : { id: -1, Company: form.senderName, Address: form.senderAddress, Country: val, State: "", City: "", Zip: "" }
+                      );
+                    }}
+                    placeholder="Select country"
+                  />
+                </div>
+                <div>
+                  <Label className="mb-1.5 block text-xs font-medium">State/Province *</Label>
+                  <StateSelect
+                    countryCode={selectedSender?.Country || ""}
+                    value={selectedSender?.State || ""}
+                    onValueChange={(val) => {
+                      setSelectedSender((prev) =>
+                        prev
+                          ? { ...prev, State: val, City: "" }
+                          : { id: -1, Company: form.senderName, Address: form.senderAddress, Country: "", State: val, City: "", Zip: "" }
+                      );
+                    }}
+                    disabled={!selectedSender?.Country}
+                    placeholder="State/Province"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <Label className="mb-1.5 block text-xs font-medium">City *</Label>
+                  <CitySelect
+                    countryCode={selectedSender?.Country || ""}
+                    stateCode={selectedSender?.State || ""}
+                    value={selectedSender?.City || ""}
+                    onValueChange={(val) => {
+                      setSelectedSender((prev) =>
+                        prev
+                          ? { ...prev, City: val }
+                          : { id: -1, Company: form.senderName, Address: form.senderAddress, Country: "", State: "", City: val, Zip: "" }
+                      );
+                    }}
+                    disabled={!selectedSender?.State}
+                    placeholder="Select city"
+                  />
+                </div>
+                <div>
+                  <Label className="mb-1.5 block text-xs font-medium">Zip Code</Label>
+                  <Input
+                    value={selectedSender?.Zip || ""}
+                    placeholder="Zip Code"
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setSelectedSender((prev) =>
+                        prev
+                          ? { ...prev, Zip: val }
+                          : { id: -1, Company: form.senderName, Address: form.senderAddress, Country: "", State: "", City: "", Zip: val }
+                      );
+                    }}
+                  />
                 </div>
               </div>
             </CardContent>
           </Card>
 
-          {/* Recipient Card */}
-          <Card className="bg-card border border-border shadow-sm">
-            <CardContent className="p-3 sm:p-4 lg:p-6">
-              {/* Header */}
-              <div className="flex items-center gap-2 mb-4">
-                <FaInfoCircle className="text-primary" />
-                <span className="font-medium">Recipient Information</span>
+          {/* Destination Card */}
+          <Card className="bg-card border border-border shadow-sm rounded-2xl">
+            <CardContent className="p-4 sm:p-6 space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <span className="w-8 h-8 rounded-lg bg-purple-50 dark:bg-purple-950/60 border border-purple-200/80 dark:border-purple-800/70 flex items-center justify-center text-purple-600 dark:text-purple-400">
+                    <MapPin className="w-4 h-4" />
+                  </span>
+                  <span className="text-base font-semibold text-foreground">Destination</span>
+                </div>
+                <AddRecipientDialog
+                  triggerLabel="+ Add New"
+                  onSuccess={() => {
+                    if (recipientQuery.length >= 2) {
+                      fetch(`/api/search/recipients?query=${encodeURIComponent(recipientQuery)}`)
+                        .then((res) => res.json())
+                        .then((data) => {
+                          if (Array.isArray(data)) setRecipientResults(data);
+                        })
+                        .catch((err) => console.error("Error refreshing recipients:", err));
+                    }
+                  }}
+                />
               </div>
 
-              <div className="space-y-6">
-                {/* Recipient Name with Add Button */}
-                <div className="flex flex-col text-foreground">
-                  <Label className="mb-2">Recipient/Client</Label>
-                  <div className="flex items-center gap-2">
-                    <div className="flex-1">
-                      <PartyCombobox
-                        selected={selectedRecipient}
-                        results={recipientResults}
-                        draft={recipientSearchDraft}
-                        onDraftChange={setRecipientSearchDraft}
-                        open={recipientDropdownOpen}
-                        onOpenChange={(open) => {
-                          setRecipientDropdownOpen(open);
-                          if (open) setRecipientSearchDraft("");
-                        }}
-                        searchRef={recipientSearchRef}
-                        placeholder="Search recipient name..."
-                        searchPlaceholder="Search recipient..."
-                        onSelect={(recipient) => {
-                          setSelectedRecipient(recipient);
-                          const chosenName = recipient.Company || recipient.PersonName || "";
-                          setRecipientQuery(chosenName);
-                          setForm((prev) => ({
-                            ...prev,
-                            recipientName: chosenName,
-                            recipientAddress: recipient.Address,
-                          }));
-                        }}
-                      />
-                    </div>
-                    <AddRecipientDialog
-                      triggerLabel="+"
-                      onSuccess={() => {
-                        // Refresh recipient search results
-                        if (recipientQuery.length >= 2) {
-                          fetch(
-                            `/api/search/recipients?query=${encodeURIComponent(
-                              recipientQuery
-                            )}`
-                          )
-                            .then((res) => res.json())
-                            .then((data) => {
-                              if (Array.isArray(data)) {
-                                setRecipientResults(data);
-                              }
-                            })
-                            .catch((error) => {
-                              console.error(
-                                "Error refreshing recipients:",
-                                error
-                              );
-                            });
-                        }
-                      }}
-                    />
-                  </div>
-            </div>
+              <div>
+                <Label className="mb-1.5 block text-xs font-medium">Search recipient</Label>
+                <PartyCombobox
+                  selected={selectedRecipient}
+                  results={recipientResults}
+                  draft={recipientSearchDraft}
+                  onDraftChange={setRecipientSearchDraft}
+                  open={recipientDropdownOpen}
+                  onOpenChange={(open) => {
+                    setRecipientDropdownOpen(open);
+                    if (open) setRecipientSearchDraft("");
+                  }}
+                  searchRef={recipientSearchRef}
+                  placeholder="Search by name, company, email, phone..."
+                  searchPlaceholder="Search by name, company, email, phone..."
+                  onSelect={(recipient) => {
+                    setSelectedRecipient(recipient);
+                    const chosenName = recipient.Company || recipient.PersonName || "";
+                    setRecipientQuery(chosenName);
+                    setForm((prev) => ({
+                      ...prev,
+                      recipientName: chosenName,
+                      recipientAddress: recipient.Address || "",
+                    }));
+                  }}
+                />
+              </div>
 
-                {/* Recipient Address */}
-                <div className="flex flex-col text-foreground">
-                  <Label className="mb-2">Recipient/Client Address</Label>
-                  <div className="flex gap-2">
-                    <Input
-                      value={formatFullAddress(selectedRecipient)}
-                      readOnly
-                      placeholder="Recipient address"
-                      className="flex-1 bg-muted"
-                    />
-                    {/* Keep both triggers mounted; swapping them during Select
-                        close races portal teardown and crashes the page. */}
-                    <div
-                      className={
-                        selectedRecipient && selectedRecipient.id > 0
-                          ? "hidden"
-                          : undefined
-                      }
-                    >
-                      <AddRecipientDialog
-                        triggerLabel="+"
-                        onSuccess={() => {
-                          if (recipientQuery.length >= 2) {
-                            fetch(
-                              `/api/search/recipients?query=${encodeURIComponent(
-                                recipientQuery
-                              )}`
-                            )
-                              .then((res) => res.json())
-                              .then((data) => {
-                                if (Array.isArray(data)) {
-                                  setRecipientResults(data);
-                                }
-                              })
-                              .catch((error) => {
-                                console.error(
-                                  "Error refreshing recipients:",
-                                  error
-                                );
-                              });
-                          }
-                        }}
-                      />
-                    </div>
-                    <div
-                      className={
-                        selectedRecipient && selectedRecipient.id > 0
-                          ? undefined
-                          : "hidden"
-                      }
-                    >
-                      <UpdateRecipientAddressDialog
-                        triggerLabel="+"
-                        recipientId={selectedRecipient?.id}
-                        currentAddress={selectedRecipient?.Address}
-                        currentCity={selectedRecipient?.City}
-                        currentState={selectedRecipient?.State}
-                        currentCountry={selectedRecipient?.Country}
-                        currentZip={selectedRecipient?.Zip}
-                        onSuccess={() => {
-                          if (recipientQuery.length >= 2) {
-                            fetch(
-                              `/api/search/recipients?query=${encodeURIComponent(
-                                recipientQuery
-                              )}`
-                            )
-                              .then((res) => res.json())
-                              .then((data) => {
-                                if (Array.isArray(data)) {
-                                  setRecipientResults(data);
-                                  const updatedRecipient = data.find(
-                                    (r) => r.id === selectedRecipient?.id
-                                  );
-                                  if (updatedRecipient) {
-                                    setSelectedRecipient(updatedRecipient);
-                                  }
-                                }
-                              })
-                              .catch((error) => {
-                                console.error(
-                                  "Error refreshing recipients:",
-                                  error
-                                );
-                              });
-                          }
-                        }}
-                      />
-                    </div>
-                  </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <Label className="mb-1.5 block text-xs font-medium">Full Name *</Label>
+                  <Input
+                    value={form.recipientName}
+                    placeholder="Full Name"
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setForm((prev) => ({ ...prev, recipientName: val }));
+                      setSelectedRecipient((prev) =>
+                        prev
+                          ? { ...prev, Company: val, PersonName: val }
+                          : { id: -1, Company: val, PersonName: val, Address: form.recipientAddress, Country: "", State: "", City: "", Zip: "" }
+                      );
+                    }}
+                  />
+                </div>
+                <div>
+                  <Label className="mb-1.5 block text-xs font-medium">Phone *</Label>
+                  <Input
+                    value={selectedRecipient?.Phone || ""}
+                    placeholder="+966501234567"
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setSelectedRecipient((prev) =>
+                        prev
+                          ? { ...prev, Phone: val }
+                          : { id: -1, Company: form.recipientName, Phone: val, Address: form.recipientAddress, Country: "", State: "", City: "", Zip: "" }
+                      );
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <Label className="mb-1.5 block text-xs font-medium">Address *</Label>
+                <Input
+                  value={selectedRecipient?.Address ?? form.recipientAddress}
+                  placeholder="Address"
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setForm((prev) => ({ ...prev, recipientAddress: val }));
+                    setSelectedRecipient((prev) =>
+                      prev
+                        ? { ...prev, Address: val }
+                        : { id: -1, Company: form.recipientName, Address: val, Country: "", State: "", City: "", Zip: "" }
+                    );
+                  }}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <Label className="mb-1.5 block text-xs font-medium">Country *</Label>
+                  <CountryFlagSelect
+                    value={selectedRecipient?.Country || ""}
+                    onValueChange={(val) => {
+                      setSelectedRecipient((prev) =>
+                        prev
+                          ? { ...prev, Country: val, State: "", City: "" }
+                          : { id: -1, Company: form.recipientName, Address: form.recipientAddress, Country: val, State: "", City: "", Zip: "" }
+                      );
+                    }}
+                    placeholder="Select country"
+                  />
+                </div>
+                <div>
+                  <Label className="mb-1.5 block text-xs font-medium">State/Province *</Label>
+                  <StateSelect
+                    countryCode={selectedRecipient?.Country || ""}
+                    value={selectedRecipient?.State || ""}
+                    onValueChange={(val) => {
+                      setSelectedRecipient((prev) =>
+                        prev
+                          ? { ...prev, State: val, City: "" }
+                          : { id: -1, Company: form.recipientName, Address: form.recipientAddress, Country: "", State: val, City: "", Zip: "" }
+                      );
+                    }}
+                    disabled={!selectedRecipient?.Country}
+                    placeholder="State/Province"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <Label className="mb-1.5 block text-xs font-medium">City *</Label>
+                  <CitySelect
+                    countryCode={selectedRecipient?.Country || ""}
+                    stateCode={selectedRecipient?.State || ""}
+                    value={selectedRecipient?.City || ""}
+                    onValueChange={(val) => {
+                      setSelectedRecipient((prev) =>
+                        prev
+                          ? { ...prev, City: val }
+                          : { id: -1, Company: form.recipientName, Address: form.recipientAddress, Country: "", State: "", City: val, Zip: "" }
+                      );
+                    }}
+                    disabled={!selectedRecipient?.State}
+                    placeholder="Select city"
+                  />
+                </div>
+                <div>
+                  <Label className="mb-1.5 block text-xs font-medium">Zip Code</Label>
+                  <Input
+                    value={selectedRecipient?.Zip || ""}
+                    placeholder="Zip Code"
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setSelectedRecipient((prev) =>
+                        prev
+                          ? { ...prev, Zip: val }
+                          : { id: -1, Company: form.recipientName, Address: form.recipientAddress, Country: "", State: "", City: "", Zip: val }
+                      );
+                    }}
+                  />
                 </div>
               </div>
             </CardContent>

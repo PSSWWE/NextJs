@@ -23,6 +23,8 @@ export async function GET(req: Request) {
         OR: [
           { CompanyName: { contains: trimmed } },
           { PersonName: { contains: trimmed } },
+          { Email: { contains: trimmed } },
+          { Phone: { contains: trimmed } },
         ],
       }),
       take: 10,
