@@ -474,9 +474,14 @@ const AddShipmentPage = () => {
           (s, it) => s + (Number(it.qty) || 0) * (Number(it.unitValue) || 0),
           0
         );
+        const syncedDesc = nextItems
+          .map((it) => it.description.trim())
+          .filter(Boolean)
+          .join(", ");
         return {
           ...pkg,
           items: nextItems,
+          packageDescription: syncedDesc || pkg.packageDescription,
           hsCode: nextHsCode,
           decValue: Math.round(itemDecTotal * 100) / 100,
         };
@@ -493,9 +498,14 @@ const AddShipmentPage = () => {
           (s, it) => s + (Number(it.qty) || 0) * (Number(it.unitValue) || 0),
           0
         );
+        const syncedDesc = nextItems
+          .map((it) => it.description.trim())
+          .filter(Boolean)
+          .join(", ");
         return {
           ...pkg,
           items: nextItems,
+          packageDescription: nextItems.length > 0 ? syncedDesc : pkg.packageDescription,
           decValue: nextItems.length > 0 ? Math.round(itemDecTotal * 100) / 100 : pkg.decValue,
         };
       })
@@ -2277,38 +2287,12 @@ const AddShipmentPage = () => {
                     value={weightUnit}
                     onValueChange={(v) => setWeightUnit(v as WeightUnit)}
                   >
-                    <SelectTrigger className="h-9 w-[88px] bg-card text-xs font-semibold">
+                    <SelectTrigger className="h-9 w-[92px] bg-card text-xs font-semibold">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="kg">Kgs (kg)</SelectItem>
                       <SelectItem value="lbs">LBS (lbs)</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <Select
-                    value={dimUnit}
-                    onValueChange={(v) => setDimUnit(v as DimUnit)}
-                  >
-                    <SelectTrigger className="h-9 w-[96px] bg-card text-xs font-semibold">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="cm">cm</SelectItem>
-                      <SelectItem value="in">Inches (in)</SelectItem>
-                      <SelectItem value="ft">Feet (ft)</SelectItem>
-                      <SelectItem value="m">Meter (m)</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <Select value={declaredCurrency} onValueChange={setDeclaredCurrency}>
-                    <SelectTrigger className="h-9 w-[96px] bg-card text-xs font-semibold">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {DECLARED_CURRENCIES.map((c) => (
-                        <SelectItem key={c.code} value={c.code}>
-                          {c.code} ({c.symbol.trim()})
-                        </SelectItem>
-                      ))}
                     </SelectContent>
                   </Select>
                   <Button
@@ -2430,8 +2414,8 @@ const AddShipmentPage = () => {
                             </div>
                           </div>
 
-                          {/* Row 2: L, W, H, Volumetric Weight, CBM */}
-                          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                          {/* Row 2: L, W, H, Measurement Unit, Volumetric Weight, CBM */}
+                          <div className="grid grid-cols-2 sm:grid-cols-6 gap-3">
                             <div>
                               <Label className="mb-1.5 block text-xs font-medium">
                                 Length ({dimUnit})
@@ -2472,6 +2456,23 @@ const AddShipmentPage = () => {
                               />
                             </div>
                             <div>
+                              <Label className="mb-1.5 block text-xs font-medium">Unit</Label>
+                              <Select
+                                value={dimUnit}
+                                onValueChange={(v) => setDimUnit(v as DimUnit)}
+                              >
+                                <SelectTrigger className="w-full bg-card text-xs font-semibold">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="cm">cm</SelectItem>
+                                  <SelectItem value="in">Inches (in)</SelectItem>
+                                  <SelectItem value="ft">Feet (ft)</SelectItem>
+                                  <SelectItem value="m">Meter (m)</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <div>
                               <Label
                                 className="mb-1.5 block text-xs font-medium"
                                 title="(L_cm × W_cm × H_cm) / 5000"
@@ -2501,20 +2502,6 @@ const AddShipmentPage = () => {
                             </div>
                           </div>
 
-                          {/* Row 3: Content Description */}
-                          <div>
-                            <Label className="mb-1.5 block text-xs font-medium">
-                              Content Description
-                            </Label>
-                            <Input
-                              value={pkg.packageDescription}
-                              placeholder="Describe items (auto-matches HS Code)"
-                              onChange={(e) =>
-                                updatePackage(pkg.id, "packageDescription", e.target.value)
-                              }
-                            />
-                          </div>
-
                           {/* Merged HS Code & Items (optional) in Single Row */}
                           <div className="pt-2 space-y-2">
                             <div className="flex items-center justify-between">
@@ -2534,19 +2521,26 @@ const AddShipmentPage = () => {
                             </div>
 
                             <div className="hidden sm:grid sm:grid-cols-12 gap-2 px-2 text-[11px] font-semibold text-muted-foreground">
-                              <div className="col-span-4">Item Description</div>
+                              <div className="col-span-3">Item Description</div>
                               <div className="col-span-2">HS Code</div>
                               <div className="col-span-1 text-center">Qty</div>
                               <div className="col-span-2">Unit Value</div>
-                              <div className="col-span-1 text-center">Currency</div>
+                              <div className="col-span-2 text-center">Currency</div>
                               <div className="col-span-1 text-right">Total</div>
                               <div className="col-span-1" />
                             </div>
 
                             {!hasItems && (
                               <div className="grid grid-cols-12 gap-2 items-center rounded-lg border border-border/80 bg-muted/20 p-2">
-                                <div className="col-span-12 sm:col-span-4 text-xs text-muted-foreground truncate">
-                                  {pkg.packageDescription || "Box summary item"}
+                                <div className="col-span-12 sm:col-span-3">
+                                  <Input
+                                    value={pkg.packageDescription}
+                                    placeholder="Item description (auto-matches HS)"
+                                    onChange={(e) =>
+                                      updatePackage(pkg.id, "packageDescription", e.target.value)
+                                    }
+                                    className="h-8 text-xs"
+                                  />
                                 </div>
                                 <div className="col-span-6 sm:col-span-2">
                                   <Input
@@ -2564,8 +2558,19 @@ const AddShipmentPage = () => {
                                 <div className="col-span-3 sm:col-span-2 text-xs tabular-nums">
                                   {Number(pkg.decValue || 0).toFixed(2)}
                                 </div>
-                                <div className="col-span-6 sm:col-span-1 text-center text-xs font-semibold">
-                                  {declaredCurrency}
+                                <div className="col-span-6 sm:col-span-2">
+                                  <Select value={declaredCurrency} onValueChange={setDeclaredCurrency}>
+                                    <SelectTrigger className="h-8 w-full bg-card text-xs font-semibold">
+                                      <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      {DECLARED_CURRENCIES.map((c) => (
+                                        <SelectItem key={c.code} value={c.code}>
+                                          {c.code} ({c.symbol.trim()})
+                                        </SelectItem>
+                                      ))}
+                                    </SelectContent>
+                                  </Select>
                                 </div>
                                 <div className="col-span-6 sm:col-span-2 text-right text-xs font-semibold tabular-nums">
                                   {declaredCurrencySymbol}
@@ -2582,7 +2587,7 @@ const AddShipmentPage = () => {
                                   key={item.id}
                                   className="grid grid-cols-12 gap-2 items-center rounded-lg border border-border/80 bg-muted/20 p-2"
                                 >
-                                  <div className="col-span-12 sm:col-span-4">
+                                  <div className="col-span-12 sm:col-span-3">
                                     <Input
                                       value={item.description}
                                       placeholder="Item description (auto-matches HS)"
@@ -2647,10 +2652,21 @@ const AddShipmentPage = () => {
                                       className="h-8 text-xs"
                                     />
                                   </div>
-                                  <div className="col-span-4 sm:col-span-1 text-center text-xs font-semibold">
-                                    {declaredCurrency}
+                                  <div className="col-span-5 sm:col-span-2">
+                                    <Select value={declaredCurrency} onValueChange={setDeclaredCurrency}>
+                                      <SelectTrigger className="h-8 w-full bg-card text-xs font-semibold">
+                                        <SelectValue />
+                                      </SelectTrigger>
+                                      <SelectContent>
+                                        {DECLARED_CURRENCIES.map((c) => (
+                                          <SelectItem key={c.code} value={c.code}>
+                                            {c.code} ({c.symbol.trim()})
+                                          </SelectItem>
+                                        ))}
+                                      </SelectContent>
+                                    </Select>
                                   </div>
-                                  <div className="col-span-6 sm:col-span-1 text-right text-xs font-semibold tabular-nums text-foreground">
+                                  <div className="col-span-5 sm:col-span-1 text-right text-xs font-semibold tabular-nums text-foreground">
                                     {declaredCurrencySymbol}
                                     {lineTotal.toFixed(2)}
                                   </div>
