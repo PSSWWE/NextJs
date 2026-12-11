@@ -23,6 +23,13 @@ interface Package {
   decValue?: number;
   vendorWeight?: number;
   remarks?: string;
+  items?: {
+    id?: string;
+    description?: string;
+    qty?: number;
+    unitValue?: number;
+    hsCode?: string;
+  }[];
 }
 
 interface Shipment {
@@ -746,10 +753,10 @@ export default function ReceiptPage() {
   const packageDescriptions: string[] = [];
 
   if (parsedPackages.length > 0) {
+    // NO. OF PIECES on receipt represents the number of boxes
+    totalPieces = parsedPackages.length;
+
     parsedPackages.forEach((pkg: Package) => {
-      // Sum pieces
-      totalPieces += Number(pkg.amount) || 1;
-      
       // Sum actual weights (not max - we'll calculate charged weight separately)
       totalWeight += Number(pkg.weight) || 0;
       totalWeightVol += Number(pkg.weightVol) || 0;
@@ -767,9 +774,18 @@ export default function ReceiptPage() {
       if (pkgWidth > 0 && pkgWidth > maxWidth) maxWidth = pkgWidth;
       if (pkgHeight > 0 && pkgHeight > maxHeight) maxHeight = pkgHeight;
       
-      // Collect package descriptions
-      if (pkg.packageDescription) {
-        packageDescriptions.push(pkg.packageDescription);
+      // Collect Qty + Item descriptions for Full Description of Contents
+      if (Array.isArray(pkg.items) && pkg.items.length > 0) {
+        pkg.items.forEach((item) => {
+          const desc = (item.description || "").trim();
+          if (desc) {
+            const qty = Number(item.qty) || 1;
+            packageDescriptions.push(`${qty} ${desc}`);
+          }
+        });
+      } else if (pkg.packageDescription) {
+        const qty = Number(pkg.amount) || 1;
+        packageDescriptions.push(`${qty} ${pkg.packageDescription.trim()}`);
       }
     });
     
