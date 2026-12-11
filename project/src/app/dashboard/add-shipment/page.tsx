@@ -189,9 +189,22 @@ function PartyCombobox({
 interface PackageItem {
   id: string;
   description: string;
+  hsCode?: string;
   qty: number;
   unitValue: number;
 }
+
+type WeightUnit = "kg" | "lbs";
+type DimUnit = "cm" | "in" | "ft" | "m";
+
+const DIM_TO_CM: Record<DimUnit, number> = {
+  cm: 1,
+  in: 2.54,
+  ft: 30.48,
+  m: 100,
+};
+
+const KG_TO_LBS = 2.20462;
 
 // Add type for package/box
 interface Package {
@@ -349,23 +362,45 @@ const AddShipmentPage = () => {
     fetchAgenciesAndOffices();
   }, []);
 
+  const [weightUnit, setWeightUnit] = useState<WeightUnit>("kg");
+  const [dimUnit, setDimUnit] = useState<DimUnit>("cm");
+  const [declaredCurrency, setDeclaredCurrency] = useState<string>("USD");
+  const declaredCurrencySymbol =
+    DECLARED_CURRENCIES.find((c) => c.code === declaredCurrency)?.symbol || "$";
+  const [collapsedBoxes, setCollapsedBoxes] = useState<Record<string, boolean>>({});
+
+  const computeBoxMetrics = (pkg: Package, wUnit: WeightUnit, dUnit: DimUnit) => {
+    const factor = DIM_TO_CM[dUnit];
+    const lCm = (pkg.length || 0) * factor;
+    const wCm = (pkg.width || 0) * factor;
+    const hCm = (pkg.height || 0) * factor;
+    const pcs = Math.max(1, pkg.amount || 1);
+    const rawVolKg = lCm > 0 && wCm > 0 && hCm > 0 ? (lCm * wCm * hCm) / 5000 : 0;
+    const weightVolKg = rawVolKg > 0 ? Math.ceil(rawVolKg * 2) / 2 : 0;
+    const cbm = lCm > 0 && wCm > 0 && hCm > 0 ? (lCm * wCm * hCm * pcs) / 1000000 : 0;
+    const physicalKg = wUnit === "lbs" ? (pkg.weight || 0) / KG_TO_LBS : (pkg.weight || 0);
+    const chargeableKg = Math.max(physicalKg, weightVolKg);
+    const displayWeightVol = wUnit === "lbs" ? weightVolKg * KG_TO_LBS : weightVolKg;
+    const displayChargeable = wUnit === "lbs" ? chargeableKg * KG_TO_LBS : chargeableKg;
+    return { weightVolKg, cbm, physicalKg, chargeableKg, displayWeightVol, displayChargeable };
+  };
+
   // Calculate totals
   const totals = useMemo(() => {
     return packages.reduce(
       (acc, pkg) => {
-        // For total weight, pick the higher value between weight and weightVol for each package
-        const packageWeight = Math.max(pkg.weight, pkg.weightVol);
-        const boxCbm =
-          pkg.length > 0 && pkg.width > 0 && pkg.height > 0
-            ? (pkg.length * pkg.width * pkg.height * Math.max(1, pkg.amount || 1)) / 1000000
-            : 0;
-
+        const m = computeBoxMetrics(pkg, weightUnit, dimUnit);
         return {
           amount: acc.amount + pkg.amount,
-          weight: acc.weight + packageWeight, // Use the higher value for total weight
-          weightVol: acc.weightVol + pkg.weightVol,
-          cbm: acc.cbm + boxCbm,
-          physicalWeight: acc.physicalWeight + (pkg.weight || 0),
+          weight: acc.weight + m.chargeableKg,
+          weightVol: acc.weightVol + m.weightVolKg,
+          cbm: acc.cbm + m.cbm,
+          physicalWeight: acc.physicalWeight + m.physicalKg,
+          displayPhysicalWeight:
+            acc.displayPhysicalWeight + (pkg.weight || 0),
+          displayWeightVol: acc.displayWeightVol + m.displayWeightVol,
+          displayChargeableWeight:
+            acc.displayChargeableWeight + m.displayChargeable,
           fixedCharge: acc.fixedCharge + pkg.fixedCharge,
           decValue: acc.decValue + pkg.decValue,
         };
@@ -376,16 +411,14 @@ const AddShipmentPage = () => {
         weightVol: 0,
         cbm: 0,
         physicalWeight: 0,
+        displayPhysicalWeight: 0,
+        displayWeightVol: 0,
+        displayChargeableWeight: 0,
         fixedCharge: 0,
         decValue: 0,
       }
     );
-  }, [packages]);
-
-  const [declaredCurrency, setDeclaredCurrency] = useState<string>("USD");
-  const declaredCurrencySymbol =
-    DECLARED_CURRENCIES.find((c) => c.code === declaredCurrency)?.symbol || "$";
-  const [collapsedBoxes, setCollapsedBoxes] = useState<Record<string, boolean>>({});
+  }, [packages, weightUnit, dimUnit]);
 
   const toggleBoxCollapse = (id: string) => {
     setCollapsedBoxes((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -397,7 +430,7 @@ const AddShipmentPage = () => {
         if (pkg.id !== pkgId) return pkg;
         const nextItems = [
           ...(pkg.items || []),
-          { id: `${Date.now()}-${Math.random()}`, description: "", qty: 1, unitValue: 0 },
+          { id: `${Date.now()}-${Math.random()}`, description: "", hsCode: pkg.hsCode || "", qty: 1, unitValue: 0 },
         ];
         const itemDecTotal = nextItems.reduce(
           (s, it) => s + (Number(it.qty) || 0) * (Number(it.unitValue) || 0),
@@ -421,18 +454,26 @@ const AddShipmentPage = () => {
     setPackages((prev) =>
       prev.map((pkg) => {
         if (pkg.id !== pkgId) return pkg;
-        const nextItems = (pkg.items || []).map((it) =>
-          it.id === itemId ? { ...it, [field]: value } : it
-        );
+        let nextHsCode = pkg.hsCode;
+        const nextItems = (pkg.items || []).map((it) => {
+          if (it.id !== itemId) return it;
+          const updated = { ...it, [field]: value };
+          if (field === "description" && typeof value === "string") {
+            const matched = matchHsCode(value, hsCodesList);
+            if (matched) {
+              updated.hsCode = matched;
+              nextHsCode = matched;
+            }
+          }
+          if (field === "hsCode" && typeof value === "string") {
+            nextHsCode = value;
+          }
+          return updated;
+        });
         const itemDecTotal = nextItems.reduce(
           (s, it) => s + (Number(it.qty) || 0) * (Number(it.unitValue) || 0),
           0
         );
-        let nextHsCode = pkg.hsCode;
-        if (field === "description" && typeof value === "string") {
-          const matched = matchHsCode(value, hsCodesList);
-          if (matched) nextHsCode = matched;
-        }
         return {
           ...pkg,
           items: nextItems,
@@ -509,15 +550,15 @@ const AddShipmentPage = () => {
             field === "height" ||
             field === "amount"
           ) {
-            const { length, width, height, amount } = updatedPackage;
-            if (length > 0 && width > 0 && height > 0) {
-              // Calculate weight volume: (length * width * height) / 5000, then round up to nearest 0.5
-              const rawWeightVol = (length * width * height) / 5000;
-              const calculatedWeightVol = Math.ceil(rawWeightVol * 2) / 2;
-              updatedPackage.weightVol = calculatedWeightVol;
-              updatedPackage.cbm = Number(
-                ((length * width * height * Math.max(1, amount || 1)) / 1000000).toFixed(4)
-              );
+            const factor = DIM_TO_CM[dimUnit];
+            const lCm = (updatedPackage.length || 0) * factor;
+            const wCm = (updatedPackage.width || 0) * factor;
+            const hCm = (updatedPackage.height || 0) * factor;
+            const pcs = Math.max(1, updatedPackage.amount || 1);
+            if (lCm > 0 && wCm > 0 && hCm > 0) {
+              const rawWeightVol = (lCm * wCm * hCm) / 5000;
+              updatedPackage.weightVol = Math.ceil(rawWeightVol * 2) / 2;
+              updatedPackage.cbm = Number(((lCm * wCm * hCm * pcs) / 1000000).toFixed(4));
             } else {
               updatedPackage.weightVol = 0;
               updatedPackage.cbm = 0;
@@ -2231,7 +2272,33 @@ const AddShipmentPage = () => {
                   </span>
                   <h2 className="text-base sm:text-lg font-semibold">Package Details</h2>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Select
+                    value={weightUnit}
+                    onValueChange={(v) => setWeightUnit(v as WeightUnit)}
+                  >
+                    <SelectTrigger className="h-9 w-[88px] bg-card text-xs font-semibold">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="kg">Kgs (kg)</SelectItem>
+                      <SelectItem value="lbs">LBS (lbs)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <Select
+                    value={dimUnit}
+                    onValueChange={(v) => setDimUnit(v as DimUnit)}
+                  >
+                    <SelectTrigger className="h-9 w-[96px] bg-card text-xs font-semibold">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="cm">cm</SelectItem>
+                      <SelectItem value="in">Inches (in)</SelectItem>
+                      <SelectItem value="ft">Feet (ft)</SelectItem>
+                      <SelectItem value="m">Meter (m)</SelectItem>
+                    </SelectContent>
+                  </Select>
                   <Select value={declaredCurrency} onValueChange={setDeclaredCurrency}>
                     <SelectTrigger className="h-9 w-[96px] bg-card text-xs font-semibold">
                       <SelectValue />
@@ -2258,11 +2325,7 @@ const AddShipmentPage = () => {
 
               {packages.map((pkg, idx) => {
                 const isCollapsed = !!collapsedBoxes[pkg.id];
-                const boxCbm =
-                  pkg.length > 0 && pkg.width > 0 && pkg.height > 0
-                    ? (pkg.length * pkg.width * pkg.height * Math.max(1, pkg.amount || 1)) / 1000000
-                    : 0;
-                const boxChargeable = Math.max(pkg.weight || 0, pkg.weightVol || 0);
+                const m = computeBoxMetrics(pkg, weightUnit, dimUnit);
                 const hasItems = (pkg.items?.length || 0) > 0;
 
                 return (
@@ -2273,8 +2336,8 @@ const AddShipmentPage = () => {
                         <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
                           <span className="font-semibold text-foreground">Box {idx + 1}</span>
                           <span className="text-muted-foreground tabular-nums">
-                            {pkg.weight || 0} kg · {pkg.length || 0}×{pkg.width || 0}×{pkg.height || 0} cm ·{" "}
-                            CBM: {boxCbm.toFixed(4)} · Chargeable: {boxChargeable.toFixed(2)} kg
+                            {pkg.weight || 0} {weightUnit} · {pkg.length || 0}×{pkg.width || 0}×{pkg.height || 0} {dimUnit} ·{" "}
+                            Vol: {m.displayWeightVol.toFixed(2)} {weightUnit} · CBM: {m.cbm.toFixed(4)} · Chargeable: {m.displayChargeable.toFixed(2)} {weightUnit}
                           </span>
                         </div>
                         <div className="flex items-center gap-1.5 shrink-0">
@@ -2312,7 +2375,9 @@ const AddShipmentPage = () => {
                           {/* Row 1: Weight, Pieces, Declared Value */}
                           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                             <div>
-                              <Label className="mb-1.5 block text-xs font-medium">Weight (kg)</Label>
+                              <Label className="mb-1.5 block text-xs font-medium">
+                                Weight ({weightUnit})
+                              </Label>
                               <Input
                                 type="number"
                                 step="0.5"
@@ -2365,10 +2430,12 @@ const AddShipmentPage = () => {
                             </div>
                           </div>
 
-                          {/* Row 2: L, W, H, CBM */}
-                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                          {/* Row 2: L, W, H, Volumetric Weight, CBM */}
+                          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
                             <div>
-                              <Label className="mb-1.5 block text-xs font-medium">Length (cm)</Label>
+                              <Label className="mb-1.5 block text-xs font-medium">
+                                Length ({dimUnit})
+                              </Label>
                               <Input
                                 type="number"
                                 min="0"
@@ -2379,7 +2446,9 @@ const AddShipmentPage = () => {
                               />
                             </div>
                             <div>
-                              <Label className="mb-1.5 block text-xs font-medium">Width (cm)</Label>
+                              <Label className="mb-1.5 block text-xs font-medium">
+                                Width ({dimUnit})
+                              </Label>
                               <Input
                                 type="number"
                                 min="0"
@@ -2390,7 +2459,9 @@ const AddShipmentPage = () => {
                               />
                             </div>
                             <div>
-                              <Label className="mb-1.5 block text-xs font-medium">Height (cm)</Label>
+                              <Label className="mb-1.5 block text-xs font-medium">
+                                Height ({dimUnit})
+                              </Label>
                               <Input
                                 type="number"
                                 min="0"
@@ -2403,50 +2474,52 @@ const AddShipmentPage = () => {
                             <div>
                               <Label
                                 className="mb-1.5 block text-xs font-medium"
-                                title="(L × W × H × Pieces) / 1,000,000"
+                                title="(L_cm × W_cm × H_cm) / 5000"
+                              >
+                                Volumetric ({weightUnit})
+                              </Label>
+                              <Input
+                                value={m.displayWeightVol.toFixed(2)}
+                                readOnly
+                                className="bg-muted tabular-nums"
+                                title="Formula: (L_cm × W_cm × H_cm) / 5000"
+                              />
+                            </div>
+                            <div>
+                              <Label
+                                className="mb-1.5 block text-xs font-medium"
+                                title="(L_cm × W_cm × H_cm × Pieces) / 1,000,000"
                               >
                                 CBM (m³)
                               </Label>
                               <Input
-                                value={boxCbm.toFixed(4)}
+                                value={m.cbm.toFixed(4)}
                                 readOnly
                                 className="bg-muted tabular-nums"
-                                title="Formula: (L × W × H × Pieces) / 1,000,000"
+                                title="Formula: (L_cm × W_cm × H_cm × Pieces) / 1,000,000"
                               />
                             </div>
                           </div>
 
-                          {/* Row 3: Content Description + Auto-Matched HS Code */}
-                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                            <div className="sm:col-span-2">
-                              <Label className="mb-1.5 block text-xs font-medium">
-                                Content Description
-                              </Label>
-                              <Input
-                                value={pkg.packageDescription}
-                                placeholder="Describe items (auto-matches HS Code)"
-                                onChange={(e) =>
-                                  updatePackage(pkg.id, "packageDescription", e.target.value)
-                                }
-                              />
-                            </div>
-                            <div>
-                              <Label className="mb-1.5 block text-xs font-medium">HS Code</Label>
-                              <Input
-                                value={pkg.hsCode || ""}
-                                placeholder="Auto-fetched or enter HS code"
-                                onChange={(e) =>
-                                  updatePackage(pkg.id, "hsCode", e.target.value)
-                                }
-                              />
-                            </div>
+                          {/* Row 3: Content Description */}
+                          <div>
+                            <Label className="mb-1.5 block text-xs font-medium">
+                              Content Description
+                            </Label>
+                            <Input
+                              value={pkg.packageDescription}
+                              placeholder="Describe items (auto-matches HS Code)"
+                              onChange={(e) =>
+                                updatePackage(pkg.id, "packageDescription", e.target.value)
+                              }
+                            />
                           </div>
 
-                          {/* Items (optional) */}
+                          {/* Merged HS Code & Items (optional) in Single Row */}
                           <div className="pt-2 space-y-2">
                             <div className="flex items-center justify-between">
                               <span className="text-xs font-semibold text-foreground">
-                                Items (optional) — auto-calculates Declared Value
+                                Items &amp; HS Code (optional) — auto-calculates Declared Value
                               </span>
                               <Button
                                 type="button"
@@ -2460,6 +2533,47 @@ const AddShipmentPage = () => {
                               </Button>
                             </div>
 
+                            <div className="hidden sm:grid sm:grid-cols-12 gap-2 px-2 text-[11px] font-semibold text-muted-foreground">
+                              <div className="col-span-4">Item Description</div>
+                              <div className="col-span-2">HS Code</div>
+                              <div className="col-span-1 text-center">Qty</div>
+                              <div className="col-span-2">Unit Value</div>
+                              <div className="col-span-1 text-center">Currency</div>
+                              <div className="col-span-1 text-right">Total</div>
+                              <div className="col-span-1" />
+                            </div>
+
+                            {!hasItems && (
+                              <div className="grid grid-cols-12 gap-2 items-center rounded-lg border border-border/80 bg-muted/20 p-2">
+                                <div className="col-span-12 sm:col-span-4 text-xs text-muted-foreground truncate">
+                                  {pkg.packageDescription || "Box summary item"}
+                                </div>
+                                <div className="col-span-6 sm:col-span-2">
+                                  <Input
+                                    value={pkg.hsCode || ""}
+                                    placeholder="HS Code"
+                                    onChange={(e) =>
+                                      updatePackage(pkg.id, "hsCode", e.target.value)
+                                    }
+                                    className="h-8 text-xs"
+                                  />
+                                </div>
+                                <div className="col-span-3 sm:col-span-1 text-center text-xs tabular-nums">
+                                  {pkg.amount || 1}
+                                </div>
+                                <div className="col-span-3 sm:col-span-2 text-xs tabular-nums">
+                                  {Number(pkg.decValue || 0).toFixed(2)}
+                                </div>
+                                <div className="col-span-6 sm:col-span-1 text-center text-xs font-semibold">
+                                  {declaredCurrency}
+                                </div>
+                                <div className="col-span-6 sm:col-span-2 text-right text-xs font-semibold tabular-nums">
+                                  {declaredCurrencySymbol}
+                                  {Number(pkg.decValue || 0).toFixed(2)}
+                                </div>
+                              </div>
+                            )}
+
                             {(pkg.items || []).map((item) => {
                               const lineTotal =
                                 (Number(item.qty) || 0) * (Number(item.unitValue) || 0);
@@ -2468,7 +2582,7 @@ const AddShipmentPage = () => {
                                   key={item.id}
                                   className="grid grid-cols-12 gap-2 items-center rounded-lg border border-border/80 bg-muted/20 p-2"
                                 >
-                                  <div className="col-span-12 sm:col-span-5">
+                                  <div className="col-span-12 sm:col-span-4">
                                     <Input
                                       value={item.description}
                                       placeholder="Item description (auto-matches HS)"
@@ -2483,7 +2597,22 @@ const AddShipmentPage = () => {
                                       className="h-8 text-xs"
                                     />
                                   </div>
-                                  <div className="col-span-4 sm:col-span-2">
+                                  <div className="col-span-6 sm:col-span-2">
+                                    <Input
+                                      value={item.hsCode ?? pkg.hsCode ?? ""}
+                                      placeholder="HS Code"
+                                      onChange={(e) =>
+                                        updatePackageItem(
+                                          pkg.id,
+                                          item.id,
+                                          "hsCode",
+                                          e.target.value
+                                        )
+                                      }
+                                      className="h-8 text-xs"
+                                    />
+                                  </div>
+                                  <div className="col-span-3 sm:col-span-1">
                                     <Input
                                       type="number"
                                       min="1"
@@ -2500,13 +2629,13 @@ const AddShipmentPage = () => {
                                       className="h-8 text-xs text-center"
                                     />
                                   </div>
-                                  <div className="col-span-4 sm:col-span-2">
+                                  <div className="col-span-3 sm:col-span-2">
                                     <Input
                                       type="number"
                                       step="0.01"
                                       min="0"
                                       value={item.unitValue}
-                                      placeholder={`Value (${declaredCurrency})`}
+                                      placeholder="Unit Value"
                                       onChange={(e) =>
                                         updatePackageItem(
                                           pkg.id,
@@ -2518,11 +2647,14 @@ const AddShipmentPage = () => {
                                       className="h-8 text-xs"
                                     />
                                   </div>
-                                  <div className="col-span-3 sm:col-span-2 text-right text-xs font-semibold tabular-nums text-foreground">
+                                  <div className="col-span-4 sm:col-span-1 text-center text-xs font-semibold">
+                                    {declaredCurrency}
+                                  </div>
+                                  <div className="col-span-6 sm:col-span-1 text-right text-xs font-semibold tabular-nums text-foreground">
                                     {declaredCurrencySymbol}
                                     {lineTotal.toFixed(2)}
                                   </div>
-                                  <div className="col-span-1 flex justify-end">
+                                  <div className="col-span-2 sm:col-span-1 flex justify-end">
                                     <Button
                                       type="button"
                                       size="icon"
@@ -2556,9 +2688,9 @@ const AddShipmentPage = () => {
                     <p className="font-bold uppercase tracking-wider text-[10px] text-foreground/80">
                       Configuration
                     </p>
-                    <p>Volumetric divisor: 5000 (L × W × H) / 5000</p>
-                    <p>CBM formula: (L × W × H × Pcs) / 1,000,000</p>
-                    <p>Units: Kilograms (kg) / Centimeters (cm)</p>
+                    <p>Volumetric divisor: 5000 (L_cm × W_cm × H_cm) / 5000</p>
+                    <p>CBM formula: (L_cm × W_cm × H_cm × Pcs) / 1,000,000</p>
+                    <p>Units: {weightUnit === "kg" ? "Kilograms (kg)" : "Pounds (lbs)"} / {dimUnit}</p>
                     <p>Declared Currency: {declaredCurrency} ({declaredCurrencySymbol.trim()})</p>
                   </div>
 
@@ -2569,34 +2701,41 @@ const AddShipmentPage = () => {
                     <div className="flex items-center justify-between">
                       <span className="text-muted-foreground">Physical Weight:</span>
                       <span className="font-semibold tabular-nums">
-                        {totals.physicalWeight.toFixed(2)} kg
+                        {totals.displayPhysicalWeight.toFixed(2)} {weightUnit}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-muted-foreground">Volumetric Weight:</span>
+                      <span className="font-semibold tabular-nums">
+                        {totals.displayWeightVol.toFixed(2)} {weightUnit}
                       </span>
                     </div>
 
                     <div className="rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200/70 dark:border-blue-900/50 p-3 space-y-1.5">
                       {packages.map((p, i) => {
-                        const cbm =
-                          p.length > 0 && p.width > 0 && p.height > 0
-                            ? (p.length * p.width * p.height * Math.max(1, p.amount || 1)) / 1000000
-                            : 0;
+                        const m = computeBoxMetrics(p, weightUnit, dimUnit);
                         return (
                           <div key={p.id} className="space-y-0.5 text-[11px]">
                             <div className="flex items-center justify-between font-medium text-foreground">
                               <span>
-                                Box {i + 1} ({p.length || 0}×{p.width || 0}×{p.height || 0}) / 5000:
+                                Box {i + 1} ({p.length || 0}×{p.width || 0}×{p.height || 0} {dimUnit}):
                               </span>
-                              <span className="tabular-nums">{(p.weightVol || 0).toFixed(2)} kg</span>
+                              <span className="tabular-nums">
+                                {m.displayWeightVol.toFixed(2)} {weightUnit}
+                              </span>
                             </div>
                             <div className="flex items-center justify-between text-muted-foreground">
                               <span>CBM (×{p.amount || 1} pcs):</span>
-                              <span className="tabular-nums">{cbm.toFixed(4)} m³</span>
+                              <span className="tabular-nums">{m.cbm.toFixed(4)} m³</span>
                             </div>
                           </div>
                         );
                       })}
                       <div className="pt-1 border-t border-blue-200/70 dark:border-blue-800/50 flex items-center justify-between font-semibold text-foreground">
                         <span>Max (Physical vs Volumetric):</span>
-                        <span className="tabular-nums">{totals.weight.toFixed(2)} kg</span>
+                        <span className="tabular-nums">
+                          {totals.displayChargeableWeight.toFixed(2)} {weightUnit}
+                        </span>
                       </div>
                     </div>
 
@@ -2605,7 +2744,7 @@ const AddShipmentPage = () => {
                         Chargeable weight:
                       </span>
                       <span className="font-bold text-sm text-blue-600 dark:text-sky-400 tabular-nums">
-                        {totals.weight.toFixed(2)} kg
+                        {totals.displayChargeableWeight.toFixed(2)} {weightUnit}
                       </span>
                     </div>
                     <div className="flex items-center justify-between">
