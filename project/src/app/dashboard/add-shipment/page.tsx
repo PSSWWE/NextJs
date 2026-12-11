@@ -2608,8 +2608,12 @@ const AddShipmentPage = () => {
           <div className="flex items-center gap-2">
             {currentStep < 4 ? (
               <Button
+                key="wizard-next-btn"
                 type="button"
-                onClick={handleNextStep}
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleNextStep();
+                }}
                 className="bg-blue-600 hover:bg-blue-700 text-white inline-flex items-center gap-1.5"
               >
                 <span>Next Step</span>
@@ -2617,6 +2621,7 @@ const AddShipmentPage = () => {
               </Button>
             ) : (
               <Button
+                key="wizard-submit-btn"
                 type="submit"
                 disabled={isSubmitting}
                 className="bg-emerald-600 hover:bg-emerald-700 text-white inline-flex items-center gap-1.5"
