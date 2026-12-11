@@ -969,6 +969,9 @@ const AddShipmentPage = () => {
         
         // Increment form reset key to force Select components to remount and reset
         setFormResetKey(prev => prev + 1);
+
+        // Return wizard to Step 1 automatically after shipment creation
+        setCurrentStep(1);
         
         // Reset shipping mode to Courier if available, otherwise empty
         setTimeout(() => {
@@ -2630,12 +2633,17 @@ const AddShipmentPage = () => {
           <Button
             type="button"
             variant="outline"
-            disabled={currentStep === 1}
-            onClick={() => setCurrentStep((s) => (s > 1 ? ((s - 1) as 1 | 2 | 3 | 4) : s))}
+            onClick={() => {
+              if (currentStep === 1) {
+                router.push("/dashboard/shipments");
+              } else {
+                setCurrentStep((s) => (s > 1 ? ((s - 1) as 1 | 2 | 3 | 4) : s));
+              }
+            }}
             className="inline-flex items-center gap-1.5"
           >
             <ChevronLeft className="w-4 h-4" />
-            <span>Back</span>
+            <span>{currentStep === 1 ? "Back to Shipments" : "Back"}</span>
           </Button>
 
           <div className="flex items-center gap-2">
