@@ -210,6 +210,7 @@ const KG_TO_LBS = 2.20462;
 interface Package {
   id: string;
   amount: number;
+  itemQty?: number;
   packageDescription: string;
   weight: number;
   length: number;
@@ -1644,7 +1645,7 @@ const AddShipmentPage = () => {
   };
 
   return (
-    <div className="w-full px-2 sm:px-4 lg:px-6 xl:px-8 py-4 sm:py-6 text-foreground h-[calc(100vh-64px)] overflow-y-auto">
+    <div className="w-full px-2 sm:px-4 lg:px-6 xl:px-8 py-2 sm:py-3 text-foreground min-h-[calc(100vh-64px)]">
       <form
         onSubmit={(e) => {
           if (currentStep < 4) {
@@ -1656,17 +1657,17 @@ const AddShipmentPage = () => {
         }}
       >
         {/* Record shipment header */}
-        <div className="flex items-center justify-between gap-2 mb-4 sm:mb-6">
+        <div className="flex items-center justify-between gap-2 mb-3">
           <div className="flex items-center gap-2">
             <FaBoxOpen className="text-lg sm:text-xl text-primary" />
-            <h1 className="text-xl sm:text-2xl lg:text-3xl font-semibold">
+            <h1 className="text-lg sm:text-xl lg:text-2xl font-semibold">
               {editId ? "Edit shipment" : "Add shipment"}
             </h1>
           </div>
           <Button
             type="button"
             onClick={() => setShowBulkUpload(true)}
-            className="inline-flex items-center gap-2 px-3 py-2 rounded-lg transition-colors duration-200 bg-linear-to-r from-blue-500 to-cyan-600 text-white hover:from-blue-600 hover:to-cyan-700 text-sm font-medium"
+            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg transition-colors duration-200 bg-linear-to-r from-blue-500 to-cyan-600 text-white hover:from-blue-600 hover:to-cyan-700 text-xs sm:text-sm font-medium"
           >
             <Upload className="w-4 h-4" />
             <span>Import shipment</span>
@@ -1674,7 +1675,7 @@ const AddShipmentPage = () => {
         </div>
 
         {/* 4-Step Wizard Stepper */}
-        <div className="mb-6 px-2 sm:px-6">
+        <div className="mb-3 px-2 sm:px-6">
           <div className="relative flex items-start justify-between max-w-4xl mx-auto">
             <div
               className="absolute top-4 left-6 right-6 h-0.5 bg-slate-200 dark:bg-zinc-800 -z-0"
@@ -2149,21 +2150,21 @@ const AddShipmentPage = () => {
 
         {/* STEP 2: Package Details */}
         {currentStep === 2 && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start mb-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start mb-3">
             {/* Left: Package Boxes */}
-            <div className="lg:col-span-8 space-y-4">
+            <div className="lg:col-span-8 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5">
-                  <span className="w-8 h-8 rounded-lg bg-orange-50 dark:bg-orange-950/50 border border-orange-200 dark:border-orange-800/70 flex items-center justify-center text-orange-600 dark:text-orange-400">
-                    <FaBoxOpen className="w-4 h-4" />
+                <div className="flex items-center gap-2">
+                  <span className="w-7 h-7 rounded-lg bg-orange-50 dark:bg-orange-950/50 border border-orange-200 dark:border-orange-800/70 flex items-center justify-center text-orange-600 dark:text-orange-400">
+                    <FaBoxOpen className="w-3.5 h-3.5" />
                   </span>
-                  <h2 className="text-base sm:text-lg font-semibold">Package Details</h2>
+                  <h2 className="text-sm sm:text-base font-semibold">Package Details</h2>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <Button
                     type="button"
                     onClick={addPackage}
-                    className="h-9 inline-flex items-center gap-1.5 text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-sm"
+                    className="h-8 inline-flex items-center gap-1.5 text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-sm"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Add box</span>
@@ -2178,7 +2179,7 @@ const AddShipmentPage = () => {
 
                 return (
                   <Card key={pkg.id} className="bg-card border border-border shadow-sm rounded-2xl">
-                    <CardContent className="p-4 sm:p-5 space-y-4">
+                    <CardContent className="p-3 sm:p-4 space-y-2.5">
                       {/* Box Header */}
                       <div className="flex items-center justify-between gap-2 pb-2 border-b border-border/70">
                         <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
@@ -2252,18 +2253,16 @@ const AddShipmentPage = () => {
                               </Select>
                             </div>
                             <div>
-                              <Label className="mb-1.5 block text-xs font-medium">Pieces</Label>
+                              <Label className="mb-1 block text-xs font-medium">
+                                Pieces (Boxes)
+                              </Label>
                               <Input
                                 type="number"
                                 min="1"
-                                value={pkg.amount}
-                                onChange={(e) =>
-                                  updatePackage(
-                                    pkg.id,
-                                    "amount",
-                                    Math.max(1, parseInt(e.target.value) || 1)
-                                  )
-                                }
+                                value={pkg.amount || 1}
+                                readOnly
+                                className="bg-muted tabular-nums"
+                                title="Pieces count equals number of boxes; click + Add box to add more"
                               />
                             </div>
                             <div>
@@ -2414,21 +2413,22 @@ const AddShipmentPage = () => {
                                   <Input
                                     type="number"
                                     min="1"
-                                    value={pkg.amount || 1}
+                                    value={pkg.itemQty ?? 1}
                                     onChange={(e) => {
                                       const nextQty = Math.max(1, parseInt(e.target.value) || 1);
                                       setPackages((prev) =>
                                         prev.map((p) => {
                                           if (p.id !== pkg.id) return p;
+                                          const curQty = p.itemQty ?? 1;
                                           const uVal =
                                             p.unitValue !== undefined
                                               ? p.unitValue
-                                              : p.amount > 0
-                                                ? (p.decValue || 0) / p.amount
+                                              : curQty > 0
+                                                ? (p.decValue || 0) / curQty
                                                 : 0;
                                           return {
                                             ...p,
-                                            amount: nextQty,
+                                            itemQty: nextQty,
                                             decValue: Math.round(nextQty * uVal * 100) / 100,
                                           };
                                         })
@@ -2465,8 +2465,8 @@ const AddShipmentPage = () => {
                                     value={
                                       pkg.unitValue !== undefined
                                         ? pkg.unitValue
-                                        : pkg.amount > 0 && pkg.decValue > 0
-                                          ? Number((pkg.decValue / pkg.amount).toFixed(2))
+                                        : (pkg.itemQty ?? 1) > 0 && pkg.decValue > 0
+                                          ? Number((pkg.decValue / (pkg.itemQty ?? 1)).toFixed(2))
                                           : 0
                                     }
                                     placeholder="Unit Value"
@@ -2475,7 +2475,7 @@ const AddShipmentPage = () => {
                                       setPackages((prev) =>
                                         prev.map((p) => {
                                           if (p.id !== pkg.id) return p;
-                                          const qty = Math.max(1, p.amount || 1);
+                                          const qty = Math.max(1, p.itemQty ?? 1);
                                           return {
                                             ...p,
                                             unitValue: nextUnitVal,
@@ -2624,12 +2624,12 @@ const AddShipmentPage = () => {
             </div>
 
             {/* Right: Summary Sidebar */}
-            <div className="lg:col-span-4 lg:sticky lg:top-4">
+            <div className="lg:col-span-4">
               <Card className="bg-card border border-border shadow-sm rounded-2xl">
-                <CardContent className="p-4 sm:p-5 space-y-4">
-                  <h3 className="text-base font-semibold text-foreground">Summary</h3>
+                <CardContent className="p-3 sm:p-4 space-y-2.5">
+                  <h3 className="text-sm sm:text-base font-semibold text-foreground">Summary</h3>
 
-                  <div className="rounded-xl bg-muted/50 border border-border/70 p-3.5 space-y-1 text-xs text-muted-foreground">
+                  <div className="rounded-xl bg-muted/50 border border-border/70 p-2.5 space-y-0.5 text-[11px] text-muted-foreground">
                     <p className="font-bold uppercase tracking-wider text-[10px] text-foreground/80">
                       Configuration
                     </p>
