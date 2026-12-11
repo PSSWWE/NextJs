@@ -2283,18 +2283,6 @@ const AddShipmentPage = () => {
                   <h2 className="text-base sm:text-lg font-semibold">Package Details</h2>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <Select
-                    value={weightUnit}
-                    onValueChange={(v) => setWeightUnit(v as WeightUnit)}
-                  >
-                    <SelectTrigger className="h-9 w-[92px] bg-card text-xs font-semibold">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="kg">Kgs (kg)</SelectItem>
-                      <SelectItem value="lbs">LBS (lbs)</SelectItem>
-                    </SelectContent>
-                  </Select>
                   <Button
                     type="button"
                     variant="outline"
@@ -2356,8 +2344,8 @@ const AddShipmentPage = () => {
 
                       {!isCollapsed && (
                         <>
-                          {/* Row 1: Weight, Pieces, Declared Value */}
-                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                          {/* Row 1: Weight, Weight Unit, Pieces, Declared Value */}
+                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                             <div>
                               <Label className="mb-1.5 block text-xs font-medium">
                                 Weight ({weightUnit})
@@ -2371,6 +2359,21 @@ const AddShipmentPage = () => {
                                   updatePackage(pkg.id, "weight", parseFloat(e.target.value) || 0)
                                 }
                               />
+                            </div>
+                            <div>
+                              <Label className="mb-1.5 block text-xs font-medium">Unit</Label>
+                              <Select
+                                value={weightUnit}
+                                onValueChange={(v) => setWeightUnit(v as WeightUnit)}
+                              >
+                                <SelectTrigger className="w-full bg-card text-xs font-semibold">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="kg">Kgs (kg)</SelectItem>
+                                  <SelectItem value="lbs">LBS (lbs)</SelectItem>
+                                </SelectContent>
+                              </Select>
                             </div>
                             <div>
                               <Label className="mb-1.5 block text-xs font-medium">Pieces</Label>
@@ -2506,7 +2509,7 @@ const AddShipmentPage = () => {
                           <div className="pt-2 space-y-2">
                             <div className="flex items-center justify-between">
                               <span className="text-xs font-semibold text-foreground">
-                                Items &amp; HS Code (optional) — auto-calculates Declared Value
+                                Item Description &amp; HS Code - Auto Calculates Declared Value
                               </span>
                               <Button
                                 type="button"
@@ -2521,9 +2524,9 @@ const AddShipmentPage = () => {
                             </div>
 
                             <div className="hidden sm:grid sm:grid-cols-12 gap-2 px-2 text-[11px] font-semibold text-muted-foreground">
+                              <div className="col-span-1 text-center">Qty</div>
                               <div className="col-span-3">Item Description</div>
                               <div className="col-span-2">HS Code</div>
-                              <div className="col-span-1 text-center">Qty</div>
                               <div className="col-span-2">Unit Value</div>
                               <div className="col-span-2 text-center">Currency</div>
                               <div className="col-span-1 text-right">Total</div>
@@ -2532,7 +2535,22 @@ const AddShipmentPage = () => {
 
                             {!hasItems && (
                               <div className="grid grid-cols-12 gap-2 items-center rounded-lg border border-border/80 bg-muted/20 p-2">
-                                <div className="col-span-12 sm:col-span-3">
+                                <div className="col-span-3 sm:col-span-1">
+                                  <Input
+                                    type="number"
+                                    min="1"
+                                    value={pkg.amount || 1}
+                                    onChange={(e) =>
+                                      updatePackage(
+                                        pkg.id,
+                                        "amount",
+                                        Math.max(1, parseInt(e.target.value) || 1)
+                                      )
+                                    }
+                                    className="h-8 text-xs text-center"
+                                  />
+                                </div>
+                                <div className="col-span-9 sm:col-span-3">
                                   <Input
                                     value={pkg.packageDescription}
                                     placeholder="Item description (auto-matches HS)"
@@ -2552,10 +2570,7 @@ const AddShipmentPage = () => {
                                     className="h-8 text-xs"
                                   />
                                 </div>
-                                <div className="col-span-3 sm:col-span-1 text-center text-xs tabular-nums">
-                                  {pkg.amount || 1}
-                                </div>
-                                <div className="col-span-3 sm:col-span-2 text-xs tabular-nums">
+                                <div className="col-span-6 sm:col-span-2 text-xs tabular-nums">
                                   {Number(pkg.decValue || 0).toFixed(2)}
                                 </div>
                                 <div className="col-span-6 sm:col-span-2">
@@ -2587,7 +2602,24 @@ const AddShipmentPage = () => {
                                   key={item.id}
                                   className="grid grid-cols-12 gap-2 items-center rounded-lg border border-border/80 bg-muted/20 p-2"
                                 >
-                                  <div className="col-span-12 sm:col-span-3">
+                                  <div className="col-span-3 sm:col-span-1">
+                                    <Input
+                                      type="number"
+                                      min="1"
+                                      value={item.qty}
+                                      placeholder="Qty"
+                                      onChange={(e) =>
+                                        updatePackageItem(
+                                          pkg.id,
+                                          item.id,
+                                          "qty",
+                                          Math.max(1, parseInt(e.target.value) || 1)
+                                        )
+                                      }
+                                      className="h-8 text-xs text-center"
+                                    />
+                                  </div>
+                                  <div className="col-span-9 sm:col-span-3">
                                     <Input
                                       value={item.description}
                                       placeholder="Item description (auto-matches HS)"
@@ -2617,24 +2649,7 @@ const AddShipmentPage = () => {
                                       className="h-8 text-xs"
                                     />
                                   </div>
-                                  <div className="col-span-3 sm:col-span-1">
-                                    <Input
-                                      type="number"
-                                      min="1"
-                                      value={item.qty}
-                                      placeholder="Qty"
-                                      onChange={(e) =>
-                                        updatePackageItem(
-                                          pkg.id,
-                                          item.id,
-                                          "qty",
-                                          Math.max(1, parseInt(e.target.value) || 1)
-                                        )
-                                      }
-                                      className="h-8 text-xs text-center"
-                                    />
-                                  </div>
-                                  <div className="col-span-3 sm:col-span-2">
+                                  <div className="col-span-6 sm:col-span-2">
                                     <Input
                                       type="number"
                                       step="0.01"
