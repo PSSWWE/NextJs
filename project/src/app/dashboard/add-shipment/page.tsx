@@ -3051,6 +3051,10 @@ const AddShipmentPage = () => {
                     <span className="font-semibold">{form.invoiceNumber || "Auto-generated"}</span>
                   </p>
                   <p>
+                    <span className="text-muted-foreground">Reference #:</span>{" "}
+                    <span className="font-semibold">{form.referenceNumber || "—"}</span>
+                  </p>
+                  <p>
                     <span className="text-muted-foreground">Tracking #:</span>{" "}
                     <span className="font-semibold">{form.trackingId || "—"}</span>
                   </p>
