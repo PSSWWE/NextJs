@@ -24,7 +24,7 @@ import {
   FaTrash,
 } from "react-icons/fa";
 import BulkUploadModal from "@/components/BulkUploadModal";
-import { Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, MapPin, Upload } from "lucide-react";
+import { Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, MapPin, Plus, RefreshCw, Trash2, Upload } from "lucide-react";
 import { CountryFlagSelect, StateSelect, CitySelect } from "@/components/ui/location-pickers";
 import { Switch } from "@/components/ui/switch";
 import { Country, State } from "country-state-city";
@@ -186,6 +186,13 @@ function PartyCombobox({
   );
 }
 
+interface PackageItem {
+  id: string;
+  description: string;
+  qty: number;
+  unitValue: number;
+}
+
 // Add type for package/box
 interface Package {
   id: string;
@@ -196,12 +203,22 @@ interface Package {
   width: number;
   height: number;
   weightVol: number;
+  cbm?: number;
   fixedCharge: number;
   decValue: number;
   vendorWeight: number;
   remarks: string;
   hsCode?: string;
+  items?: PackageItem[];
 }
+
+const DECLARED_CURRENCIES: { code: string; symbol: string }[] = [
+  { code: "USD", symbol: "$" },
+  { code: "PKR", symbol: "Rs" },
+  { code: "EUR", symbol: "€" },
+  { code: "GBP", symbol: "£" },
+  { code: "AED", symbol: "AED " },
+];
 
 const DEFAULT_SHIPPING_MODES = [
   { id: "sm-courier", name: "Courier / Express" },
@@ -338,11 +355,17 @@ const AddShipmentPage = () => {
       (acc, pkg) => {
         // For total weight, pick the higher value between weight and weightVol for each package
         const packageWeight = Math.max(pkg.weight, pkg.weightVol);
+        const boxCbm =
+          pkg.length > 0 && pkg.width > 0 && pkg.height > 0
+            ? (pkg.length * pkg.width * pkg.height * Math.max(1, pkg.amount || 1)) / 1000000
+            : 0;
 
         return {
           amount: acc.amount + pkg.amount,
           weight: acc.weight + packageWeight, // Use the higher value for total weight
           weightVol: acc.weightVol + pkg.weightVol,
+          cbm: acc.cbm + boxCbm,
+          physicalWeight: acc.physicalWeight + (pkg.weight || 0),
           fixedCharge: acc.fixedCharge + pkg.fixedCharge,
           decValue: acc.decValue + pkg.decValue,
         };
@@ -351,11 +374,92 @@ const AddShipmentPage = () => {
         amount: 0,
         weight: 0,
         weightVol: 0,
+        cbm: 0,
+        physicalWeight: 0,
         fixedCharge: 0,
         decValue: 0,
       }
     );
   }, [packages]);
+
+  const [declaredCurrency, setDeclaredCurrency] = useState<string>("USD");
+  const declaredCurrencySymbol =
+    DECLARED_CURRENCIES.find((c) => c.code === declaredCurrency)?.symbol || "$";
+  const [collapsedBoxes, setCollapsedBoxes] = useState<Record<string, boolean>>({});
+
+  const toggleBoxCollapse = (id: string) => {
+    setCollapsedBoxes((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  const addPackageItem = (pkgId: string) => {
+    setPackages((prev) =>
+      prev.map((pkg) => {
+        if (pkg.id !== pkgId) return pkg;
+        const nextItems = [
+          ...(pkg.items || []),
+          { id: `${Date.now()}-${Math.random()}`, description: "", qty: 1, unitValue: 0 },
+        ];
+        const itemDecTotal = nextItems.reduce(
+          (s, it) => s + (Number(it.qty) || 0) * (Number(it.unitValue) || 0),
+          0
+        );
+        return {
+          ...pkg,
+          items: nextItems,
+          decValue: Math.round(itemDecTotal * 100) / 100,
+        };
+      })
+    );
+  };
+
+  const updatePackageItem = (
+    pkgId: string,
+    itemId: string,
+    field: keyof PackageItem,
+    value: string | number
+  ) => {
+    setPackages((prev) =>
+      prev.map((pkg) => {
+        if (pkg.id !== pkgId) return pkg;
+        const nextItems = (pkg.items || []).map((it) =>
+          it.id === itemId ? { ...it, [field]: value } : it
+        );
+        const itemDecTotal = nextItems.reduce(
+          (s, it) => s + (Number(it.qty) || 0) * (Number(it.unitValue) || 0),
+          0
+        );
+        let nextHsCode = pkg.hsCode;
+        if (field === "description" && typeof value === "string") {
+          const matched = matchHsCode(value, hsCodesList);
+          if (matched) nextHsCode = matched;
+        }
+        return {
+          ...pkg,
+          items: nextItems,
+          hsCode: nextHsCode,
+          decValue: Math.round(itemDecTotal * 100) / 100,
+        };
+      })
+    );
+  };
+
+  const removePackageItem = (pkgId: string, itemId: string) => {
+    setPackages((prev) =>
+      prev.map((pkg) => {
+        if (pkg.id !== pkgId) return pkg;
+        const nextItems = (pkg.items || []).filter((it) => it.id !== itemId);
+        const itemDecTotal = nextItems.reduce(
+          (s, it) => s + (Number(it.qty) || 0) * (Number(it.unitValue) || 0),
+          0
+        );
+        return {
+          ...pkg,
+          items: nextItems,
+          decValue: nextItems.length > 0 ? Math.round(itemDecTotal * 100) / 100 : pkg.decValue,
+        };
+      })
+    );
+  };
 
   // Add new package/box
   const addPackage = () => {
@@ -398,14 +502,25 @@ const AddShipmentPage = () => {
             }
           }
 
-          // Auto-calculate weight volume when length, width, or height changes
-          if (field === "length" || field === "width" || field === "height") {
-            const { length, width, height } = updatedPackage;
+          // Auto-calculate weight volume & CBM when length, width, height, or amount changes
+          if (
+            field === "length" ||
+            field === "width" ||
+            field === "height" ||
+            field === "amount"
+          ) {
+            const { length, width, height, amount } = updatedPackage;
             if (length > 0 && width > 0 && height > 0) {
               // Calculate weight volume: (length * width * height) / 5000, then round up to nearest 0.5
               const rawWeightVol = (length * width * height) / 5000;
               const calculatedWeightVol = Math.ceil(rawWeightVol * 2) / 2;
               updatedPackage.weightVol = calculatedWeightVol;
+              updatedPackage.cbm = Number(
+                ((length * width * height * Math.max(1, amount || 1)) / 1000000).toFixed(4)
+              );
+            } else {
+              updatedPackage.weightVol = 0;
+              updatedPackage.cbm = 0;
             }
           }
 
@@ -2106,258 +2221,468 @@ const AddShipmentPage = () => {
 
         {/* STEP 2: Package Details */}
         {currentStep === 2 && (
-          <>
-        {/* Package Information Section */}
-        <Card className="bg-card border border-border shadow-sm mb-4 sm:mb-6">
-          <CardContent className="p-3 sm:p-4">
-            <div className="flex items-center gap-2 mb-4">
-              <FaBoxOpen className="text-primary" />
-              <span className="font-medium">Package Information</span>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="min-w-full text-xs sm:text-sm border border-border">
-                <thead>
-                  <tr className="bg-muted">
-                    <th className="py-1 px-1 sm:px-2 border border-border text-center">
-                      <span className="hidden sm:inline">Pieces</span>
-                      <span className="sm:hidden">Pcs</span>
-                    </th>
-                    <th className="border border-border px-1 sm:px-2">
-                      <span className="hidden sm:inline">Package Description</span>
-                      <span className="sm:hidden">Desc</span>
-                    </th>
-                    <th className="py-1 px-1 sm:px-2 border border-border text-center">
-                      <span className="hidden sm:inline">Weight</span>
-                      <span className="sm:hidden">W</span>
-                    </th>
-                    <th className="py-1 px-1 sm:px-2 border border-border text-center">
-                      <span className="hidden sm:inline">Length</span>
-                      <span className="sm:hidden">L</span>
-                    </th>
-                    <th className="py-1 px-1 sm:px-2 border border-border text-center">
-                      <span className="hidden sm:inline">Width</span>
-                      <span className="sm:hidden">W</span>
-                    </th>
-                    <th className="py-1 px-1 sm:px-2 border border-border text-center">
-                      <span className="hidden sm:inline">Height</span>
-                      <span className="sm:hidden">H</span>
-                    </th>
-                    <th className="py-1 px-1 sm:px-2 border border-border text-center">
-                      <span className="hidden sm:inline">Weight Vol.</span>
-                      <span className="sm:hidden">Vol</span>
-                    </th>
-                    <th className="px-1 sm:px-2 py-1 border border-border text-center">
-                      <span className="hidden sm:inline">DecValue</span>
-                      <span className="sm:hidden">Val</span>
-                    </th>
-                    <th className="py-1 px-1 sm:px-2 border border-border text-center">
-                      <span className="hidden sm:inline">Vendor Weight</span>
-                      <span className="sm:hidden">VW</span>
-                    </th>
-                    <th className="border border-border px-1 sm:px-2">
-                      <span className="hidden sm:inline">Remarks</span>
-                      <span className="sm:hidden">Rem</span>
-                    </th>
-                    <th className="px-1 sm:px-2 py-1 border border-border text-center">
-                      <span className="hidden sm:inline">Action</span>
-                      <span className="sm:hidden">A</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {packages.map((pkg) => (
-                    <tr key={pkg.id}>
-                      <td className="border border-border py-1 text-center">
-                        <div className="flex justify-center">
-                          <Input
-                            value={pkg.amount}
-                            onChange={(e) =>
-                              updatePackage(
-                                pkg.id,
-                                "amount",
-                                parseInt(e.target.value) || 0
-                              )
-                            }
-                            className="w-12 text-center"
-                          />
-                        </div>
-                      </td>
-                      <td className="border border-border py-1 text-center">
-                        <div className="flex justify-center">
-                          <Input
-                            value={pkg.packageDescription}
-                            placeholder="Package Description"
-                            onChange={(e) =>
-                              updatePackage(
-                                pkg.id,
-                                "packageDescription",
-                                e.target.value
-                              )
-                            }
-                            className="w-50 text-center"
-                          />
-                        </div>
-                      </td>
-                      <td className="border border-border py-1 text-center">
-                        <div className="flex justify-center">
-                          <Input
-                            type="number"
-                            step="0.5"
-                            min="0"
-                            value={pkg.weight}
-                            onChange={(e) =>
-                              updatePackage(
-                                pkg.id,
-                                "weight",
-                                parseFloat(e.target.value) || 0
-                              )
-                            }
-                            className="w-16 text-center"
-                          />
-                        </div>
-                      </td>
-                      <td className="border border-border py-1 text-center">
-                        <div className="flex justify-center">
-                          <Input
-                            value={pkg.length}
-                            onChange={(e) =>
-                              updatePackage(
-                                pkg.id,
-                                "length",
-                                parseFloat(e.target.value) || 0
-                              )
-                            }
-                            className="w-16 text-center"
-                          />
-                        </div>
-                      </td>
-                      <td className="border border-border py-1 text-center">
-                        <div className="flex justify-center">
-                          <Input
-                            value={pkg.width}
-                            onChange={(e) =>
-                              updatePackage(
-                                pkg.id,
-                                "width",
-                                parseFloat(e.target.value) || 0
-                              )
-                            }
-                            className="w-16 text-center"
-                          />
-                        </div>
-                      </td>
-                      <td className="border border-border py-1 text-center">
-                        <div className="flex justify-center">
-                          <Input
-                            value={pkg.height}
-                            onChange={(e) =>
-                              updatePackage(
-                                pkg.id,
-                                "height",
-                                parseFloat(e.target.value) || 0
-                              )
-                            }
-                            className="w-16 text-center"
-                          />
-                        </div>
-                      </td>
-                      <td className="border border-border py-1 text-center">
-                        <div className="flex justify-center">
-                          <Input
-                            value={pkg.weightVol}
-                            readOnly
-                            className="w-16 bg-muted text-center"
-                            title="Auto-calculated: (L × W × H) ÷ 5000, rounded up"
-                          />
-                        </div>
-                      </td>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start mb-6">
+            {/* Left: Package Boxes */}
+            <div className="lg:col-span-8 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <span className="w-8 h-8 rounded-lg bg-orange-50 dark:bg-orange-950/50 border border-orange-200 dark:border-orange-800/70 flex items-center justify-center text-orange-600 dark:text-orange-400">
+                    <FaBoxOpen className="w-4 h-4" />
+                  </span>
+                  <h2 className="text-base sm:text-lg font-semibold">Package Details</h2>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Select value={declaredCurrency} onValueChange={setDeclaredCurrency}>
+                    <SelectTrigger className="h-9 w-[96px] bg-card text-xs font-semibold">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {DECLARED_CURRENCIES.map((c) => (
+                        <SelectItem key={c.code} value={c.code}>
+                          {c.code} ({c.symbol.trim()})
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={addPackage}
+                    className="h-9 inline-flex items-center gap-1.5 text-xs font-semibold"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add box</span>
+                  </Button>
+                </div>
+              </div>
 
-                      <td className="border border-border py-1 text-center">
-                        <div className="flex justify-center">
-                          <Input
-                            value={pkg.decValue}
-                            onChange={(e) =>
-                              updatePackage(
-                                pkg.id,
-                                "decValue",
-                                parseFloat(e.target.value) || 0
-                              )
-                            }
-                            className="w-16 text-center"
-                          />
+              {packages.map((pkg, idx) => {
+                const isCollapsed = !!collapsedBoxes[pkg.id];
+                const boxCbm =
+                  pkg.length > 0 && pkg.width > 0 && pkg.height > 0
+                    ? (pkg.length * pkg.width * pkg.height * Math.max(1, pkg.amount || 1)) / 1000000
+                    : 0;
+                const boxChargeable = Math.max(pkg.weight || 0, pkg.weightVol || 0);
+                const hasItems = (pkg.items?.length || 0) > 0;
+
+                return (
+                  <Card key={pkg.id} className="bg-card border border-border shadow-sm rounded-2xl">
+                    <CardContent className="p-4 sm:p-5 space-y-4">
+                      {/* Box Header */}
+                      <div className="flex items-center justify-between gap-2 pb-2 border-b border-border/70">
+                        <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+                          <span className="font-semibold text-foreground">Box {idx + 1}</span>
+                          <span className="text-muted-foreground tabular-nums">
+                            {pkg.weight || 0} kg · {pkg.length || 0}×{pkg.width || 0}×{pkg.height || 0} cm ·{" "}
+                            CBM: {boxCbm.toFixed(4)} · Chargeable: {boxChargeable.toFixed(2)} kg
+                          </span>
                         </div>
-                      </td>
-                      <td className="border border-border py-1 text-center">
-                        <div className="flex justify-center">
-                          <Input
-                            type="number"
-                            step="0.5"
-                            min="0"
-                            value={pkg.vendorWeight}
-                            onChange={(e) =>
-                              updatePackage(
-                                pkg.id,
-                                "vendorWeight",
-                                parseFloat(e.target.value) || 0
-                              )
-                            }
-                            className="w-16 text-center"
-                          />
-                        </div>
-                      </td>
-                      <td className="border border-border py-1 text-center">
-                        <div className="flex justify-center">
-                          <Input
-                            value={pkg.remarks}
-                            placeholder="Remarks"
-                            onChange={(e) =>
-                              updatePackage(
-                                pkg.id,
-                                "remarks",
-                                e.target.value
-                              )
-                            }
-                            className="w-50 text-center"
-                          />
-                        </div>
-                      </td>
-                      <td className="border border-border px-2 py-1 text-center">
-                        {packages.length > 1 && (
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {packages.length > 1 && (
+                            <Button
+                              type="button"
+                              size="icon"
+                              variant="ghost"
+                              onClick={() => removePackage(pkg.id)}
+                              className="h-7 w-7 text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40"
+                              aria-label="Remove box"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </Button>
+                          )}
                           <Button
                             type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => removePackage(pkg.id)}
-                            className="text-red-500 hover:text-red-700"
+                            size="icon"
+                            variant="ghost"
+                            onClick={() => toggleBoxCollapse(pkg.id)}
+                            className="h-7 w-7"
+                            aria-label="Toggle box details"
                           >
-                            <FaTrash className="w-3 h-3" />
-              </Button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <div className="flex items-center gap-2 mt-2">
-                <span className="font-medium">TOTALS</span>
-                <span className="ml-auto">
-                  Amount: {totals.amount} | Weight: {totals.weight} | Weight
-                  Vol: {totals.weightVol} | DecValue: {totals.decValue}
-                </span>
+                            {isCollapsed ? (
+                              <ChevronDown className="w-4 h-4" />
+                            ) : (
+                              <ChevronUp className="w-4 h-4" />
+                            )}
+                          </Button>
+                        </div>
+                      </div>
+
+                      {!isCollapsed && (
+                        <>
+                          {/* Row 1: Weight, Pieces, Declared Value */}
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                              <Label className="mb-1.5 block text-xs font-medium">Weight (kg)</Label>
+                              <Input
+                                type="number"
+                                step="0.5"
+                                min="0"
+                                value={pkg.weight}
+                                onChange={(e) =>
+                                  updatePackage(pkg.id, "weight", parseFloat(e.target.value) || 0)
+                                }
+                              />
+                            </div>
+                            <div>
+                              <Label className="mb-1.5 block text-xs font-medium">Pieces</Label>
+                              <Input
+                                type="number"
+                                min="1"
+                                value={pkg.amount}
+                                onChange={(e) =>
+                                  updatePackage(
+                                    pkg.id,
+                                    "amount",
+                                    Math.max(1, parseInt(e.target.value) || 1)
+                                  )
+                                }
+                              />
+                            </div>
+                            <div>
+                              <Label className="mb-1.5 block text-xs font-medium">
+                                Declared Value ({declaredCurrency})
+                              </Label>
+                              <div className="relative">
+                                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-muted-foreground">
+                                  {declaredCurrencySymbol.trim()}
+                                </span>
+                                <Input
+                                  type="number"
+                                  step="0.01"
+                                  min="0"
+                                  value={pkg.decValue}
+                                  readOnly={hasItems}
+                                  className={`pl-9 ${hasItems ? "bg-muted" : ""}`}
+                                  onChange={(e) =>
+                                    updatePackage(
+                                      pkg.id,
+                                      "decValue",
+                                      parseFloat(e.target.value) || 0
+                                    )
+                                  }
+                                />
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Row 2: L, W, H, CBM */}
+                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                            <div>
+                              <Label className="mb-1.5 block text-xs font-medium">Length (cm)</Label>
+                              <Input
+                                type="number"
+                                min="0"
+                                value={pkg.length}
+                                onChange={(e) =>
+                                  updatePackage(pkg.id, "length", parseFloat(e.target.value) || 0)
+                                }
+                              />
+                            </div>
+                            <div>
+                              <Label className="mb-1.5 block text-xs font-medium">Width (cm)</Label>
+                              <Input
+                                type="number"
+                                min="0"
+                                value={pkg.width}
+                                onChange={(e) =>
+                                  updatePackage(pkg.id, "width", parseFloat(e.target.value) || 0)
+                                }
+                              />
+                            </div>
+                            <div>
+                              <Label className="mb-1.5 block text-xs font-medium">Height (cm)</Label>
+                              <Input
+                                type="number"
+                                min="0"
+                                value={pkg.height}
+                                onChange={(e) =>
+                                  updatePackage(pkg.id, "height", parseFloat(e.target.value) || 0)
+                                }
+                              />
+                            </div>
+                            <div>
+                              <Label
+                                className="mb-1.5 block text-xs font-medium"
+                                title="(L × W × H × Pieces) / 1,000,000"
+                              >
+                                CBM (m³)
+                              </Label>
+                              <Input
+                                value={boxCbm.toFixed(4)}
+                                readOnly
+                                className="bg-muted tabular-nums"
+                                title="Formula: (L × W × H × Pieces) / 1,000,000"
+                              />
+                            </div>
+                          </div>
+
+                          {/* Row 3: Content Description + Auto-Matched HS Code */}
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div className="sm:col-span-2">
+                              <Label className="mb-1.5 block text-xs font-medium">
+                                Content Description
+                              </Label>
+                              <Input
+                                value={pkg.packageDescription}
+                                placeholder="Describe items (auto-matches HS Code)"
+                                onChange={(e) =>
+                                  updatePackage(pkg.id, "packageDescription", e.target.value)
+                                }
+                              />
+                            </div>
+                            <div>
+                              <Label className="mb-1.5 block text-xs font-medium">HS Code</Label>
+                              <Input
+                                value={pkg.hsCode || ""}
+                                placeholder="Auto-fetched or enter HS code"
+                                onChange={(e) =>
+                                  updatePackage(pkg.id, "hsCode", e.target.value)
+                                }
+                              />
+                            </div>
+                          </div>
+
+                          {/* Items (optional) */}
+                          <div className="pt-2 space-y-2">
+                            <div className="flex items-center justify-between">
+                              <span className="text-xs font-semibold text-foreground">
+                                Items (optional) — auto-calculates Declared Value
+                              </span>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={() => addPackageItem(pkg.id)}
+                                className="h-7 text-xs inline-flex items-center gap-1"
+                              >
+                                <Plus className="w-3 h-3" />
+                                <span>Add item</span>
+                              </Button>
+                            </div>
+
+                            {(pkg.items || []).map((item) => {
+                              const lineTotal =
+                                (Number(item.qty) || 0) * (Number(item.unitValue) || 0);
+                              return (
+                                <div
+                                  key={item.id}
+                                  className="grid grid-cols-12 gap-2 items-center rounded-lg border border-border/80 bg-muted/20 p-2"
+                                >
+                                  <div className="col-span-12 sm:col-span-5">
+                                    <Input
+                                      value={item.description}
+                                      placeholder="Item description (auto-matches HS)"
+                                      onChange={(e) =>
+                                        updatePackageItem(
+                                          pkg.id,
+                                          item.id,
+                                          "description",
+                                          e.target.value
+                                        )
+                                      }
+                                      className="h-8 text-xs"
+                                    />
+                                  </div>
+                                  <div className="col-span-4 sm:col-span-2">
+                                    <Input
+                                      type="number"
+                                      min="1"
+                                      value={item.qty}
+                                      placeholder="Qty"
+                                      onChange={(e) =>
+                                        updatePackageItem(
+                                          pkg.id,
+                                          item.id,
+                                          "qty",
+                                          Math.max(1, parseInt(e.target.value) || 1)
+                                        )
+                                      }
+                                      className="h-8 text-xs text-center"
+                                    />
+                                  </div>
+                                  <div className="col-span-4 sm:col-span-2">
+                                    <Input
+                                      type="number"
+                                      step="0.01"
+                                      min="0"
+                                      value={item.unitValue}
+                                      placeholder={`Value (${declaredCurrency})`}
+                                      onChange={(e) =>
+                                        updatePackageItem(
+                                          pkg.id,
+                                          item.id,
+                                          "unitValue",
+                                          parseFloat(e.target.value) || 0
+                                        )
+                                      }
+                                      className="h-8 text-xs"
+                                    />
+                                  </div>
+                                  <div className="col-span-3 sm:col-span-2 text-right text-xs font-semibold tabular-nums text-foreground">
+                                    {declaredCurrencySymbol}
+                                    {lineTotal.toFixed(2)}
+                                  </div>
+                                  <div className="col-span-1 flex justify-end">
+                                    <Button
+                                      type="button"
+                                      size="icon"
+                                      variant="ghost"
+                                      onClick={() => removePackageItem(pkg.id, item.id)}
+                                      className="h-7 w-7 text-red-500 hover:text-red-600"
+                                      aria-label="Remove item"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </Button>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </>
+                      )}
+                    </CardContent>
+                  </Card>
+                );
+              })}
             </div>
-              <Button
-                type="button"
-                variant="outline"
-                className="mt-2 w-full sm:w-auto"
-                onClick={addPackage}
-              >
-                <span className="hidden sm:inline">+ Add Box or Packages</span>
-                <span className="sm:hidden">+ Add Package</span>
-              </Button>
+
+            {/* Right: Summary Sidebar */}
+            <div className="lg:col-span-4 lg:sticky lg:top-4">
+              <Card className="bg-card border border-border shadow-sm rounded-2xl">
+                <CardContent className="p-4 sm:p-5 space-y-4">
+                  <h3 className="text-base font-semibold text-foreground">Summary</h3>
+
+                  <div className="rounded-xl bg-muted/50 border border-border/70 p-3.5 space-y-1 text-xs text-muted-foreground">
+                    <p className="font-bold uppercase tracking-wider text-[10px] text-foreground/80">
+                      Configuration
+                    </p>
+                    <p>Volumetric divisor: 5000 (L × W × H) / 5000</p>
+                    <p>CBM formula: (L × W × H × Pcs) / 1,000,000</p>
+                    <p>Units: Kilograms (kg) / Centimeters (cm)</p>
+                    <p>Declared Currency: {declaredCurrency} ({declaredCurrencySymbol.trim()})</p>
+                  </div>
+
+                  <div className="space-y-2.5 text-xs">
+                    <p className="font-bold uppercase tracking-wider text-[10px] text-muted-foreground">
+                      Weight &amp; Volume Calculation
+                    </p>
+                    <div className="flex items-center justify-between">
+                      <span className="text-muted-foreground">Physical Weight:</span>
+                      <span className="font-semibold tabular-nums">
+                        {totals.physicalWeight.toFixed(2)} kg
+                      </span>
+                    </div>
+
+                    <div className="rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200/70 dark:border-blue-900/50 p-3 space-y-1.5">
+                      {packages.map((p, i) => {
+                        const cbm =
+                          p.length > 0 && p.width > 0 && p.height > 0
+                            ? (p.length * p.width * p.height * Math.max(1, p.amount || 1)) / 1000000
+                            : 0;
+                        return (
+                          <div key={p.id} className="space-y-0.5 text-[11px]">
+                            <div className="flex items-center justify-between font-medium text-foreground">
+                              <span>
+                                Box {i + 1} ({p.length || 0}×{p.width || 0}×{p.height || 0}) / 5000:
+                              </span>
+                              <span className="tabular-nums">{(p.weightVol || 0).toFixed(2)} kg</span>
+                            </div>
+                            <div className="flex items-center justify-between text-muted-foreground">
+                              <span>CBM (×{p.amount || 1} pcs):</span>
+                              <span className="tabular-nums">{cbm.toFixed(4)} m³</span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                      <div className="pt-1 border-t border-blue-200/70 dark:border-blue-800/50 flex items-center justify-between font-semibold text-foreground">
+                        <span>Max (Physical vs Volumetric):</span>
+                        <span className="tabular-nums">{totals.weight.toFixed(2)} kg</span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-1">
+                      <span className="font-semibold text-sm text-foreground">
+                        Chargeable weight:
+                      </span>
+                      <span className="font-bold text-sm text-blue-600 dark:text-sky-400 tabular-nums">
+                        {totals.weight.toFixed(2)} kg
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-muted-foreground">Total CBM:</span>
+                      <span className="font-semibold tabular-nums">{totals.cbm.toFixed(4)} m³</span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-muted-foreground">Pieces:</span>
+                      <span className="font-semibold tabular-nums">{totals.amount}</span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-muted-foreground">Declared Value:</span>
+                      <span className="font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                        {declaredCurrencySymbol}
+                        {totals.decValue.toFixed(2)} {declaredCurrency}
+                      </span>
+                    </div>
+                  </div>
+
+                  <Button
+                    type="button"
+                    onClick={() => {
+                      setPackages((prev) =>
+                        prev.map((pkg) => {
+                          const rawWeightVol =
+                            pkg.length > 0 && pkg.width > 0 && pkg.height > 0
+                              ? (pkg.length * pkg.width * pkg.height) / 5000
+                              : 0;
+                          const calculatedWeightVol =
+                            rawWeightVol > 0 ? Math.ceil(rawWeightVol * 2) / 2 : 0;
+                          const cbm =
+                            pkg.length > 0 && pkg.width > 0 && pkg.height > 0
+                              ? Number(
+                                  (
+                                    (pkg.length *
+                                      pkg.width *
+                                      pkg.height *
+                                      Math.max(1, pkg.amount || 1)) /
+                                    1000000
+                                  ).toFixed(4)
+                                )
+                              : 0;
+                          const matchedHs =
+                            pkg.hsCode ||
+                            matchHsCode(pkg.packageDescription, hsCodesList) ||
+                            "";
+                          const itemsDec = (pkg.items || []).reduce(
+                            (s, it) => s + (Number(it.qty) || 0) * (Number(it.unitValue) || 0),
+                            0
+                          );
+                          return {
+                            ...pkg,
+                            weightVol: calculatedWeightVol,
+                            cbm,
+                            hsCode: matchedHs,
+                            decValue:
+                              (pkg.items?.length || 0) > 0
+                                ? Math.round(itemsDec * 100) / 100
+                                : pkg.decValue,
+                          };
+                        })
+                      );
+                      toast.success("Package weight, CBM, HS code & declared value recalculated");
+                    }}
+                    className="w-full bg-indigo-600 hover:bg-indigo-700 text-white inline-flex items-center justify-center gap-2"
+                  >
+                    <RefreshCw className="w-4 h-4" />
+                    <span>Calculate</span>
+                  </Button>
+
+                  <p className="text-[11px] text-amber-600 dark:text-amber-400">
+                    Preliminary estimate. Final rate is calculated in Step 3.
+                  </p>
+                </CardContent>
+              </Card>
             </div>
-        </CardContent>
-      </Card>
-          </>
+          </div>
         )}
 
         {/* STEP 3 CONTINUED: Rate & Taxes (shown inside Step 3) */}
