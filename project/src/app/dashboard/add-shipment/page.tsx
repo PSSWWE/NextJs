@@ -1619,10 +1619,6 @@ const AddShipmentPage = () => {
 
   const handleNextStep = () => {
     if (currentStep === 1) {
-      if (!form.trackingId.trim()) {
-        toast.error("Please enter or wait for Tracking #");
-        return;
-      }
       if (!form.senderName.trim()) {
         toast.error("Please select or enter Sender / Origin customer");
         return;
@@ -1731,126 +1727,6 @@ const AddShipmentPage = () => {
         {/* STEP 1: Origin & Destination */}
         {currentStep === 1 && (
           <>
-
-        {/* Shipment Info Section */}
-        <div className="mb-4 sm:mb-6">
-          {/* Shipment Information Card */}
-          <Card className="bg-white dark:bg-background border border-border shadow-sm">
-            <CardContent className="p-3 sm:p-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 sm:gap-4">
-                {/* List of Agencies */}
-                <div className="flex flex-col gap-2">
-                  <Label className="text-sm font-medium mb-1">
-                    Branch
-                  </Label>
-                  <Select
-                    onValueChange={(value) => handleSelect("agency", value)}
-                    value={form.agency || undefined}
-                    key={form.agency || "agency-empty"}
-                  >
-                    <SelectTrigger className="bg-muted w-full">
-                      <SelectValue placeholder="Select branch" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {agencies.map((agency) => (
-                        <SelectItem
-                          key={agency.id}
-                          value={agency.code || agency.id}
-                        >
-                          {agency.code || agency.id}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                {/* Office of Origin */}
-                <div className="flex flex-col gap-2">
-                  <Label className="text-sm font-medium mb-1">
-                    Office of Origin
-                  </Label>
-                  <Select
-                    onValueChange={(value) => handleSelect("office", value)}
-                    value={form.office || undefined}
-                    key={form.office || "office-empty"}
-              >
-                    <SelectTrigger className="bg-muted w-full">
-                      <SelectValue placeholder="Select office" />
-                </SelectTrigger>
-                <SelectContent>
-                      {offices.map((office) => (
-                        <SelectItem
-                          key={office.id}
-                          value={office.code || office.id}
-                        >
-                          {office.code || office.id}
-                        </SelectItem>
-                      ))}
-                </SelectContent>
-              </Select>
-            </div>
-                {/* Shipment Date */}
-                <div className="flex flex-col gap-2">
-                  <Label className="text-sm font-medium mb-1">
-                    Shipment Date
-                  </Label>
-                  <Input
-                    id="shipmentDate"
-                    name="shipmentDate"
-                    type="datetime-local"
-                    ref={shipmentDateRef}
-                    value={form.shipmentDate}
-                    onChange={handleChange}
-                    required
-                    className="bg-muted"
-                  />
-                </div>
-
-                {/* Invoice/Receipt Number */}
-                <div className="flex flex-col gap-2">
-                  <Label className="text-sm font-medium mb-1">Booking #</Label>
-                  <Input
-                    id="invoiceNumber"
-                    name="invoiceNumber"
-                    value={form.invoiceNumber}
-                    readOnly
-                    className="bg-muted"
-                    placeholder="Auto-generated"
-                  />
-                </div>
-                {/* Reference Number */}
-                <div className="flex flex-col gap-2">
-                  <Label className="text-sm font-medium mb-1">Reference #</Label>
-                  <Input
-                    id="referenceNumber"
-                    name="referenceNumber"
-                    value={form.referenceNumber}
-                    onChange={handleChange}
-                    className="bg-muted"
-                    placeholder="Enter reference"
-                  />
-                </div>
-
-
-                {/* Tracking ID */}
-                <div className="flex flex-col gap-2">
-                  <Label className="text-sm font-medium mb-1">Tracking #</Label>
-                  <Input
-                    id="trackingId"
-                    name="trackingId"
-                    value={form.trackingId}
-                    onChange={handleChange}
-                    required
-                    className="bg-muted"
-                    placeholder="Enter tracking"
-                  />
-                </div>
-
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
         {/* Origin & Destination Section (Step 1) */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 mb-6">
           {/* Origin Card */}
@@ -3008,6 +2884,125 @@ const AddShipmentPage = () => {
 
         {/* STEP 4: Review & Confirm */}
         {currentStep === 4 && (
+          <>
+          {/* Shipment Info Section */}
+          <div className="mb-4 sm:mb-6">
+            <Card className="bg-white dark:bg-background border border-border shadow-sm">
+              <CardContent className="p-3 sm:p-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 sm:gap-4">
+                  {/* List of Agencies */}
+                  <div className="flex flex-col gap-2">
+                    <Label className="text-sm font-medium mb-1">
+                      Branch
+                    </Label>
+                    <Select
+                      onValueChange={(value) => handleSelect("agency", value)}
+                      value={form.agency || undefined}
+                      key={form.agency || "agency-empty"}
+                    >
+                      <SelectTrigger className="bg-muted w-full">
+                        <SelectValue placeholder="Select branch" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {agencies.map((agency) => (
+                          <SelectItem
+                            key={agency.id}
+                            value={agency.code || agency.id}
+                          >
+                            {agency.code || agency.id}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Office of Origin */}
+                  <div className="flex flex-col gap-2">
+                    <Label className="text-sm font-medium mb-1">
+                      Office of Origin
+                    </Label>
+                    <Select
+                      onValueChange={(value) => handleSelect("office", value)}
+                      value={form.office || undefined}
+                      key={form.office || "office-empty"}
+                    >
+                      <SelectTrigger className="bg-muted w-full">
+                        <SelectValue placeholder="Select office" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {offices.map((office) => (
+                          <SelectItem
+                            key={office.id}
+                            value={office.code || office.id}
+                          >
+                            {office.code || office.id}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Shipment Date */}
+                  <div className="flex flex-col gap-2">
+                    <Label className="text-sm font-medium mb-1">
+                      Shipment Date
+                    </Label>
+                    <Input
+                      id="shipmentDate"
+                      name="shipmentDate"
+                      type="datetime-local"
+                      ref={shipmentDateRef}
+                      value={form.shipmentDate}
+                      onChange={handleChange}
+                      required
+                      className="bg-muted"
+                    />
+                  </div>
+
+                  {/* Invoice/Receipt Number */}
+                  <div className="flex flex-col gap-2">
+                    <Label className="text-sm font-medium mb-1">Booking #</Label>
+                    <Input
+                      id="invoiceNumber"
+                      name="invoiceNumber"
+                      value={form.invoiceNumber}
+                      readOnly
+                      className="bg-muted"
+                      placeholder="Auto-generated"
+                    />
+                  </div>
+
+                  {/* Reference Number */}
+                  <div className="flex flex-col gap-2">
+                    <Label className="text-sm font-medium mb-1">Reference #</Label>
+                    <Input
+                      id="referenceNumber"
+                      name="referenceNumber"
+                      value={form.referenceNumber}
+                      onChange={handleChange}
+                      className="bg-muted"
+                      placeholder="Enter reference"
+                    />
+                  </div>
+
+                  {/* Tracking ID */}
+                  <div className="flex flex-col gap-2">
+                    <Label className="text-sm font-medium mb-1">Tracking #</Label>
+                    <Input
+                      id="trackingId"
+                      name="trackingId"
+                      value={form.trackingId}
+                      onChange={handleChange}
+                      required
+                      className="bg-muted"
+                      placeholder="Enter tracking"
+                    />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
           <Card className="bg-card border border-border shadow-sm mb-4 sm:mb-6">
             <CardContent className="p-4 sm:p-6 space-y-5">
               <div className="flex items-center gap-2 border-b border-border pb-3">
@@ -3104,6 +3099,7 @@ const AddShipmentPage = () => {
               </div>
             </CardContent>
           </Card>
+          </>
         )}
 
         {/* Wizard Navigation Footer */}
