@@ -1,9 +1,7 @@
 export type InvoiceTemplateId =
-  | "classic_corporate"
-  | "modern_stripe"
-  | "minimal_slate"
-  | "executive_dark"
-  | "express_bold";
+  | "classic_barcode"
+  | "modern_gradient"
+  | "hybrid_executive";
 
 export interface PaymentMethodConfig {
   id: string;
@@ -27,49 +25,34 @@ export interface InvoiceTemplateMeta {
 
 export const INVOICE_TEMPLATES: InvoiceTemplateMeta[] = [
   {
-    id: "classic_corporate",
-    name: "Classic Corporate",
-    tagline: "Crisp top border, structured billing grid & bordered line items.",
-    layoutBadge: "A4 Standard",
-    primaryHex: "#0057FF",
+    id: "classic_barcode",
+    name: "Classic Barcode",
+    tagline:
+      "Logo & barcode header, shipment summary table, FSC/Discount/Total block, disclaimer & 3-column contact bar.",
+    layoutBadge: "Classic + QR",
+    primaryHex: "#0EA5E9",
     headerBg: "#FFFFFF",
-    surfaceTint: "#F8FAFC",
+    surfaceTint: "#F0F9FF",
   },
   {
-    id: "modern_stripe",
-    name: "Modern Accent Band",
-    tagline: "Full-width colored header banner with clean card totals.",
-    layoutBadge: "Popular",
+    id: "modern_gradient",
+    name: "Modern Gradient",
+    tagline:
+      "Indigo gradient banner, frosted status card, dashed divider, 2×2 info cards, itemized table, Payment Methods & QR.",
+    layoutBadge: "Modern Pro",
     primaryHex: "#4F46E5",
-    headerBg: "#4F46E5",
+    headerBg: "#312E81",
     surfaceTint: "#EEF2FF",
   },
   {
-    id: "minimal_slate",
-    name: "Minimal Slate",
-    tagline: "Airy monochrome typography with subtle hairline dividers.",
-    layoutBadge: "Clean Print",
-    primaryHex: "#0F172A",
-    headerBg: "#FFFFFF",
-    surfaceTint: "#F8FAFC",
-  },
-  {
-    id: "executive_dark",
-    name: "Executive Dark Header",
-    tagline: "High-contrast slate-950 header paired with bold accent totals.",
-    layoutBadge: "Premium",
+    id: "hybrid_executive",
+    name: "Hybrid Executive",
+    tagline:
+      "Combined A4 format: crisp logo + barcode with dark status card, shipment grid, itemized charges, Payment Methods, QR & 3-col footer.",
+    layoutBadge: "Combined Best",
     primaryHex: "#0F172A",
     headerBg: "#0F172A",
-    surfaceTint: "#F1F5F9",
-  },
-  {
-    id: "express_bold",
-    name: "Express Courier",
-    tagline: "Logistics-focused layout with clear shipment ref & payment QR.",
-    layoutBadge: "Courier",
-    primaryHex: "#DC2626",
-    headerBg: "#FEF2F2",
-    surfaceTint: "#FFF5F5",
+    surfaceTint: "#F8FAFC",
   },
 ];
 
@@ -84,11 +67,11 @@ export interface AccentPreset {
 export const ACCENT_PRESETS: AccentPreset[] = [
   { name: "Ocean Blue", value: "blue", hex: "#0057FF", bgCls: "bg-[#0057FF]", softCls: "bg-blue-50 text-blue-700 border-blue-200" },
   { name: "Indigo", value: "indigo", hex: "#4F46E5", bgCls: "bg-indigo-600", softCls: "bg-indigo-50 text-indigo-700 border-indigo-200" },
+  { name: "Cyan Sky", value: "cyan", hex: "#0EA5E9", bgCls: "bg-sky-500", softCls: "bg-sky-50 text-sky-700 border-sky-200" },
   { name: "Emerald", value: "emerald", hex: "#059669", bgCls: "bg-emerald-600", softCls: "bg-emerald-50 text-emerald-700 border-emerald-200" },
   { name: "Rose", value: "rose", hex: "#E11D48", bgCls: "bg-rose-600", softCls: "bg-rose-50 text-rose-700 border-rose-200" },
   { name: "Amber", value: "amber", hex: "#D97706", bgCls: "bg-amber-500", softCls: "bg-amber-50 text-amber-800 border-amber-200" },
   { name: "Violet", value: "violet", hex: "#7C3AED", bgCls: "bg-violet-600", softCls: "bg-violet-50 text-violet-700 border-violet-200" },
-  { name: "Teal", value: "teal", hex: "#0D9488", bgCls: "bg-teal-600", softCls: "bg-teal-50 text-teal-700 border-teal-200" },
   { name: "Slate", value: "zinc", hex: "#334155", bgCls: "bg-slate-700", softCls: "bg-slate-100 text-slate-700 border-slate-300" },
 ];
 
@@ -144,35 +127,75 @@ export function computeSampleInvoiceTotals(subtotal: number, taxRateRaw?: string
   return { subtotal: safeSub, taxPct: pct, tax, total };
 }
 
+export interface BarcodeBar {
+  x: number;
+  width: number;
+}
+
+/** Deterministic SVG barcode bar pattern for visual invoice previews and print HTML. */
+export function generateBarcodeBars(rawCode: string): { bars: BarcodeBar[]; width: number } {
+  const code = (rawCode || "619210").trim();
+  const bars: BarcodeBar[] = [];
+  let x = 0;
+
+  const pushPattern = (widths: number[]) => {
+    for (let i = 0; i < widths.length; i++) {
+      const w = widths[i];
+      if (i % 2 === 0) bars.push({ x, width: w });
+      x += w;
+    }
+  };
+
+  // Start guard
+  pushPattern([2, 1, 1, 2, 1, 1]);
+  for (let i = 0; i < code.length; i++) {
+    const c = code.charCodeAt(i);
+    const w1 = (c % 3) + 1;
+    const g1 = ((c >> 2) % 2) + 1;
+    const w2 = ((c >> 3) % 3) + 1;
+    const g2 = ((c >> 4) % 2) + 1;
+    const w3 = ((c + i) % 2) + 1;
+    const g3 = 1;
+    pushPattern([w1, g1, w2, g2, w3, g3]);
+  }
+  // End guard
+  pushPattern([2, 1, 1, 1, 2, 2]);
+  return { bars, width: x };
+}
+
 export function validatePaymentMethod(raw: Partial<PaymentMethodConfig>):
   | { ok: true; data: PaymentMethodConfig }
   | { ok: false; error: string } {
   const provider = String(raw.provider ?? "").trim();
-  const label = String(raw.label ?? "").trim() || provider;
+  const label = String(raw.label ?? provider).trim();
   const accountTitle = String(raw.accountTitle ?? "").trim();
   const accountNumber = String(raw.accountNumber ?? "").trim();
-  if (!provider) return { ok: false, error: "Provider is required." };
+  const instructions = String(raw.instructions ?? "").trim();
+
+  if (!provider) return { ok: false, error: "Payment provider is required." };
+  if (!label) return { ok: false, error: "Display label is required." };
   if (!accountTitle) return { ok: false, error: "Account title is required." };
-  if (!accountNumber) return { ok: false, error: "Account / IBAN number is required." };
+  if (!accountNumber) return { ok: false, error: "Account number / IBAN / handle is required." };
+
   return {
     ok: true,
     data: {
-      id: String(raw.id || `pm-${Date.now()}`),
-      provider,
-      label,
-      accountTitle,
-      accountNumber,
-      instructions: String(raw.instructions ?? "").trim(),
-      enabled: raw.enabled !== false,
+      id: raw.id && String(raw.id).trim() ? String(raw.id).trim() : `pm-${Date.now()}`,
+      provider: provider.slice(0, 60),
+      label: label.slice(0, 80),
+      accountTitle: accountTitle.slice(0, 120),
+      accountNumber: accountNumber.slice(0, 120),
+      instructions: instructions.slice(0, 240),
+      enabled: Boolean(raw.enabled),
     },
   };
 }
 
-export function escapeHtml(value: string): string {
-  return String(value ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
+export function escapeHtml(str: string): string {
+  return String(str)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
 }

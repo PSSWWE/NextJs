@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import {
   computeSampleInvoiceTotals,
   escapeHtml,
+  generateBarcodeBars,
   getAccentPreset,
   getInvoiceTemplateMeta,
   INVOICE_TEMPLATES,
@@ -9,11 +10,21 @@ import {
   validatePaymentMethod,
 } from "../src/lib/brandingUtils";
 
-assert.equal(INVOICE_TEMPLATES.length, 5);
-assert.equal(getInvoiceTemplateMeta("modern_stripe").id, "modern_stripe");
-assert.equal(getInvoiceTemplateMeta("unknown").id, "classic_corporate");
+assert.equal(INVOICE_TEMPLATES.length, 3);
+assert.deepEqual(
+  INVOICE_TEMPLATES.map((t) => t.id),
+  ["classic_barcode", "modern_gradient", "hybrid_executive"]
+);
+assert.equal(getInvoiceTemplateMeta("modern_gradient").id, "modern_gradient");
+assert.equal(getInvoiceTemplateMeta("hybrid_executive").id, "hybrid_executive");
+assert.equal(getInvoiceTemplateMeta("unknown_legacy").id, "classic_barcode");
 assert.equal(getAccentPreset("emerald").hex, "#059669");
 assert.equal(getAccentPreset("nope").value, "blue");
+
+const bc = generateBarcodeBars("619210");
+assert.ok(bc.bars.length > 10);
+assert.ok(bc.width > 40);
+assert.deepEqual(bc, generateBarcodeBars("619210"));
 
 assert.equal(parseTaxRatePct("16%"), 16);
 assert.equal(parseTaxRatePct(" 5.5 "), 5.5);

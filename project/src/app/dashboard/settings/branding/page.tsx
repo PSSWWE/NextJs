@@ -169,7 +169,10 @@ export default function BrandingSettingsPage() {
         supportEmail: b.supportEmail,
         supportPhone: b.supportPhone,
         supportAddress: b.supportAddress,
-        invoiceTemplate: b.invoiceTemplate ?? "classic_corporate",
+        invoiceTemplate:
+          b.invoiceTemplate === "modern_gradient" || b.invoiceTemplate === "hybrid_executive"
+            ? b.invoiceTemplate
+            : "classic_barcode",
         invoicePrefix: b.invoicePrefix ?? "INV-",
         invoiceTaxLabel: b.invoiceTaxLabel ?? "GST / VAT",
         invoiceTaxRate: b.invoiceTaxRate ?? "0%",
@@ -653,7 +656,7 @@ export default function BrandingSettingsPage() {
                     Pick a visual layout for customer payment invoices and printable statements.
                   </p>
                 </CardHeader>
-                <CardContent className="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                <CardContent className="p-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
                   {INVOICE_TEMPLATES.map((tpl) => {
                     const selected = form.invoiceTemplate === tpl.id;
                     return (
@@ -668,30 +671,69 @@ export default function BrandingSettingsPage() {
                             : "border-slate-200 dark:border-zinc-800 hover:border-blue-300 bg-white dark:bg-zinc-900"
                         }`}
                       >
-                        {/* Mini wireframe preview */}
-                        <div className="w-full h-16 rounded-lg border border-slate-200 bg-white overflow-hidden flex flex-col">
-                          <div
-                            className="h-5 w-full px-1.5 flex items-center justify-between"
-                            style={{
-                              backgroundColor: tpl.id === "modern_stripe" ? activeAccent.hex : tpl.headerBg,
-                              borderTop: tpl.id === "classic_corporate" ? `3px solid ${activeAccent.hex}` : undefined,
-                              borderBottom: tpl.id === "express_bold" ? `2px solid ${activeAccent.hex}` : "1px solid #e2e8f0",
-                            }}
-                          >
-                            <div className={`h-1.5 w-8 rounded ${tpl.id === "executive_dark" || tpl.id === "modern_stripe" ? "bg-white/80" : "bg-slate-400"}`} />
-                            <div className={`h-1.5 w-5 rounded ${tpl.id === "executive_dark" || tpl.id === "modern_stripe" ? "bg-white/60" : "bg-slate-300"}`} />
-                          </div>
-                          <div className="p-1.5 space-y-1 flex-1">
-                            <div className="h-1 w-full bg-slate-100 rounded" />
-                            <div className="h-1 w-4/5 bg-slate-100 rounded" />
-                            <div className="flex justify-end pt-1">
-                              <div className="h-1.5 w-7 rounded" style={{ backgroundColor: activeAccent.hex }} />
-                            </div>
-                          </div>
+                        {/* Authentic mini wireframe preview */}
+                        <div className="w-full h-20 rounded-lg border border-slate-200 bg-white overflow-hidden flex flex-col justify-between">
+                          {tpl.id === "classic_barcode" && (
+                            <>
+                              <div className="px-2 pt-1.5 pb-1 flex items-center justify-between border-b border-slate-200">
+                                <div className="h-2.5 w-8 rounded-xs" style={{ backgroundColor: activeAccent.hex }} />
+                                <div className="flex gap-[1.5px]">
+                                  {[2, 1, 2, 1, 1, 2, 1, 2].map((w, idx) => (
+                                    <div key={idx} className="h-3 bg-slate-800" style={{ width: `${w}px` }} />
+                                  ))}
+                                </div>
+                              </div>
+                              <div className="px-2 space-y-1">
+                                <div className="h-1 w-full bg-slate-200 rounded" />
+                                <div className="h-1 w-3/4 bg-slate-100 rounded" />
+                              </div>
+                              <div className="h-1.5 w-full" style={{ backgroundColor: activeAccent.hex }} />
+                            </>
+                          )}
+                          {tpl.id === "modern_gradient" && (
+                            <>
+                              <div
+                                className="h-7 px-2 flex items-center justify-between"
+                                style={{ background: `linear-gradient(125deg,#312E81 0%,${activeAccent.hex} 100%)` }}
+                              >
+                                <div className="flex items-center gap-1">
+                                  <div className="w-1 h-3.5 rounded-full bg-emerald-400" />
+                                  <div className="h-1.5 w-10 rounded bg-white/85" />
+                                </div>
+                                <div className="h-4 w-8 rounded bg-slate-950/45 border border-white/25" />
+                              </div>
+                              <div className="h-1 w-full" style={{ background: "repeating-linear-gradient(90deg,#10B981 0 6px,transparent 6px 9px)" }} />
+                              <div className="p-1.5 grid grid-cols-2 gap-1 flex-1">
+                                <div className="rounded border border-slate-200 bg-slate-50" />
+                                <div className="rounded border border-slate-200 bg-slate-50" />
+                              </div>
+                            </>
+                          )}
+                          {tpl.id === "hybrid_executive" && (
+                            <>
+                              <div className="px-2 pt-1.5 pb-1 flex items-center justify-between">
+                                <div className="h-2.5 w-7 rounded-xs bg-slate-300" />
+                                <div className="h-4 w-9 rounded bg-slate-900" />
+                              </div>
+                              <div className="h-0.5 w-full" style={{ background: `repeating-linear-gradient(90deg,${activeAccent.hex} 0 6px,transparent 6px 9px)` }} />
+                              <div className="px-2 py-1 flex items-center justify-between gap-1 flex-1">
+                                <div className="h-3 flex-1 rounded bg-slate-100" />
+                                <div className="flex gap-[1px]">
+                                  {[1.5, 1, 1.5, 1, 1.5].map((w, idx) => (
+                                    <div key={idx} className="h-3 bg-slate-700" style={{ width: `${w}px` }} />
+                                  ))}
+                                </div>
+                              </div>
+                              <div className="h-1.5 w-full" style={{ backgroundColor: activeAccent.hex }} />
+                            </>
+                          )}
                         </div>
                         <div className="flex items-start justify-between gap-1">
                           <div className="min-w-0">
-                            <p className="text-xs font-bold text-slate-900 dark:text-white truncate">{tpl.name}</p>
+                            <div className="flex items-center gap-1.5">
+                              <p className="text-xs font-bold text-slate-900 dark:text-white truncate">{tpl.name}</p>
+                            </div>
+                            <span className="inline-block text-[9px] font-bold uppercase tracking-wider text-[#0057FF] mt-0.5">{tpl.layoutBadge}</span>
                             <p className="text-[10px] text-muted-foreground line-clamp-2 mt-0.5">{tpl.tagline}</p>
                           </div>
                           {selected && (

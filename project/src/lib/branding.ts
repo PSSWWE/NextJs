@@ -41,7 +41,7 @@ export const DEFAULT_BRANDING: Branding = {
   supportEmail: "support@psswwe.com",
   supportPhone: "+92 33 9898 4321",
   supportAddress: "Office 1208, 12th Floor, Al Hafeez Heights, Galib Road, Lahore 54660, PK",
-  invoiceTemplate: "classic_corporate",
+  invoiceTemplate: "classic_barcode",
   invoicePrefix: "INV-",
   invoiceTaxLabel: "GST / VAT",
   invoiceTaxRate: "0%",
