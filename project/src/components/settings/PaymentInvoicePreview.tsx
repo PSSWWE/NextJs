@@ -1,6 +1,6 @@
 "use client";
 
-import { Building2, Mail, MapPin, Plane, Printer, QrCode } from "lucide-react";
+import { Building2, Mail, MapPin, Phone, Plane, Printer, QrCode } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   computeSampleInvoiceTotals,
