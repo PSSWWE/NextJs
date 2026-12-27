@@ -1,13 +1,14 @@
 "use client";
 
+import {
+  DEFAULT_PAYMENT_METHODS,
+  type InvoiceTemplateId,
+  type PaymentMethodConfig,
+} from "./brandingUtils";
+
 /**
  * Organization branding — sourced from org-scoped AppSettings (server) with
  * localStorage as an offline cache.
- *
- * Previously branding lived ONLY in localStorage: settings were per-browser,
- * so teammates never saw each other's branding and invoice documents silently
- * fell back to platform defaults on new devices. The server is now the source
- * of truth; localStorage remains as an instant-read cache.
  */
 
 export interface Branding {
@@ -16,6 +17,21 @@ export interface Branding {
   supportEmail: string;
   supportPhone: string;
   supportAddress: string;
+  // Payment invoice templates & options
+  invoiceTemplate: InvoiceTemplateId;
+  invoicePrefix: string;
+  invoiceTaxLabel: string;
+  invoiceTaxRate: string;
+  invoicePaymentTerms: string;
+  invoiceFooterNote: string;
+  invoiceShowLogo: boolean;
+  invoiceShowQr: boolean;
+  invoiceShowTax: boolean;
+  invoiceShowBankDetails: boolean;
+  invoiceShowSignature: boolean;
+  invoiceShowWatermark: boolean;
+  invoiceBankDetails: string;
+  invoicePaymentMethods: PaymentMethodConfig[];
 }
 
 export const DEFAULT_BRANDING: Branding = {
@@ -25,6 +41,20 @@ export const DEFAULT_BRANDING: Branding = {
   supportEmail: "support@psswwe.com",
   supportPhone: "+92 33 9898 4321",
   supportAddress: "Office 1208, 12th Floor, Al Hafeez Heights, Galib Road, Lahore 54660, PK",
+  invoiceTemplate: "classic_corporate",
+  invoicePrefix: "INV-",
+  invoiceTaxLabel: "GST / VAT",
+  invoiceTaxRate: "0%",
+  invoicePaymentTerms: "Payment is due within 7 days of invoice date.",
+  invoiceFooterNote: "Thank you for shipping with us.",
+  invoiceShowLogo: true,
+  invoiceShowQr: true,
+  invoiceShowTax: true,
+  invoiceShowBankDetails: true,
+  invoiceShowSignature: false,
+  invoiceShowWatermark: false,
+  invoiceBankDetails: "",
+  invoicePaymentMethods: DEFAULT_PAYMENT_METHODS,
 };
 
 const CACHE_KEY = "org_branding_cache";
@@ -47,7 +77,6 @@ function readCache(): Partial<Branding> {
   try {
     const raw = localStorage.getItem(CACHE_KEY);
     if (raw) return JSON.parse(raw);
-    // First visit after upgrade: carry over any pre-existing local settings.
     return readLegacyKeys();
   } catch {
     return {};
@@ -55,45 +84,49 @@ function readCache(): Partial<Branding> {
 }
 
 let hydrationScheduled = false;
-/**
- * Sync read from the local cache; also schedules a one-time background
- * hydration from the server so later reads see authoritative values.
- */
 export function readCachedBranding(): Branding {
   if (!hydrationScheduled && typeof window !== "undefined") {
     hydrationScheduled = true;
     void fetchBranding();
   }
-  return { ...DEFAULT_BRANDING, ...readCache() };
+  const cached = readCache();
+  return {
+    ...DEFAULT_BRANDING,
+    ...cached,
+    invoicePaymentMethods: Array.isArray(cached.invoicePaymentMethods)
+      ? cached.invoicePaymentMethods
+      : DEFAULT_PAYMENT_METHODS,
+  };
 }
 
-/**
- * Load branding from the server (falling back to cached values), refreshing
- * the cache for subsequent synchronous reads.
- */
 export async function fetchBranding(): Promise<Branding> {
   try {
     const res = await fetch("/api/settings/custom?key=settings_branding");
     if (res.ok) {
       const data = await res.json();
       if (data?.value) {
-        const parsed = JSON.parse(data.value);
-        const merged: Branding = { ...DEFAULT_BRANDING, ...parsed };
+        const parsed = JSON.parse(data.value) as Partial<Branding>;
+        const merged: Branding = {
+          ...DEFAULT_BRANDING,
+          ...parsed,
+          invoicePaymentMethods: Array.isArray(parsed.invoicePaymentMethods)
+            ? parsed.invoicePaymentMethods
+            : DEFAULT_PAYMENT_METHODS,
+        };
         try {
           localStorage.setItem(CACHE_KEY, JSON.stringify(merged));
         } catch {
-          // storage unavailable — ignore
+          // ignore storage errors
         }
         return merged;
       }
     }
   } catch {
-    // network failure — fall back to cache below
+    // network failure — fall back to cache
   }
   return readCachedBranding();
 }
 
-/** Persist branding to the server (OWNER/ADMIN only) and refresh the cache. */
 export async function saveBranding(branding: Branding): Promise<boolean> {
   const res = await fetch("/api/settings/custom", {
     method: "POST",

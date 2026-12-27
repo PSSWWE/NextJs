@@ -1,0 +1,178 @@
+export type InvoiceTemplateId =
+  | "classic_corporate"
+  | "modern_stripe"
+  | "minimal_slate"
+  | "executive_dark"
+  | "express_bold";
+
+export interface PaymentMethodConfig {
+  id: string;
+  provider: string;
+  label: string;
+  accountTitle: string;
+  accountNumber: string;
+  instructions?: string;
+  enabled: boolean;
+}
+
+export interface InvoiceTemplateMeta {
+  id: InvoiceTemplateId;
+  name: string;
+  tagline: string;
+  layoutBadge: string;
+  primaryHex: string;
+  headerBg: string;
+  surfaceTint: string;
+}
+
+export const INVOICE_TEMPLATES: InvoiceTemplateMeta[] = [
+  {
+    id: "classic_corporate",
+    name: "Classic Corporate",
+    tagline: "Crisp top border, structured billing grid & bordered line items.",
+    layoutBadge: "A4 Standard",
+    primaryHex: "#0057FF",
+    headerBg: "#FFFFFF",
+    surfaceTint: "#F8FAFC",
+  },
+  {
+    id: "modern_stripe",
+    name: "Modern Accent Band",
+    tagline: "Full-width colored header banner with clean card totals.",
+    layoutBadge: "Popular",
+    primaryHex: "#4F46E5",
+    headerBg: "#4F46E5",
+    surfaceTint: "#EEF2FF",
+  },
+  {
+    id: "minimal_slate",
+    name: "Minimal Slate",
+    tagline: "Airy monochrome typography with subtle hairline dividers.",
+    layoutBadge: "Clean Print",
+    primaryHex: "#0F172A",
+    headerBg: "#FFFFFF",
+    surfaceTint: "#F8FAFC",
+  },
+  {
+    id: "executive_dark",
+    name: "Executive Dark Header",
+    tagline: "High-contrast slate-950 header paired with bold accent totals.",
+    layoutBadge: "Premium",
+    primaryHex: "#0F172A",
+    headerBg: "#0F172A",
+    surfaceTint: "#F1F5F9",
+  },
+  {
+    id: "express_bold",
+    name: "Express Courier",
+    tagline: "Logistics-focused layout with clear shipment ref & payment QR.",
+    layoutBadge: "Courier",
+    primaryHex: "#DC2626",
+    headerBg: "#FEF2F2",
+    surfaceTint: "#FFF5F5",
+  },
+];
+
+export interface AccentPreset {
+  name: string;
+  value: string;
+  hex: string;
+  bgCls: string;
+  softCls: string;
+}
+
+export const ACCENT_PRESETS: AccentPreset[] = [
+  { name: "Ocean Blue", value: "blue", hex: "#0057FF", bgCls: "bg-[#0057FF]", softCls: "bg-blue-50 text-blue-700 border-blue-200" },
+  { name: "Indigo", value: "indigo", hex: "#4F46E5", bgCls: "bg-indigo-600", softCls: "bg-indigo-50 text-indigo-700 border-indigo-200" },
+  { name: "Emerald", value: "emerald", hex: "#059669", bgCls: "bg-emerald-600", softCls: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+  { name: "Rose", value: "rose", hex: "#E11D48", bgCls: "bg-rose-600", softCls: "bg-rose-50 text-rose-700 border-rose-200" },
+  { name: "Amber", value: "amber", hex: "#D97706", bgCls: "bg-amber-500", softCls: "bg-amber-50 text-amber-800 border-amber-200" },
+  { name: "Violet", value: "violet", hex: "#7C3AED", bgCls: "bg-violet-600", softCls: "bg-violet-50 text-violet-700 border-violet-200" },
+  { name: "Teal", value: "teal", hex: "#0D9488", bgCls: "bg-teal-600", softCls: "bg-teal-50 text-teal-700 border-teal-200" },
+  { name: "Slate", value: "zinc", hex: "#334155", bgCls: "bg-slate-700", softCls: "bg-slate-100 text-slate-700 border-slate-300" },
+];
+
+export const PAYMENT_PROVIDER_PRESETS = [
+  "Bank Transfer",
+  "JazzCash",
+  "EasyPaisa",
+  "SadaPay",
+  "Card / Online Link",
+  "Cash on Pickup",
+];
+
+export const DEFAULT_PAYMENT_METHODS: PaymentMethodConfig[] = [
+  {
+    id: "pm-bank",
+    provider: "Bank Transfer",
+    label: "Bank Wire / IBAN",
+    accountTitle: "Proxima Smart Solutions",
+    accountNumber: "PK00 XXXX 0000 0000 0000 0000",
+    instructions: "Use invoice number as payment reference.",
+    enabled: true,
+  },
+  {
+    id: "pm-cash",
+    provider: "Cash on Pickup",
+    label: "Cash / Counter Payment",
+    accountTitle: "PSS Accounts Desk",
+    accountNumber: "Pay at nearest branch office",
+    instructions: "Request stamped payment receipt.",
+    enabled: false,
+  },
+];
+
+export function getInvoiceTemplateMeta(id?: string): InvoiceTemplateMeta {
+  return INVOICE_TEMPLATES.find((t) => t.id === id) ?? INVOICE_TEMPLATES[0];
+}
+
+export function getAccentPreset(value?: string): AccentPreset {
+  return ACCENT_PRESETS.find((a) => a.value === value) ?? ACCENT_PRESETS[0];
+}
+
+export function parseTaxRatePct(raw?: string): number {
+  const num = parseFloat(String(raw ?? "").replace(/%/g, "").trim());
+  if (!Number.isFinite(num) || num < 0) return 0;
+  return Math.min(100, num);
+}
+
+export function computeSampleInvoiceTotals(subtotal: number, taxRateRaw?: string) {
+  const safeSub = Number.isFinite(subtotal) && subtotal > 0 ? subtotal : 0;
+  const pct = parseTaxRatePct(taxRateRaw);
+  const tax = Math.round(safeSub * (pct / 100) * 100) / 100;
+  const total = Math.round((safeSub + tax) * 100) / 100;
+  return { subtotal: safeSub, taxPct: pct, tax, total };
+}
+
+export function validatePaymentMethod(raw: Partial<PaymentMethodConfig>):
+  | { ok: true; data: PaymentMethodConfig }
+  | { ok: false; error: string } {
+  const provider = String(raw.provider ?? "").trim();
+  const label = String(raw.label ?? "").trim() || provider;
+  const accountTitle = String(raw.accountTitle ?? "").trim();
+  const accountNumber = String(raw.accountNumber ?? "").trim();
+  if (!provider) return { ok: false, error: "Provider is required." };
+  if (!accountTitle) return { ok: false, error: "Account title is required." };
+  if (!accountNumber) return { ok: false, error: "Account / IBAN number is required." };
+  return {
+    ok: true,
+    data: {
+      id: String(raw.id || `pm-${Date.now()}`),
+      provider,
+      label,
+      accountTitle,
+      accountNumber,
+      instructions: String(raw.instructions ?? "").trim(),
+      enabled: raw.enabled !== false,
+    },
+  };
+}
+
+export function escapeHtml(value: string): string {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
