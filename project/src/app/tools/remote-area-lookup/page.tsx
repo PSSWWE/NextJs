@@ -22,9 +22,8 @@ export default function RemoteAreaLookupPage() {
             </span>{" "}
             <span className="text-slate-800">lookup</span>
           </h1>
-          <p className="text-slate-500 mt-3 text-base sm:text-lg max-w-2xl mx-auto">
-            Check if a location is a remote area by selecting a country and entering a city or postal
-            code.
+          <p className="text-slate-500 mt-3 text-base sm:text-lg max-w-none md:whitespace-nowrap mx-auto">
+            Check if a location is a remote area by selecting a country and entering a city or postal code.
           </p>
         </div>
 
