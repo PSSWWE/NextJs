@@ -248,7 +248,7 @@ export default function EmailManagementPage() {
     const q = searchTerm.toLowerCase();
     return users.filter(
       (u) =>
-        (u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q)) &&
+        ((u.name || "").toLowerCase().includes(q) || (u.email || "").toLowerCase().includes(q)) &&
         (filterRole === "all" || u.role === filterRole) &&
         (filterStatus === "all" || u.status === filterStatus)
     );
@@ -263,9 +263,9 @@ export default function EmailManagementPage() {
     const q = tplSearch.toLowerCase();
     return templates.filter(
       (t) =>
-        (t.name.toLowerCase().includes(q) ||
-          t.subject.toLowerCase().includes(q) ||
-          t.body.toLowerCase().includes(q)) &&
+        ((t.name || "").toLowerCase().includes(q) ||
+          (t.subject || "").toLowerCase().includes(q) ||
+          (t.body || "").toLowerCase().includes(q)) &&
         (tplCategory === "all" || t.category === tplCategory)
     );
   }, [templates, tplSearch, tplCategory]);
@@ -662,8 +662,12 @@ export default function EmailManagementPage() {
                   </div>
                   <Field label="Apply Template">
                     <SelectField
-                      value={selectedTemplate ? String(selectedTemplate.id) : ""}
+                      value={selectedTemplate ? String(selectedTemplate.id) : "__none__"}
                       onValueChange={(val) => {
+                        if (val === "__none__") {
+                          setSelectedTemplate(null);
+                          return;
+                        }
                         const t = templates.find((item) => String(item.id) === val);
                         if (t) {
                           setSelectedTemplate(t);
@@ -672,7 +676,7 @@ export default function EmailManagementPage() {
                         }
                       }}
                       options={[
-                        { value: "", label: templates.length ? "Choose template…" : "No templates yet" },
+                        { value: "__none__", label: templates.length ? "Choose template…" : "No templates yet" },
                         ...templates.map((t) => ({ value: String(t.id), label: t.name })),
                       ]}
                       triggerClassName="h-9 text-xs"

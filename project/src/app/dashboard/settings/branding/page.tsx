@@ -711,18 +711,20 @@ export default function BrandingSettingsPage() {
                           )}
                           {tpl.id === "hybrid_executive" && (
                             <>
-                              <div className="px-2 pt-1.5 pb-1 flex items-center justify-between">
-                                <div className="h-2.5 w-7 rounded-xs bg-slate-300" />
-                                <div className="h-4 w-9 rounded bg-slate-900" />
-                              </div>
-                              <div className="h-0.5 w-full" style={{ background: `repeating-linear-gradient(90deg,${activeAccent.hex} 0 6px,transparent 6px 9px)` }} />
-                              <div className="px-2 py-1 flex items-center justify-between gap-1 flex-1">
-                                <div className="h-3 flex-1 rounded bg-slate-100" />
-                                <div className="flex gap-[1px]">
+                              <div className="h-7 px-2 bg-slate-900 flex items-center justify-between gap-1">
+                                <div className="h-2 w-6 rounded-xs bg-white/80" />
+                                <div className="bg-white px-1 py-0.5 rounded-[2px] flex gap-[1px]">
                                   {[1.5, 1, 1.5, 1, 1.5].map((w, idx) => (
-                                    <div key={idx} className="h-3 bg-slate-700" style={{ width: `${w}px` }} />
+                                    <div key={idx} className="h-2.5 bg-slate-900" style={{ width: `${w}px` }} />
                                   ))}
                                 </div>
+                                <div className="h-2 w-5 rounded-xs bg-amber-400" />
+                              </div>
+                              <div className="h-1 w-full" style={{ background: `repeating-linear-gradient(90deg,${activeAccent.hex} 0 6px,#0F172A 6px 8px,transparent 8px 11px)` }} />
+                              <div className="px-2 py-1 grid grid-cols-3 gap-1 flex-1">
+                                <div className="rounded border border-slate-200 bg-slate-50" />
+                                <div className="rounded border border-slate-200 bg-slate-50" />
+                                <div className="rounded border border-slate-200 bg-slate-50" />
                               </div>
                               <div className="h-1.5 w-full" style={{ backgroundColor: activeAccent.hex }} />
                             </>
