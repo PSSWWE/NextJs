@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   Box,
@@ -107,7 +107,17 @@ export default function VolumetricCalculatorContent() {
     { id: "pkg-init-1", label: "Box 1", qty: 1, length: 40, width: 30, height: 30, actualWeight: 5 },
   ]);
   const [hasSearched, setHasSearched] = useState(false);
+  const [searchTick, setSearchTick] = useState(0);
+  const resultsRef = useRef<HTMLDivElement>(null);
   const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!hasSearched || searchTick === 0) return;
+    const raf = requestAnimationFrame(() => {
+      resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [hasSearched, searchTick]);
 
   // Reverse ratio helper state
   const [revL, setRevL] = useState("");
@@ -197,6 +207,7 @@ export default function VolumetricCalculatorContent() {
       return;
     }
     setHasSearched(true);
+    setSearchTick((t) => t + 1);
   };
 
   const handleReset = () => {
@@ -670,7 +681,7 @@ export default function VolumetricCalculatorContent() {
       </div>
 
       {hasSearched && (
-        <>
+        <div ref={resultsRef} className="space-y-4 scroll-mt-20">
       {/* Live Alerts */}
       {result.totalAlerts.length > 0 && (
         <div className="rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50/80 dark:bg-amber-950/30 px-4 py-2.5 flex flex-wrap items-center gap-2 text-xs text-amber-800 dark:text-amber-300">
@@ -1016,7 +1027,7 @@ export default function VolumetricCalculatorContent() {
           </p>
         </div>
       </div>
-        </>
+        </div>
       )}
     </div>
   );
