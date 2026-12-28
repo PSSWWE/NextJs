@@ -32,7 +32,8 @@ const bricolage = localFont({
 });
 
 const googleVerification =
-  process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim() || undefined;
+  process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim() ||
+  "s_LUR5GUnW4z6Qhgi2HTLbay9to5c53W-gazfgPARfk";
 const bingVerification =
   process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION?.trim() || undefined;
 
