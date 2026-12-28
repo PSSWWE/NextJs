@@ -9,21 +9,25 @@ export default function RemoteAreaLookupPage() {
     <PublicToolShell
       breadcrumbLabel="Remote area lookup"
       toolFlag="remoteArea"
-      layout="split"
-      contentMaxWidth="max-w-4xl"
-      wrapperClassName="min-h-screen bg-slate-50 flex flex-col items-center px-4 py-10 sm:py-16"
-      breadcrumbClassName="mb-4 text-sm text-slate-500 text-right shrink-0"
+      containerClassName="w-full"
+      wrapperClassName="min-h-screen bg-slate-50 py-6 sm:py-8 px-4 sm:px-6"
+      breadcrumbClassName="mb-3 text-sm text-slate-500 text-left"
     >
-      <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }}>
-        <div className="text-center mb-8">
+      <motion.div
+        initial={{ opacity: 0, y: 18 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="max-w-6xl mx-auto"
+      >
+        <div className="text-center mb-6">
           <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold leading-tight">
-            <span className="bg-linear-to-r from-sky-400 to-blue-500 bg-clip-text text-transparent">
-              Remote area
+            <span className="bg-linear-to-r from-[#0057FF] to-sky-500 bg-clip-text text-transparent">
+              Remote Area
             </span>{" "}
-            <span className="text-slate-800">lookup</span>
+            <span className="text-slate-800">Lookup</span>
           </h1>
-          <p className="text-slate-500 mt-3 text-base sm:text-lg max-w-none md:whitespace-nowrap mx-auto">
-            Check if a location is a remote area by selecting a country and entering a city or postal code.
+          <p className="text-slate-500 mt-1.5 text-sm sm:text-base max-w-2xl mx-auto">
+            Check if a location is a remote area across DHL, FedEx, and UPS by selecting a country
+            and entering a city or postal code.
           </p>
         </div>
 

@@ -9,10 +9,14 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useTopLoader } from "@/hooks/useTopLoader";
 
 const TARGET_CARRIERS = [
-  { key: "DHL", name: "DHL Express", logo: "/logo/DHL.png" },
-  { key: "FEDEX", name: "FedEx", logo: "/logo/FedEx.png" },
-  { key: "UPS", name: "UPS", logo: "/logo/UPS.png" },
+  { key: "DHL", name: "DHL Express", logo: "/logo/DHL.png", headerImgClass: "h-6 sm:h-7 w-auto", cardImgClass: "h-8 sm:h-9 w-auto" },
+  { key: "FEDEX", name: "FedEx", logo: "/logo/FedEx.png", headerImgClass: "h-7 sm:h-8 w-auto", cardImgClass: "h-9 sm:h-10 w-auto" },
+  { key: "UPS", name: "UPS", logo: "/logo/UPS.png", headerImgClass: "h-7 sm:h-8 w-auto", cardImgClass: "h-10 sm:h-11 w-auto" },
 ] as const;
+
+const CARRIER_IMG_CLASSES = new Map<string, { headerImgClass: string; cardImgClass: string }>(
+  TARGET_CARRIERS.map((c) => [c.key, { headerImgClass: c.headerImgClass, cardImgClass: c.cardImgClass }])
+);
 
 type RemoteAreaRow = { id?: number | string; company: string; country?: string; iataCode?: string; low?: string | number; high?: string | number; city?: string };
 type CarrierResult = { key: string; name: string; logo: string; isRemote: boolean; area?: RemoteAreaRow | null };
@@ -123,92 +127,186 @@ export default function RemoteAreaLookupContent({ publicView = false, onBack }: 
   const hasInputs = Boolean(country || city || zipCode || result !== null);
 
   return (
-    <div className="space-y-5">
-      <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700/80 shadow-[0_6px_24px_-6px_rgba(15,23,42,0.12)] p-5 sm:p-7 space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3.5 border-b border-slate-100 dark:border-slate-800">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-lg bg-sky-500/10 flex items-center justify-center text-sky-600 shrink-0"><MapPin className="w-5 h-5" /></div>
-            <div>
-              <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-tight">Destination Verification</h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Check remote area status across DHL, FedEx, and UPS.</p>
+    <div className="space-y-4">
+      <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700/80 shadow-sm overflow-hidden">
+        {/* Card Header */}
+        <div className="px-4 sm:px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-slate-50/40 dark:bg-slate-800/20">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-[#0057FF]/10 flex items-center justify-center text-[#0057FF] shrink-0">
+              <MapPin className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white leading-tight">
+                Destination Verification
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Verify remote area surcharge status across active express carriers.
+              </p>
             </div>
           </div>
-          <div className="flex items-center gap-2.5 shrink-0">
+
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             {TARGET_CARRIERS.map((c) => (
-              <div key={c.key} className="h-7 px-2 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 flex items-center justify-center">
+              <div
+                key={c.key}
+                title={c.name}
+                className="h-11 sm:h-12 min-w-[84px] sm:min-w-[96px] px-3.5 rounded-xl border border-slate-200/90 bg-white shadow-xs flex items-center justify-center"
+              >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={c.logo} alt={c.name} className="h-4 w-auto object-contain" />
+                <img
+                  src={c.logo}
+                  alt={c.name}
+                  className={`${c.headerImgClass} object-contain select-none`}
+                />
               </div>
             ))}
           </div>
         </div>
 
-        <CountryCityPostalGroup
-          valueType="isoCode" layout="inline" disableWhenNoCountry
-          country={country} city={city} postalCode={zipCode}
-          onCountryChange={(v) => { setCountry(v); setCity(""); setZipCode(""); setResult(null); }}
-          onCityChange={(v) => { setCity(v); setResult(null); }}
-          onPostalChange={(v) => { setZipCode(v); setResult(null); }}
-          onSelectSuggestion={(e) => { setCity(e.city); if (e.postalCode) setZipCode(e.postalCode); setResult(null); }}
-          onKeyDown={handleKeyDown}
-        />
-      </div>
-
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          {onBack && (
-            <Button type="button" variant="outline" onClick={onBack} className="h-11 px-4 rounded-lg border-gray-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 font-semibold text-sm cursor-pointer">
-              <ArrowLeft className="w-4 h-4 mr-1.5" />Back
-            </Button>
-          )}
+        {/* Card Body */}
+        <div className="p-4 sm:p-5 space-y-2.5">
+          <h3 className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+            Destination Location
+          </h3>
+          <CountryCityPostalGroup
+            valueType="isoCode"
+            layout="inline"
+            disableWhenNoCountry
+            country={country}
+            city={city}
+            postalCode={zipCode}
+            onCountryChange={(v) => { setCountry(v); setCity(""); setZipCode(""); setResult(null); }}
+            onCityChange={(v) => { setCity(v); setResult(null); }}
+            onPostalChange={(v) => { setZipCode(v); setResult(null); }}
+            onSelectSuggestion={(e) => { setCity(e.city); if (e.postalCode) setZipCode(e.postalCode); setResult(null); }}
+            onKeyDown={handleKeyDown}
+          />
         </div>
-        <div className="flex items-center gap-3">
-          {hasInputs && (
-            <Button type="button" variant="outline" onClick={handleReset} className="h-11 px-5 rounded-lg border-gray-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 font-semibold text-sm cursor-pointer">
-              <RotateCcw className="w-4 h-4 mr-1.5" />Reset
+
+        {/* Card Footer */}
+        <div className="px-4 sm:px-5 py-3 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2 min-w-0">
+            {onBack ? (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={onBack}
+                className="h-9 px-3.5 rounded-lg text-xs font-semibold cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5 mr-1.5" />Back
+              </Button>
+            ) : (
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Select a country and enter a city or postal code, then click{" "}
+                <span className="font-semibold text-slate-700 dark:text-slate-200">Check Remote Area</span>.
+              </p>
+            )}
+          </div>
+          <div className="flex items-center justify-end gap-2 shrink-0">
+            {hasInputs && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleReset}
+                className="h-9 px-3.5 rounded-lg text-xs font-semibold cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5 mr-1.5" />Reset
+              </Button>
+            )}
+            <Button
+              type="button"
+              onClick={handleSearch}
+              disabled={isSearching || !country || (!zipCode.trim() && !city.trim())}
+              className="h-9 px-5 rounded-lg bg-[#0057FF] hover:bg-[#0046D5] disabled:opacity-50 text-white text-xs font-semibold shadow-xs cursor-pointer transition-colors"
+            >
+              {isSearching ? (
+                "Checking..."
+              ) : (
+                <>
+                  <Search className="w-3.5 h-3.5 mr-1.5" />Check Remote Area
+                </>
+              )}
             </Button>
-          )}
-          <Button type="button" onClick={handleSearch} disabled={isSearching || !country || (!zipCode.trim() && !city.trim())} className="h-11 px-7 rounded-lg bg-linear-to-r from-sky-400 to-blue-500 hover:from-sky-500 hover:to-blue-600 disabled:opacity-50 text-white font-bold text-sm shadow-sm cursor-pointer transition-all">
-            {isSearching ? "Checking..." : <><Search className="w-4 h-4 mr-2" />Check Remote Area</>}
-          </Button>
+          </div>
         </div>
       </div>
 
       <AnimatePresence>
         {result !== null && (
-          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} className="space-y-4">
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            className="space-y-4"
+          >
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {result.carriers.map((carrier) => (
-                <div key={carrier.key} className={`rounded-xl border p-4 sm:p-5 bg-white dark:bg-slate-900 shadow-sm flex flex-col justify-between gap-3 ${carrier.isRemote ? "border-amber-400 dark:border-amber-500 animate-remote-area-blink" : "border-emerald-300 dark:border-emerald-700/70"}`}>
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="h-10 px-2.5 rounded-lg border border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 flex items-center justify-center">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={carrier.logo} alt={carrier.name} className="h-6 w-auto object-contain" />
-                    </div>
-                    {carrier.isRemote ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 dark:bg-amber-900/50 px-2.5 py-1 text-[11px] font-bold text-amber-800 dark:text-amber-300 animate-pulse"><AlertTriangle className="w-3.5 h-3.5" />Remote Area</span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 dark:bg-emerald-900/50 px-2.5 py-1 text-[11px] font-bold text-emerald-800 dark:text-emerald-300"><CheckCircle2 className="w-3.5 h-3.5" />Standard Area</span>
-                    )}
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-bold text-slate-900 dark:text-white">{carrier.name}</h3>
-                    {carrier.isRemote ? (
-                      <div className="mt-1.5 text-xs text-slate-600 dark:text-slate-300 space-y-0.5">
-                        <p className="text-amber-700 dark:text-amber-400 font-medium">Remote area surcharge applies</p>
-                        {carrier.area?.low != null && carrier.area?.high != null && <p>Zip range: <span className="font-semibold">{carrier.area.low} – {carrier.area.high}</span></p>}
-                        {carrier.area?.city && <p>Matched city: <span className="font-semibold">{carrier.area.city}</span></p>}
+              {result.carriers.map((carrier) => {
+                const imgClass =
+                  CARRIER_IMG_CLASSES.get(carrier.key.toUpperCase())?.cardImgClass ?? "h-9 w-auto";
+                return (
+                  <div
+                    key={carrier.key}
+                    className={`rounded-2xl border p-4 sm:p-5 bg-white dark:bg-slate-900 shadow-sm flex flex-col justify-between gap-4 ${
+                      carrier.isRemote
+                        ? "border-amber-400 dark:border-amber-500 animate-remote-area-blink"
+                        : "border-emerald-300 dark:border-emerald-700/70"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="h-14 sm:h-16 min-w-[112px] px-4 rounded-xl border border-slate-200/90 bg-white shadow-xs flex items-center justify-center">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={carrier.logo}
+                          alt={carrier.name}
+                          className={`${imgClass} object-contain select-none`}
+                        />
                       </div>
-                    ) : (
-                      <p className="mt-1.5 text-xs text-emerald-700 dark:text-emerald-400">No remote area surcharge. Standard delivery applies.</p>
-                    )}
+                      {carrier.isRemote ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 dark:bg-amber-900/50 px-2.5 py-1 text-[11px] font-bold text-amber-800 dark:text-amber-300 animate-pulse shrink-0">
+                          <AlertTriangle className="w-3.5 h-3.5" />Remote Area
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 dark:bg-emerald-900/50 px-2.5 py-1 text-[11px] font-bold text-emerald-800 dark:text-emerald-300 shrink-0">
+                          <CheckCircle2 className="w-3.5 h-3.5" />Standard Area
+                        </span>
+                      )}
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-bold text-slate-900 dark:text-white">{carrier.name}</h3>
+                      {carrier.isRemote ? (
+                        <div className="mt-1.5 text-xs text-slate-600 dark:text-slate-300 space-y-0.5">
+                          <p className="text-amber-700 dark:text-amber-400 font-medium">
+                            Remote area surcharge applies
+                          </p>
+                          {carrier.area?.low != null && carrier.area?.high != null && (
+                            <p>
+                              Zip range:{" "}
+                              <span className="font-semibold">
+                                {carrier.area.low} – {carrier.area.high}
+                              </span>
+                            </p>
+                          )}
+                          {carrier.area?.city && (
+                            <p>
+                              Matched city: <span className="font-semibold">{carrier.area.city}</span>
+                            </p>
+                          )}
+                        </div>
+                      ) : (
+                        <p className="mt-1.5 text-xs text-emerald-700 dark:text-emerald-400">
+                          No remote area surcharge. Standard delivery applies.
+                        </p>
+                      )}
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
             {result.extraMatches.length > 0 && (
-              <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-4 text-xs text-slate-600 dark:text-slate-300">
-                <span className="font-bold text-slate-800 dark:text-white mr-2">Other matching carriers:</span>
+              <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700 p-4 text-xs text-slate-600 dark:text-slate-300 shadow-sm">
+                <span className="font-bold text-slate-800 dark:text-white mr-2">
+                  Other matching carriers:
+                </span>
                 {result.extraMatches.map((m) => m.company).join(", ")}
               </div>
             )}
