@@ -11,13 +11,17 @@ import {
   Download,
   FileText,
   Info,
+  Layers,
   LayoutGrid,
   Mail,
   Package,
+  Plus,
   Printer,
   RotateCcw,
+  Search,
   Sparkles,
   Table2,
+  Trash2,
   TrendingDown,
   Zap,
 } from "lucide-react";
@@ -44,6 +48,10 @@ import {
   escapeQuoteCsvCell,
   type PublicRateTier,
 } from "@/lib/tools/publicRateCompare";
+import {
+  calculateShipmentWeights,
+  type PackageLineInput,
+} from "@/lib/tools/volumetricCalculator";
 
 interface QuoteItem {
   id: string;
@@ -69,16 +77,6 @@ interface QuoteItem {
   isOriginRemote: boolean;
   isDestinationRemote: boolean;
   remoteAreaLabel: string | null;
-}
-
-interface RemoteCheckState {
-  remoteCheckPerformed: boolean;
-  isOriginRemote: boolean;
-  isDestinationRemote: boolean;
-  isRemoteAreaDetected: boolean;
-  originRemoteCarriers: string[];
-  destinationRemoteCarriers: string[];
-  remoteCarriers: string[];
 }
 
 interface CalcResponse {
@@ -125,6 +123,20 @@ type CurrencyCode = "PKR" | "USD" | "EUR" | "GBP" | "AED" | "SAR";
 const CURRENCIES: CurrencyCode[] = ["PKR", "USD", "EUR", "GBP", "AED", "SAR"];
 const DEFAULT_DOC_TYPES = ["Document", "Non Document", "FedEx Pak", "Envelope"];
 
+let pkgSeq = 1;
+const nextPkgId = () => `rc-pkg-${Date.now()}-${pkgSeq++}`;
+const createEmptyPkg = (label = "Box 1"): PackageLineInput => ({
+  id: nextPkgId(),
+  label,
+  qty: 1,
+  length: 0,
+  width: 0,
+  height: 0,
+  actualWeight: 0,
+});
+const fmtNum = (n: number, maxFrac = 2) =>
+  n.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: maxFrac });
+
 function DocIcon({ docType }: { docType: string }) {
   const lower = docType.toLowerCase();
   if (lower.includes("envelope") || lower === "document") return <Mail className="w-4 h-4" />;
@@ -142,17 +154,14 @@ export default function PublicRateCompareContent() {
   const [destinationCity, setDestinationCity] = useState("");
   const [destinationZip, setDestinationZip] = useState("");
   const [docType, setDocType] = useState("Non Document");
-  const [weight, setWeight] = useState("");
-  const [length, setLength] = useState("");
-  const [width, setWidth] = useState("");
-  const [height, setHeight] = useState("");
+  const [packages, setPackages] = useState<PackageLineInput[]>([
+    { id: "rc-init-1", label: "Box 1", qty: 1, length: 0, width: 0, height: 0, actualWeight: 0 },
+  ]);
 
   const [shippingAs, setShippingAs] = useState<"individual" | "business">("business");
   const [isImportShipment, setIsImportShipment] = useState(false);
   const [isBusinessAddress, setIsBusinessAddress] = useState(false);
   const [step2Open, setStep2Open] = useState(false);
-  const [checkingRemote, setCheckingRemote] = useState(false);
-  const [remotePreview, setRemotePreview] = useState<RemoteCheckState | null>(null);
 
   const step2Ref = useRef<HTMLDivElement>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
@@ -227,18 +236,49 @@ export default function PublicRateCompareContent() {
     })}`;
   };
 
-  const liveVolWeight = useMemo(() => {
-    const l = parseFloat(length) || 0;
-    const w = parseFloat(width) || 0;
-    const h = parseFloat(height) || 0;
-    return l > 0 && w > 0 && h > 0 ? Number(((l * w * h) / 5000).toFixed(2)) : 0;
-  }, [length, width, height]);
+  const manifest = useMemo(
+    () =>
+      calculateShipmentWeights({
+        packages,
+        dimUnit: "cm",
+        weightUnit: "kg",
+        divisorCm3PerKg: 5000,
+        rounding: "half_kg",
+        ratePerKg: null,
+      }),
+    [packages]
+  );
 
-  const liveActualWeight = parseFloat(weight) || 0;
-  const liveChargeableWeight =
-    liveVolWeight > liveActualWeight ? Math.ceil(liveVolWeight) : liveActualWeight;
+  const updatePackage = (
+    id: string,
+    field: keyof Omit<PackageLineInput, "id">,
+    value: string
+  ) => {
+    setPackages((prev) =>
+      prev.map((p) =>
+        p.id === id
+          ? {
+              ...p,
+              [field]: field === "label" ? value : value === "" ? 0 : Math.max(0, Number(value)),
+            }
+          : p
+      )
+    );
+  };
 
-  const handleDescribeShipment = async () => {
+  const addPackage = () => {
+    setPackages((prev) => [...prev, createEmptyPkg(`Box ${prev.length + 1}`)]);
+  };
+
+  const duplicatePackage = (row: PackageLineInput) => {
+    setPackages((prev) => [...prev, { ...row, id: nextPkgId(), label: `${row.label} (Copy)` }]);
+  };
+
+  const removePackage = (id: string) => {
+    setPackages((prev) => (prev.length > 1 ? prev.filter((p) => p.id !== id) : prev));
+  };
+
+  const handleDescribeShipment = () => {
     if (!origin || !destination) {
       toast.error("Please select both origin and destination countries.");
       return;
@@ -249,54 +289,16 @@ export default function PublicRateCompareContent() {
     requestAnimationFrame(() => {
       step2Ref.current?.scrollIntoView({ behavior: "smooth", block: "center" });
     });
-
-    if (!originCity.trim() && !originZip.trim() && !destinationCity.trim() && !destinationZip.trim()) {
-      setRemotePreview(null);
-      return;
-    }
-
-    setCheckingRemote(true);
-    try {
-      const res = await fetch("/api/public/rate-calc", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "check_remote",
-          origin,
-          originCity: originCity.trim(),
-          originZip: originZip.trim(),
-          destination,
-          destinationCity: destinationCity.trim(),
-          destinationZip: destinationZip.trim(),
-        }),
-      });
-      const json = (await res.json().catch(() => null)) as (RemoteCheckState & { success?: boolean }) | null;
-      if (res.ok && json?.success) {
-        setRemotePreview({
-          remoteCheckPerformed: Boolean(json.remoteCheckPerformed),
-          isOriginRemote: Boolean(json.isOriginRemote),
-          isDestinationRemote: Boolean(json.isDestinationRemote),
-          isRemoteAreaDetected: Boolean(json.isRemoteAreaDetected),
-          originRemoteCarriers: Array.isArray(json.originRemoteCarriers) ? json.originRemoteCarriers : [],
-          destinationRemoteCarriers: Array.isArray(json.destinationRemoteCarriers) ? json.destinationRemoteCarriers : [],
-          remoteCarriers: Array.isArray(json.remoteCarriers) ? json.remoteCarriers : [],
-        });
-      }
-    } catch {
-      // Non-fatal: full check runs again on Calculate Rate
-    } finally {
-      setCheckingRemote(false);
-    }
   };
 
   const handleCalculate = async () => {
-    const w = parseFloat(weight);
     if (!origin || !destination || !docType) {
       toast.error("Select origin, destination country, and package type.");
       return;
     }
-    if (!Number.isFinite(w) || w <= 0) {
-      toast.error("Enter a valid positive weight in kg.");
+    const chargeableKg = manifest.billedChargeableKg;
+    if (!Number.isFinite(chargeableKg) || chargeableKg <= 0) {
+      toast.error("Enter valid package weight or dimensions before searching.");
       return;
     }
 
@@ -319,10 +321,10 @@ export default function PublicRateCompareContent() {
           isImportShipment,
           isBusinessAddress,
           docType,
-          weight: w,
-          length: parseFloat(length) || 0,
-          width: parseFloat(width) || 0,
-          height: parseFloat(height) || 0,
+          weight: chargeableKg,
+          length: 0,
+          width: 0,
+          height: 0,
         }),
       });
       const json = (await res.json().catch(() => ({}))) as CalcResponse;
@@ -331,7 +333,15 @@ export default function PublicRateCompareContent() {
         setError(json.error || "No matching rates found for this route.");
         return;
       }
-      setResult(json);
+      setResult({
+        ...json,
+        weight: {
+          actualWeight: manifest.totalActualKg,
+          volumetricWeight: manifest.totalVolKg,
+          billedWeight: chargeableKg,
+          basis: manifest.billedBasis === "volumetric" ? "volumetric" : "actual",
+        },
+      });
       setTierFilter("all");
       setSelectedCarrier("all");
       setFilterQuery("");
@@ -354,12 +364,8 @@ export default function PublicRateCompareContent() {
     setDestination("");
     setDestinationCity("");
     setDestinationZip("");
-    setWeight("");
-    setLength("");
-    setWidth("");
-    setHeight("");
+    setPackages([createEmptyPkg("Box 1")]);
     setStep2Open(false);
-    setRemotePreview(null);
     setError(null);
     setResult(null);
     setCompareIds([]);
@@ -479,10 +485,6 @@ export default function PublicRateCompareContent() {
     toast.success("Comparison exported as CSV");
   };
 
-  const handleNumberInput = (setter: (v: string) => void) => (e: React.ChangeEvent<HTMLInputElement>) => {
-    setter(e.target.value === "" ? "" : Math.max(0, Number(e.target.value)).toString());
-  };
-
   const onEnterCalc = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") {
       e.preventDefault();
@@ -573,25 +575,17 @@ export default function PublicRateCompareContent() {
                   setOrigin(v);
                   setOriginCity("");
                   setOriginZip("");
-                  setRemotePreview(null);
                 }}
-                onCityChange={(v) => {
-                  setOriginCity(v);
-                  setRemotePreview(null);
-                }}
-                onPostalChange={(v) => {
-                  setOriginZip(v);
-                  setRemotePreview(null);
-                }}
+                onCityChange={setOriginCity}
+                onPostalChange={setOriginZip}
                 onSelectSuggestion={(e) => {
                   setOriginCity(e.city);
                   if (e.postalCode) setOriginZip(e.postalCode);
-                  setRemotePreview(null);
                 }}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
                     e.preventDefault();
-                    void handleDescribeShipment();
+                    handleDescribeShipment();
                   }
                 }}
               />
@@ -612,25 +606,17 @@ export default function PublicRateCompareContent() {
                   setDestination(v);
                   setDestinationCity("");
                   setDestinationZip("");
-                  setRemotePreview(null);
                 }}
-                onCityChange={(v) => {
-                  setDestinationCity(v);
-                  setRemotePreview(null);
-                }}
-                onPostalChange={(v) => {
-                  setDestinationZip(v);
-                  setRemotePreview(null);
-                }}
+                onCityChange={setDestinationCity}
+                onPostalChange={setDestinationZip}
                 onSelectSuggestion={(e) => {
                   setDestinationCity(e.city);
                   if (e.postalCode) setDestinationZip(e.postalCode);
-                  setRemotePreview(null);
                 }}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
                     e.preventDefault();
-                    void handleDescribeShipment();
+                    handleDescribeShipment();
                   }
                 }}
               />
@@ -651,136 +637,233 @@ export default function PublicRateCompareContent() {
         <div className="flex justify-end">
           <Button
             type="button"
-            disabled={checkingRemote}
-            onClick={() => void handleDescribeShipment()}
+            onClick={handleDescribeShipment}
             className="h-10 px-6 rounded-lg bg-linear-to-r from-sky-400 to-blue-500 hover:from-sky-500 hover:to-blue-600 text-white font-bold text-sm shadow-sm cursor-pointer transition-all"
           >
-            {checkingRemote ? "Checking route..." : "Describe your Shipment"}
-            {!checkingRemote && <ArrowRight className="w-4 h-4 ml-2" />}
+            Describe your Shipment
+            <ArrowRight className="w-4 h-4 ml-2" />
           </Button>
         </div>
       </div>
 
-      {/* ── CARD 2: Describe your Shipment (gated behind Step 1 button) ── */}
+      {/* ── CARD 2: Describe your Shipment (Package Manifest format, no remote marks) ── */}
       {step2Open && (
-        <div ref={step2Ref} className="space-y-2.5 scroll-mt-20">
-          <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700/80 shadow-[0_6px_24px_-6px_rgba(15,23,42,0.12)] p-4 sm:p-5 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-base font-bold text-slate-900 dark:text-white">Describe your Shipment</h2>
-              <span className="text-xs font-medium text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 rounded-full px-3 py-1">
-                {origin}
-                {originCity ? `, ${originCity}` : ""} → {destination}
-                {destinationCity ? `, ${destinationCity}` : ""}
-              </span>
+        <div
+          ref={step2Ref}
+          className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700/80 shadow-sm overflow-hidden scroll-mt-20"
+        >
+          {/* Manifest Header */}
+          <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-50/40 dark:bg-slate-800/20">
+            <div className="flex items-center gap-2">
+              <Layers className="w-4 h-4 text-[#0057FF]" />
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                Describe your Shipment ({manifest.totalPieces} {manifest.totalPieces === 1 ? "piece" : "pieces"})
+              </h2>
             </div>
-
-            {/* Live Remote Area Preview Banner */}
-            {remotePreview?.remoteCheckPerformed && remotePreview.isRemoteAreaDetected && (
-              <div className="rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-800 px-3.5 py-2.5 flex items-start gap-2 text-xs sm:text-sm text-amber-800 dark:text-amber-300">
-                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-                <div>
-                  <span className="font-bold">Remote Area Detected: </span>
-                  {remotePreview.isOriginRemote && remotePreview.isDestinationRemote
-                    ? "Both origin and destination locations match remote-area lists."
-                    : remotePreview.isOriginRemote
-                      ? `Origin (${originCity || originZip}) matches remote-area lists.`
-                      : `Destination (${destinationCity || destinationZip}) matches remote-area lists.`}{" "}
-                  Carriers flagged: <strong>{remotePreview.remoteCarriers.join(", ")}</strong>.
-                </div>
-              </div>
-            )}
-
-            {remotePreview?.remoteCheckPerformed && !remotePreview.isRemoteAreaDetected && !checkingRemote && (
-              <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 dark:bg-emerald-950/20 dark:border-emerald-900 px-3.5 py-2 flex items-center gap-2 text-xs text-emerald-700 dark:text-emerald-300">
-                <Check className="w-4 h-4 shrink-0" />
-                <span>Standard delivery area — no remote-area surcharge detected for the entered city/postal code.</span>
-              </div>
-            )}
-
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
-              {docTypes.map((dt) => {
-                const active = docType === dt;
-                return (
-                  <button
-                    key={dt}
-                    type="button"
-                    onClick={() => setDocType(dt)}
-                    className={`flex items-center justify-center gap-2 rounded-lg h-11 text-sm font-medium transition-all border cursor-pointer ${
-                      active
-                        ? "bg-sky-50/70 dark:bg-sky-950/30 border-blue-500 text-blue-600 dark:text-sky-400 shadow-sm ring-1 ring-blue-500"
-                        : "bg-slate-50 dark:bg-slate-800/60 border-gray-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-900"
-                    }`}
-                  >
-                    <DocIcon docType={dt} />
-                    <span>{dt}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
-              {[
-                { id: "weight", value: weight, onChange: handleNumberInput(setWeight), ph: "Weight", unit: "kg", step: "0.1" },
-                { id: "length", value: length, onChange: handleNumberInput(setLength), ph: "Length", unit: "cm", step: "1" },
-                { id: "width", value: width, onChange: handleNumberInput(setWidth), ph: "Width", unit: "cm", step: "1" },
-                { id: "height", value: height, onChange: handleNumberInput(setHeight), ph: "Height", unit: "cm", step: "1" },
-              ].map((f) => (
-                <div key={f.id} className="relative">
-                  <Input
-                    id={f.id}
-                    name={f.id}
-                    type="number"
-                    min="0"
-                    step={f.step}
-                    value={f.value}
-                    onChange={f.onChange}
-                    onKeyDown={onEnterCalc}
-                    placeholder={f.ph}
-                    className="h-11 bg-white dark:bg-slate-950 border-gray-300 dark:border-slate-600 rounded-lg text-sm pr-9"
-                  />
-                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 pointer-events-none">
-                    {f.unit}
-                  </span>
-                </div>
-              ))}
-            </div>
+            <Button
+              type="button"
+              size="sm"
+              onClick={addPackage}
+              className="h-8 px-3 text-xs font-semibold rounded-lg bg-[#0057FF] hover:bg-[#0046D5] text-white gap-1 cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" /> Add Package
+            </Button>
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div className="text-xs sm:text-sm text-slate-500">
-              {liveChargeableWeight > 0 ? (
-                <span>
-                  Billed weight: <strong className="text-slate-700 dark:text-slate-200">{liveChargeableWeight} kg</strong>
-                  {liveVolWeight > 0 && ` (Volumetric: ${liveVolWeight} kg${liveVolWeight > liveActualWeight ? " — applied" : ""})`}
-                </span>
+          {/* Shipment Type Pills */}
+          <div className="px-4 py-2.5 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center gap-1.5">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-1">
+              Type:
+            </span>
+            {docTypes.map((dt) => {
+              const active = docType === dt;
+              return (
+                <button
+                  key={dt}
+                  type="button"
+                  onClick={() => setDocType(dt)}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold border transition-colors cursor-pointer ${
+                    active
+                      ? "bg-blue-50 border-[#0057FF] text-[#0057FF] dark:bg-blue-950/30"
+                      : "bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800"
+                  }`}
+                >
+                  <DocIcon docType={dt} />
+                  <span>{dt}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Package Manifest Table */}
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200/80 dark:border-slate-700 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                <tr>
+                  <th className="px-3 py-2 min-w-[140px]">Description</th>
+                  <th className="px-1.5 py-2 w-[66px]">Qty</th>
+                  <th className="px-1.5 py-2 w-[78px]">L (CM)</th>
+                  <th className="px-1.5 py-2 w-[78px]">W (CM)</th>
+                  <th className="px-1.5 py-2 w-[78px]">H (CM)</th>
+                  <th className="px-1.5 py-2 w-[90px]">Wt (KG)</th>
+                  <th className="px-2 py-2 text-right whitespace-nowrap">Vol Wt (KG)</th>
+                  <th className="px-2 py-2 text-right whitespace-nowrap">Chargeable</th>
+                  <th className="px-3 py-2 text-right whitespace-nowrap">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                {packages.map((pkg) => {
+                  const computed = manifest.lines.find((l) => l.id === pkg.id);
+                  return (
+                    <tr key={pkg.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/20">
+                      <td className="px-3 py-2">
+                        <Input
+                          value={pkg.label}
+                          onChange={(e) => updatePackage(pkg.id, "label", e.target.value)}
+                          onKeyDown={onEnterCalc}
+                          className="h-8 text-xs rounded-lg"
+                        />
+                      </td>
+                      <td className="px-1.5 py-2">
+                        <Input
+                          type="number"
+                          min="1"
+                          step="1"
+                          value={pkg.qty || ""}
+                          onChange={(e) => updatePackage(pkg.id, "qty", e.target.value)}
+                          onKeyDown={onEnterCalc}
+                          className="h-8 text-xs text-center rounded-lg tabular-nums"
+                        />
+                      </td>
+                      <td className="px-1.5 py-2">
+                        <Input
+                          type="number"
+                          min="0"
+                          step="0.1"
+                          value={pkg.length || ""}
+                          onChange={(e) => updatePackage(pkg.id, "length", e.target.value)}
+                          onKeyDown={onEnterCalc}
+                          className="h-8 text-xs text-center rounded-lg tabular-nums"
+                        />
+                      </td>
+                      <td className="px-1.5 py-2">
+                        <Input
+                          type="number"
+                          min="0"
+                          step="0.1"
+                          value={pkg.width || ""}
+                          onChange={(e) => updatePackage(pkg.id, "width", e.target.value)}
+                          onKeyDown={onEnterCalc}
+                          className="h-8 text-xs text-center rounded-lg tabular-nums"
+                        />
+                      </td>
+                      <td className="px-1.5 py-2">
+                        <Input
+                          type="number"
+                          min="0"
+                          step="0.1"
+                          value={pkg.height || ""}
+                          onChange={(e) => updatePackage(pkg.id, "height", e.target.value)}
+                          onKeyDown={onEnterCalc}
+                          className="h-8 text-xs text-center rounded-lg tabular-nums"
+                        />
+                      </td>
+                      <td className="px-1.5 py-2">
+                        <Input
+                          type="number"
+                          min="0"
+                          step="0.1"
+                          value={pkg.actualWeight || ""}
+                          onChange={(e) => updatePackage(pkg.id, "actualWeight", e.target.value)}
+                          onKeyDown={onEnterCalc}
+                          className="h-8 text-xs text-center rounded-lg tabular-nums"
+                        />
+                      </td>
+                      <td className="px-2 py-2 text-right tabular-nums font-semibold text-sky-700 dark:text-sky-400 whitespace-nowrap">
+                        {computed ? `${fmtNum(computed.totalVolKg)} kg` : "—"}
+                      </td>
+                      <td className="px-2 py-2 text-right whitespace-nowrap">
+                        {computed ? (
+                          <div className="inline-flex items-center gap-1">
+                            <span className="font-bold tabular-nums text-slate-900 dark:text-white">
+                              {fmtNum(computed.billedChargeableKg)} kg
+                            </span>
+                            <Badge
+                              variant="outline"
+                              className={`text-[9px] px-1 py-0 ${
+                                computed.billedBasis === "volumetric"
+                                  ? "bg-amber-50 text-amber-700 border-amber-200"
+                                  : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                              }`}
+                            >
+                              {computed.billedBasis === "volumetric" ? "VOL" : "ACT"}
+                            </Badge>
+                          </div>
+                        ) : (
+                          "—"
+                        )}
+                      </td>
+                      <td className="px-3 py-2 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-0.5">
+                          <button
+                            type="button"
+                            onClick={() => duplicatePackage(pkg)}
+                            title="Duplicate row"
+                            className="p-1.5 rounded-md text-slate-400 hover:text-[#0057FF] hover:bg-blue-50 cursor-pointer"
+                          >
+                            <Copy className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => removePackage(pkg.id)}
+                            disabled={packages.length <= 1}
+                            title="Remove row"
+                            className="p-1.5 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 disabled:opacity-30 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Action Bar: Reset & Search */}
+          <div className="px-4 py-3 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              {manifest.billedChargeableKg > 0 ? (
+                <>
+                  Total: <strong className="text-slate-700 dark:text-slate-200">{manifest.totalPieces} {manifest.totalPieces === 1 ? "piece" : "pieces"}</strong>
+                  {" · "}Chargeable: <strong className="text-slate-700 dark:text-slate-200">{fmtNum(manifest.billedChargeableKg)} kg</strong>
+                  {" — "}click <span className="font-semibold text-slate-700 dark:text-slate-200">Search</span> to view quotes and compare carriers.
+                </>
               ) : (
-                <span>
-                  Delivery price is based on the greater of actual or volumetric weight.{" "}
-                  <Link href="/tools/volumetric-calculator" className="underline text-sky-500 hover:text-sky-600 font-medium">
-                    Calculate volumetric weight
-                  </Link>.
-                </span>
+                <>
+                  Configure package dimensions and weight, then click <span className="font-semibold text-slate-700 dark:text-slate-200">Search</span> to view quotes and compare carriers.
+                </>
               )}
-            </div>
-            <div className="flex items-center justify-end gap-3">
+            </p>
+            <div className="flex items-center justify-end gap-2 shrink-0">
               <Button
                 type="button"
                 variant="outline"
                 onClick={handleReset}
-                title="Reset"
-                className="h-11 px-4 rounded-lg border-gray-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 font-semibold text-sm cursor-pointer"
+                className="h-9 px-3.5 text-xs font-semibold rounded-lg cursor-pointer"
               >
-                <RotateCcw className="w-4 h-4 mr-1.5" />
+                <RotateCcw className="w-3.5 h-3.5 mr-1.5" />
                 Reset
               </Button>
               <Button
                 type="button"
                 disabled={loading}
                 onClick={() => void handleCalculate()}
-                className="h-11 px-7 rounded-lg bg-linear-to-r from-sky-400 to-blue-500 hover:from-sky-500 hover:to-blue-600 text-white font-bold text-sm shadow-sm cursor-pointer transition-all"
+                className="h-9 px-5 text-xs font-semibold rounded-lg bg-[#0057FF] hover:bg-[#0046D5] text-white cursor-pointer"
               >
-                {loading ? "Calculating..." : "Calculate Rate"}
-                {!loading && <ArrowRight className="w-4 h-4 ml-2" />}
+                <Search className="w-3.5 h-3.5 mr-1.5" />
+                {loading ? "Searching..." : "Search"}
               </Button>
             </div>
           </div>
