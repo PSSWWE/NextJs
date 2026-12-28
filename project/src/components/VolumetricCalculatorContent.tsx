@@ -325,14 +325,14 @@ export default function VolumetricCalculatorContent() {
   const volPct = Math.min(100, (result.totalVolKg / maxBar) * 100);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5">
       {/* Combined Ratio, Units, Billing Rules & Package Manifest Card */}
       <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700/80 shadow-sm overflow-hidden">
-        <div className="p-4 sm:p-5 space-y-4">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-blue-500/10 flex items-center justify-center text-[#0057FF] shrink-0">
-                <Calculator className="w-5 h-5" />
+        <div className="p-3 sm:p-3.5 space-y-2.5">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-lg bg-blue-500/10 flex items-center justify-center text-[#0057FF] shrink-0">
+                <Calculator className="w-4 h-4" />
               </div>
               <div>
                 <h2 className="text-base font-bold text-slate-900 dark:text-white leading-tight">
@@ -362,7 +362,7 @@ export default function VolumetricCalculatorContent() {
           </div>
 
           {/* Volumetric Ratio Preset Grid */}
-          <div className="grid grid-cols-2 lg:grid-cols-5 gap-2">
+          <div className="grid grid-cols-2 lg:grid-cols-5 gap-1.5">
             {RATIO_PRESETS.map((preset) => {
               const active = presetId === preset.id;
               return (
@@ -370,7 +370,7 @@ export default function VolumetricCalculatorContent() {
                   key={preset.id}
                   type="button"
                   onClick={() => setPresetId(preset.id)}
-                  className={`text-left p-2.5 rounded-xl border transition-all cursor-pointer ${
+                  className={`text-left px-2.5 py-1.5 rounded-lg border transition-all cursor-pointer ${
                     active
                       ? "bg-blue-50 border-[#0057FF] ring-1 ring-[#0057FF]/30 dark:bg-blue-950/30"
                       : "bg-slate-50/70 border-slate-200 hover:border-blue-300 dark:bg-slate-800/40 dark:border-slate-700"
@@ -386,7 +386,7 @@ export default function VolumetricCalculatorContent() {
             <button
               type="button"
               onClick={() => setPresetId("custom")}
-              className={`text-left p-2.5 rounded-xl border transition-all cursor-pointer ${
+              className={`text-left px-2.5 py-1.5 rounded-lg border transition-all cursor-pointer ${
                 presetId === "custom"
                   ? "bg-indigo-50 border-indigo-600 ring-1 ring-indigo-600/30 dark:bg-indigo-950/30"
                   : "bg-slate-50/70 border-slate-200 hover:border-indigo-300 dark:bg-slate-800/40 dark:border-slate-700"
@@ -400,7 +400,7 @@ export default function VolumetricCalculatorContent() {
           </div>
 
           {/* Controls row */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 items-end">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 items-end">
             <div>
               <Label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1 block">
                 Dimension Unit
@@ -507,7 +507,7 @@ export default function VolumetricCalculatorContent() {
         </div>
 
         {/* Multi-Package Manifest Section */}
-        <div className="px-4 py-3 border-t border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-50/40 dark:bg-slate-800/20">
+        <div className="px-3.5 py-2 border-t border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-50/40 dark:bg-slate-800/20">
           <div className="flex items-center gap-2">
             <Layers className="w-4 h-4 text-[#0057FF]" />
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">
@@ -518,7 +518,7 @@ export default function VolumetricCalculatorContent() {
             type="button"
             size="sm"
             onClick={addLine}
-            className="h-8 px-3 text-xs font-semibold rounded-lg bg-[#0057FF] hover:bg-[#0046D5] text-white gap-1 cursor-pointer"
+            className="h-7 px-2.5 text-xs font-semibold rounded-lg bg-[#0057FF] hover:bg-[#0046D5] text-white gap-1 cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" /> Add Package
           </Button>
@@ -528,15 +528,15 @@ export default function VolumetricCalculatorContent() {
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200/80 dark:border-slate-700 text-[10px] font-bold uppercase tracking-wider text-slate-500">
               <tr>
-                <th className="px-3 py-2 min-w-[130px]">Description</th>
-                <th className="px-2 py-2 w-[68px]">Qty</th>
-                <th className="px-2 py-2 w-[82px]">L ({dimUnit})</th>
-                <th className="px-2 py-2 w-[82px]">W ({dimUnit})</th>
-                <th className="px-2 py-2 w-[82px]">H ({dimUnit})</th>
-                <th className="px-2 py-2 w-[96px]">Wt ({weightUnit})</th>
-                <th className="px-2 py-2 text-right whitespace-nowrap">Vol Wt (kg)</th>
-                <th className="px-2 py-2 text-right whitespace-nowrap">Chargeable</th>
-                <th className="px-3 py-2 text-right whitespace-nowrap">Actions</th>
+                <th className="px-3 py-1.5 min-w-[130px]">Description</th>
+                <th className="px-2 py-1.5 w-[68px]">Qty</th>
+                <th className="px-2 py-1.5 w-[82px]">L ({dimUnit})</th>
+                <th className="px-2 py-1.5 w-[82px]">W ({dimUnit})</th>
+                <th className="px-2 py-1.5 w-[82px]">H ({dimUnit})</th>
+                <th className="px-2 py-1.5 w-[96px]">Wt ({weightUnit})</th>
+                <th className="px-2 py-1.5 text-right whitespace-nowrap">Vol Wt (kg)</th>
+                <th className="px-2 py-1.5 text-right whitespace-nowrap">Chargeable</th>
+                <th className="px-3 py-1.5 text-right whitespace-nowrap">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -544,67 +544,67 @@ export default function VolumetricCalculatorContent() {
                 const computed = result.lines.find((l) => l.id === pkg.id);
                 return (
                   <tr key={pkg.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/20">
-                    <td className="px-3 py-2">
+                    <td className="px-3 py-1.5">
                       <Input
                         value={pkg.label}
                         onChange={(e) => updateLine(pkg.id, "label", e.target.value)}
-                        className="h-8 text-xs rounded-lg"
+                        className="h-7 text-xs rounded-lg"
                       />
                     </td>
-                    <td className="px-2 py-2">
+                    <td className="px-2 py-1.5">
                       <Input
                         type="number"
                         min="1"
                         step="1"
                         value={pkg.qty || ""}
                         onChange={(e) => updateLine(pkg.id, "qty", e.target.value)}
-                        className="h-8 text-xs text-center rounded-lg tabular-nums"
+                        className="h-7 text-xs text-center rounded-lg tabular-nums"
                       />
                     </td>
-                    <td className="px-2 py-2">
+                    <td className="px-2 py-1.5">
                       <Input
                         type="number"
                         min="0"
                         step="0.1"
                         value={pkg.length || ""}
                         onChange={(e) => updateLine(pkg.id, "length", e.target.value)}
-                        className="h-8 text-xs text-center rounded-lg tabular-nums"
+                        className="h-7 text-xs text-center rounded-lg tabular-nums"
                       />
                     </td>
-                    <td className="px-2 py-2">
+                    <td className="px-2 py-1.5">
                       <Input
                         type="number"
                         min="0"
                         step="0.1"
                         value={pkg.width || ""}
                         onChange={(e) => updateLine(pkg.id, "width", e.target.value)}
-                        className="h-8 text-xs text-center rounded-lg tabular-nums"
+                        className="h-7 text-xs text-center rounded-lg tabular-nums"
                       />
                     </td>
-                    <td className="px-2 py-2">
+                    <td className="px-2 py-1.5">
                       <Input
                         type="number"
                         min="0"
                         step="0.1"
                         value={pkg.height || ""}
                         onChange={(e) => updateLine(pkg.id, "height", e.target.value)}
-                        className="h-8 text-xs text-center rounded-lg tabular-nums"
+                        className="h-7 text-xs text-center rounded-lg tabular-nums"
                       />
                     </td>
-                    <td className="px-2 py-2">
+                    <td className="px-2 py-1.5">
                       <Input
                         type="number"
                         min="0"
                         step="0.1"
                         value={pkg.actualWeight || ""}
                         onChange={(e) => updateLine(pkg.id, "actualWeight", e.target.value)}
-                        className="h-8 text-xs text-center rounded-lg tabular-nums"
+                        className="h-7 text-xs text-center rounded-lg tabular-nums"
                       />
                     </td>
-                    <td className="px-2 py-2 text-right tabular-nums font-semibold text-sky-700 dark:text-sky-400 whitespace-nowrap">
+                    <td className="px-2 py-1.5 text-right tabular-nums font-semibold text-sky-700 dark:text-sky-400 whitespace-nowrap">
                       {computed ? `${fmt(computed.totalVolKg)} kg` : "—"}
                     </td>
-                    <td className="px-2 py-2 text-right whitespace-nowrap">
+                    <td className="px-2 py-1.5 text-right whitespace-nowrap">
                       {computed ? (
                         <div className="inline-flex items-center gap-1.5">
                           <span className="font-bold tabular-nums text-slate-900 dark:text-white">
@@ -625,13 +625,13 @@ export default function VolumetricCalculatorContent() {
                         "—"
                       )}
                     </td>
-                    <td className="px-3 py-2 text-right whitespace-nowrap">
+                    <td className="px-3 py-1.5 text-right whitespace-nowrap">
                       <div className="inline-flex items-center gap-1">
                         <button
                           type="button"
                           onClick={() => duplicateLine(pkg)}
                           title="Duplicate row"
-                          className="p-1.5 rounded-md text-slate-400 hover:text-[#0057FF] hover:bg-blue-50 cursor-pointer"
+                          className="p-1 rounded-md text-slate-400 hover:text-[#0057FF] hover:bg-blue-50 cursor-pointer"
                         >
                           <Copy className="w-3.5 h-3.5" />
                         </button>
@@ -640,7 +640,7 @@ export default function VolumetricCalculatorContent() {
                           onClick={() => removeLine(pkg.id)}
                           disabled={packages.length <= 1}
                           title="Remove row"
-                          className="p-1.5 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 disabled:opacity-30 cursor-pointer"
+                          className="p-1 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 disabled:opacity-30 cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -654,7 +654,7 @@ export default function VolumetricCalculatorContent() {
         </div>
 
         {/* Action Bar: Reset & Search */}
-        <div className="px-4 sm:px-5 py-3 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="px-3.5 py-2 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <p className="text-xs text-slate-500 dark:text-slate-400">
             Configure ratio and package dimensions, then click <span className="font-semibold text-slate-700 dark:text-slate-200">Search</span> to view full weight breakdown and mode comparisons.
           </p>
@@ -663,7 +663,7 @@ export default function VolumetricCalculatorContent() {
               type="button"
               variant="outline"
               onClick={handleReset}
-              className="h-9 px-4 text-xs font-semibold rounded-lg cursor-pointer"
+              className="h-8 px-3.5 text-xs font-semibold rounded-lg cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5 mr-1.5" />
               Reset
@@ -671,7 +671,7 @@ export default function VolumetricCalculatorContent() {
             <Button
               type="button"
               onClick={handleSearch}
-              className="h-9 px-5 text-xs font-semibold rounded-lg bg-[#0057FF] hover:bg-[#0046D5] text-white cursor-pointer"
+              className="h-8 px-4 text-xs font-semibold rounded-lg bg-[#0057FF] hover:bg-[#0046D5] text-white cursor-pointer"
             >
               <Search className="w-3.5 h-3.5 mr-1.5" />
               Search
@@ -681,10 +681,10 @@ export default function VolumetricCalculatorContent() {
       </div>
 
       {hasSearched && (
-        <div ref={resultsRef} className="space-y-4 scroll-mt-20">
+        <div ref={resultsRef} className="space-y-2.5 scroll-mt-16">
       {/* Live Alerts */}
       {result.totalAlerts.length > 0 && (
-        <div className="rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50/80 dark:bg-amber-950/30 px-4 py-2.5 flex flex-wrap items-center gap-2 text-xs text-amber-800 dark:text-amber-300">
+        <div className="rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50/80 dark:bg-amber-950/30 px-3.5 py-2 flex flex-wrap items-center gap-2 text-xs text-amber-800 dark:text-amber-300">
           <AlertTriangle className="w-4 h-4 shrink-0" />
           <span className="font-bold">Handling Notices:</span>
           {result.totalAlerts.map((alert) => (
@@ -699,9 +699,9 @@ export default function VolumetricCalculatorContent() {
       )}
 
       {/* Results Hero + KPI Strip */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5">
         <div
-          className={`lg:col-span-5 rounded-2xl border-2 p-5 flex flex-col justify-between gap-3 ${
+          className={`lg:col-span-5 rounded-2xl border-2 p-3.5 flex flex-col justify-between gap-2 ${
             result.billedBasis === "volumetric"
               ? "bg-sky-50/80 border-sky-300 dark:bg-sky-950/30 dark:border-sky-800"
               : "bg-emerald-50/80 border-emerald-300 dark:bg-emerald-950/30 dark:border-emerald-800"
@@ -713,14 +713,14 @@ export default function VolumetricCalculatorContent() {
                 Billable Chargeable Weight
               </p>
               <p
-                className={`text-4xl font-black tabular-nums mt-1 ${
+                className={`text-3xl font-black tabular-nums mt-0.5 ${
                   result.billedBasis === "volumetric"
                     ? "text-[#0057FF] dark:text-sky-400"
                     : "text-emerald-600 dark:text-emerald-400"
                 }`}
               >
                 {fmt(result.billedChargeableKg)}{" "}
-                <span className="text-lg font-bold">kg</span>
+                <span className="text-base font-bold">kg</span>
               </p>
               <p className="text-xs text-slate-600 dark:text-slate-300 tabular-nums mt-0.5">
                 {fmt(kgToLb(result.billedChargeableKg))} lb · Exact:{" "}
@@ -799,12 +799,12 @@ export default function VolumetricCalculatorContent() {
           </div>
         </div>
 
-        <div className="lg:col-span-7 grid grid-cols-2 gap-3">
-          <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-4">
+        <div className="lg:col-span-7 grid grid-cols-2 gap-2">
+          <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-3">
             <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1">
               <Scale className="w-3.5 h-3.5 text-emerald-600" /> Total Actual Weight
             </p>
-            <p className="text-2xl font-black tabular-nums text-slate-900 dark:text-white mt-1">
+            <p className="text-xl font-black tabular-nums text-slate-900 dark:text-white mt-0.5">
               {fmt(result.totalActualKg)} <span className="text-sm font-normal">kg</span>
             </p>
             <p className="text-xs text-slate-500 tabular-nums">
@@ -812,11 +812,11 @@ export default function VolumetricCalculatorContent() {
             </p>
           </div>
 
-          <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-4">
+          <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-3">
             <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1">
               <Box className="w-3.5 h-3.5 text-[#0057FF]" /> Volumetric Weight
             </p>
-            <p className="text-2xl font-black tabular-nums text-slate-900 dark:text-white mt-1">
+            <p className="text-xl font-black tabular-nums text-slate-900 dark:text-white mt-0.5">
               {fmt(result.totalVolKg)} <span className="text-sm font-normal">kg</span>
             </p>
             <p className="text-xs text-slate-500 tabular-nums">
@@ -824,11 +824,11 @@ export default function VolumetricCalculatorContent() {
             </p>
           </div>
 
-          <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-4">
+          <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-3">
             <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
               Total Cubic Volume
             </p>
-            <p className="text-2xl font-black tabular-nums text-slate-900 dark:text-white mt-1">
+            <p className="text-xl font-black tabular-nums text-slate-900 dark:text-white mt-0.5">
               {fmt(result.totalCbm, 4)} <span className="text-sm font-normal">CBM</span>
             </p>
             <p className="text-xs text-slate-500 tabular-nums">
@@ -836,11 +836,11 @@ export default function VolumetricCalculatorContent() {
             </p>
           </div>
 
-          <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-4">
+          <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-3">
             <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1">
               <Sparkles className="w-3.5 h-3.5 text-indigo-600" /> Cargo Density
             </p>
-            <p className="text-2xl font-black tabular-nums text-slate-900 dark:text-white mt-1">
+            <p className="text-xl font-black tabular-nums text-slate-900 dark:text-white mt-0.5">
               {fmt(result.densityKgPerCbm)} <span className="text-sm font-normal">kg/m³</span>
             </p>
             <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400">
@@ -849,7 +849,7 @@ export default function VolumetricCalculatorContent() {
           </div>
 
           {result.costEstimate && (
-            <div className="col-span-2 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-900 p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="col-span-2 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-900 p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-400">
                   Estimated Freight Cost ({currency} {result.costEstimate.ratePerKg}/kg)
@@ -880,9 +880,9 @@ export default function VolumetricCalculatorContent() {
       </div>
 
       {/* Mode Comparison + Reverse Ratio Calculator */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5">
         <div className="lg:col-span-7 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700/80 shadow-sm overflow-hidden">
-          <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800">
+          <div className="px-3.5 py-2 border-b border-slate-100 dark:border-slate-800">
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">
               All-Mode Carrier Ratio Comparison
             </h3>
@@ -956,7 +956,7 @@ export default function VolumetricCalculatorContent() {
           </div>
         </div>
 
-        <div className="lg:col-span-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700/80 shadow-sm p-4 space-y-3">
+        <div className="lg:col-span-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700/80 shadow-sm p-3 space-y-2">
           <div>
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">
               Reverse Ratio Finder
