@@ -127,10 +127,10 @@ export default function RemoteAreaLookupContent({ publicView = false, onBack }: 
   const hasInputs = Boolean(country || city || zipCode || result !== null);
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700/80 shadow-sm">
         {/* Card Header */}
-        <div className="rounded-t-2xl px-3.5 sm:px-4 py-2.5 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 bg-slate-50/40 dark:bg-slate-800/20">
+        <div className="rounded-t-2xl px-4 sm:px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-slate-50/40 dark:bg-slate-800/20">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-8 h-8 rounded-lg bg-[#0057FF]/10 flex items-center justify-center text-[#0057FF] shrink-0">
               <MapPin className="w-4 h-4" />
@@ -164,7 +164,7 @@ export default function RemoteAreaLookupContent({ publicView = false, onBack }: 
         </div>
 
         {/* Card Body */}
-        <div className="p-3.5 sm:p-4 space-y-1.5">
+        <div className="p-4 sm:p-5 space-y-2.5">
           <h3 className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
             Destination Location
           </h3>
@@ -184,7 +184,7 @@ export default function RemoteAreaLookupContent({ publicView = false, onBack }: 
         </div>
 
         {/* Card Footer */}
-        <div className="rounded-b-2xl px-3.5 sm:px-4 py-2.5 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div className="rounded-b-2xl px-4 sm:px-5 py-3 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="flex items-center gap-2 min-w-0">
             {onBack ? (
               <Button
@@ -237,16 +237,16 @@ export default function RemoteAreaLookupContent({ publicView = false, onBack }: 
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
-            className="space-y-3"
+            className="space-y-4"
           >
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {result.carriers.map((carrier) => {
                 const imgClass =
                   CARRIER_IMG_CLASSES.get(carrier.key.toUpperCase())?.cardImgClass ?? "h-9 w-auto";
                 return (
                   <div
                     key={carrier.key}
-                    className={`rounded-2xl border p-3.5 sm:p-4 bg-white dark:bg-slate-900 shadow-sm flex flex-col justify-between gap-2.5 ${
+                    className={`rounded-2xl border p-4 sm:p-5 bg-white dark:bg-slate-900 shadow-sm flex flex-col justify-between gap-4 ${
                       carrier.isRemote
                         ? "border-amber-400 dark:border-amber-500 animate-remote-area-blink"
                         : "border-emerald-300 dark:border-emerald-700/70"
@@ -303,7 +303,7 @@ export default function RemoteAreaLookupContent({ publicView = false, onBack }: 
               })}
             </div>
             {result.extraMatches.length > 0 && (
-              <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700 p-3 text-xs text-slate-600 dark:text-slate-300 shadow-sm">
+              <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700 p-4 text-xs text-slate-600 dark:text-slate-300 shadow-sm">
                 <span className="font-bold text-slate-800 dark:text-white mr-2">
                   Other matching carriers:
                 </span>
