@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { ArrowRight, Calculator, ChevronDown, FileCode2, MapPin, Menu, X } from "lucide-react";
+import { ArrowRight, Calculator, ChevronDown, FileCode2, MapPin, Menu, Scale, X } from "lucide-react";
 
 const NAV_LINKS = [
   { href: "/#features", label: "Capabilities" },
@@ -18,6 +18,7 @@ type ToolsFlags = {
   remoteAreaEnabled: boolean;
   hsCodeEnabled: boolean;
   volumetricEnabled: boolean;
+  rateCalculatorEnabled: boolean;
 };
 
 export default function PublicNavbar() {
@@ -31,6 +32,7 @@ export default function PublicNavbar() {
     remoteAreaEnabled: false,
     hsCodeEnabled: false,
     volumetricEnabled: false,
+    rateCalculatorEnabled: false,
   });
   const toolsRef = useRef<HTMLDivElement>(null);
 
@@ -54,6 +56,7 @@ export default function PublicNavbar() {
             remoteAreaEnabled: Boolean(data.remoteAreaEnabled),
             hsCodeEnabled: Boolean(data.hsCodeEnabled),
             volumetricEnabled: Boolean(data.volumetricEnabled),
+            rateCalculatorEnabled: Boolean(data.rateCalculatorEnabled),
           });
         })
         .catch(() => { /* ignore */ });
@@ -118,12 +121,24 @@ export default function PublicNavbar() {
           },
         ]
       : []),
+    ...(toolsFlags.rateCalculatorEnabled
+      ? [
+          {
+            href: "/tools/rate-calculator",
+            label: "Rate Calculator & Compare",
+            description: "Live shipping rates & carrier comparison",
+            icon: Scale,
+            iconCls: "text-amber-600 bg-amber-50",
+          },
+        ]
+      : []),
   ];
 
   const isToolsActive =
     pathname.startsWith("/tools/remote-area-lookup") ||
     pathname.startsWith("/tools/hs-code-checker") ||
-    pathname.startsWith("/tools/volumetric-calculator");
+    pathname.startsWith("/tools/volumetric-calculator") ||
+    pathname.startsWith("/tools/rate-calculator");
 
   const headerClass = isHome
     ? `fixed top-0 left-0 right-0 z-50 w-full transition-[background-color,border-color,box-shadow,backdrop-filter] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${

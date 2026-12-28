@@ -6,7 +6,7 @@ import { ArrowRight } from "lucide-react";
 import { PublicToolShell } from "@/components/shared/PublicToolShell";
 
 const TOOL_LINKS = [
-  { href: "/rate-calculator", label: "Rate calculator", key: "always" as const },
+  { href: "/tools/rate-calculator", label: "Rate calculation & comparison", key: "rateCalculator" as const },
   { href: "/tracking", label: "Shipment tracking", key: "always" as const },
   { href: "/tools/volumetric-calculator", label: "Chargeable & volumetric calculator", key: "volumetric" as const },
   { href: "/tools/remote-area-lookup", label: "Remote area lookup", key: "remoteArea" as const },
@@ -18,6 +18,7 @@ export default function ToolsPage() {
     remoteAreaEnabled: true,
     hsCodeEnabled: true,
     volumetricEnabled: true,
+    rateCalculatorEnabled: true,
   });
 
   useEffect(() => {
@@ -30,6 +31,7 @@ export default function ToolsPage() {
           remoteAreaEnabled: data.remoteAreaEnabled !== false,
           hsCodeEnabled: data.hsCodeEnabled !== false,
           volumetricEnabled: data.volumetricEnabled !== false,
+          rateCalculatorEnabled: data.rateCalculatorEnabled !== false,
         });
       })
       .catch(() => { /* ignore */ });
@@ -40,6 +42,7 @@ export default function ToolsPage() {
     if (t.key === "remoteArea") return flags.remoteAreaEnabled;
     if (t.key === "hsCode") return flags.hsCodeEnabled;
     if (t.key === "volumetric") return flags.volumetricEnabled;
+    if (t.key === "rateCalculator") return flags.rateCalculatorEnabled;
     return true;
   });
 

@@ -19,6 +19,7 @@ import {
   Plug,
   Plus,
   RefreshCw,
+  Scale,
   Search,
   ShieldCheck,
   Trash2,
@@ -82,7 +83,7 @@ interface CarrierDraft {
   testTracking: string;
 }
 
-type ToolKey = "remoteArea" | "hsCode" | "volumetric";
+type ToolKey = "remoteArea" | "hsCode" | "volumetric" | "rateCalculator";
 type CarrierFilter = "all" | "live" | "sandbox" | "disabled" | "custom";
 type PageTab = "overview" | "carriers" | "tools";
 
@@ -553,6 +554,7 @@ function CarriersPageContent() {
     remoteArea: false,
     hsCode: false,
     volumetric: false,
+    rateCalculator: false,
   });
   const [toolsLoaded, setToolsLoaded] = useState(false);
   const [savingTool, setSavingTool] = useState<ToolKey | null>(null);
@@ -567,6 +569,7 @@ function CarriersPageContent() {
           remoteArea: Boolean(json.remoteAreaEnabled),
           hsCode: Boolean(json.hsCodeEnabled),
           volumetric: Boolean(json.volumetricEnabled),
+          rateCalculator: Boolean(json.rateCalculatorEnabled),
         });
       })
       .catch(() => { /* ignore */ })
@@ -587,7 +590,9 @@ function CarriersPageContent() {
           ? { remoteAreaEnabled: val }
           : tool === "hsCode"
             ? { hsCodeEnabled: val }
-            : { volumetricEnabled: val };
+            : tool === "volumetric"
+              ? { volumetricEnabled: val }
+              : { rateCalculatorEnabled: val };
       const res = await fetch("/api/public-tools", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -603,6 +608,7 @@ function CarriersPageContent() {
         remoteArea: Boolean(json.remoteAreaEnabled),
         hsCode: Boolean(json.hsCodeEnabled),
         volumetric: Boolean(json.volumetricEnabled),
+        rateCalculator: Boolean(json.rateCalculatorEnabled),
       });
       window.dispatchEvent(new Event("publicToolsUpdated"));
       toast.success("Public tool status saved.");
@@ -793,6 +799,16 @@ function CarriersPageContent() {
       Icon: Calculator,
       accent: "bg-emerald-500",
       iconBg: "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400",
+    },
+    {
+      key: "rateCalculator",
+      title: "Rate Calculation & Comparison",
+      toggleLabel: "Show on landing page Tools menu",
+      description: "Live shipping quotes, multi-currency totals, filters, and side-by-side comparison.",
+      path: "/tools/rate-calculator",
+      Icon: Scale,
+      accent: "bg-amber-500",
+      iconBg: "bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-400",
     },
   ];
 
@@ -1198,7 +1214,7 @@ function CarriersPageContent() {
 
         {/* TAB 3: PUBLIC WEBSITE TOOLS */}
         <TabsContent value="tools" className="space-y-3 mt-0">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
+          <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-4 gap-3.5">
             {toolDefinitions.map((tool) => {
               const ToolIcon = tool.Icon;
               const enabled = toolFlags[tool.key];
