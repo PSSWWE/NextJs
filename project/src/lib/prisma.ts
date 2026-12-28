@@ -71,9 +71,20 @@ const NON_DECIMAL_JSON_KEYS = new Set([
   "viewedVendorIds",
 ]);
 
+function isDecimalLike(value: unknown): value is { toNumber: () => number } {
+  if (value instanceof Decimal) return true;
+  const candidate = value as { toNumber?: unknown; s?: unknown; e?: unknown; d?: unknown };
+  return (
+    typeof candidate.toNumber === "function" &&
+    typeof candidate.s === "number" &&
+    typeof candidate.e === "number" &&
+    Array.isArray(candidate.d)
+  );
+}
+
 function hydrateDecimals(value: unknown): unknown {
   if (value === null || typeof value !== "object") return value;
-  if (value instanceof Decimal) return value.toNumber();
+  if (isDecimalLike(value)) return value.toNumber();
   if (value instanceof Date) return value;
   if (typeof Buffer !== "undefined" && Buffer.isBuffer(value)) return value;
   if (Array.isArray(value)) {

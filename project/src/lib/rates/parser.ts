@@ -8,7 +8,7 @@ import { PDFParse } from "pdf-parse";
 import { CanvasFactory } from "pdf-parse/worker";
 import { prisma } from "@/lib/prisma";
 import { getFirstWorksheet, parseCsvWorkbook, parseWorkbook, sheetToMatrix } from "@/lib/excel";
-import { getColumnIndex } from "@/lib/core/format";
+import { getColumnIndex, money } from "@/lib/core/format";
 import { orgData, orgWhere } from "@/lib/core/tenant";
 import type { SessionPayload } from "@/lib/core/auth";
 import { createHandler, fail, HttpError, ok, verifyCallerPassword, type RateLimitOption } from "@/lib/api/handler";
@@ -502,8 +502,11 @@ export async function calculateMultiVendorRates(
   }
 
   matched.sort((a, b) => a.price - b.price);
-  const fc = fixedCharge?.fixedCharge ?? 0;
-  const priceOf = (base: number) => ({ price: Math.round((base + fc) * profitMultiplier), originalPrice: base + fc });
+  const fc = money(fixedCharge?.fixedCharge);
+  const priceOf = (base: number) => {
+    const total = money(base) + fc;
+    return { price: Math.round(total * profitMultiplier), originalPrice: total };
+  };
 
   const allRates = matched.map((r) => ({ zone: r.zoneKey, weight: r.weight, vendor: r.vendor, service: r.service, ...priceOf(r.price) }));
   const zones = matched.map((r) => ({ zone: r.zoneKey, country: r.country, service: r.service, bestRate: { weight: r.weight, vendor: r.vendor, ...priceOf(r.price) } }));
@@ -517,7 +520,7 @@ export async function calculateMultiVendorRates(
     status: 200,
     payload: {
       success: true, profitPercentage: profitPercent,
-      fixedCharge: fixedCharge ? { weight: fixedCharge.weight, amount: fixedCharge.fixedCharge } : null,
+      fixedCharge: fixedCharge ? { weight: fixedCharge.weight, amount: fc } : null,
       zones, top3Rates,
       bestOverallRate: { zone: best.zone, country: best.country, service: best.service, bestRate: best.bestRate },
       allRates,
