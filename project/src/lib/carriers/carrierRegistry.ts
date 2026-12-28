@@ -201,6 +201,7 @@ function normalizeCarrierRecord(key: string, rawValue: string | null | undefined
   }
 
   if (id in BUILTIN_CARRIERS) {
+    if (parsed.deleted === true) return null;
     const meta = BUILTIN_CARRIERS[id as BuiltinCarrierId];
     return {
       ...meta,
@@ -262,12 +263,25 @@ export async function getPlatformCarriersCached(prisma: any): Promise<PlatformCa
       select: { key: true, value: true },
     });
     const byId = new Map<string, PlatformCarrierConfig>();
+    const deletedIds = new Set<string>();
     for (const row of rows) {
+      const id = row.key.slice(PLATFORM_CARRIER_PREFIX.length);
+      if (row.value) {
+        try {
+          const parsed = JSON.parse(row.value) as Record<string, unknown>;
+          if (parsed?.deleted === true) {
+            deletedIds.add(id);
+            continue;
+          }
+        } catch {
+          // ignore malformed JSON
+        }
+      }
       const normalized = normalizeCarrierRecord(row.key, row.value);
       if (normalized) byId.set(normalized.id, normalized);
     }
 
-    const result: PlatformCarrierConfig[] = BUILTIN_IDS.map((bid) => {
+    const result: PlatformCarrierConfig[] = BUILTIN_IDS.filter((bid) => !deletedIds.has(bid)).map((bid) => {
       const existing = byId.get(bid);
       if (existing) return existing;
       const meta = BUILTIN_CARRIERS[bid];
@@ -403,6 +417,32 @@ export async function deleteCustomPlatformCarrier(prisma: any, id: string): Prom
   const deleted = await prisma.appSetting.deleteMany({ where: { key } });
   invalidatePlatformCarriersCache();
   return deleted.count > 0;
+}
+
+export async function deletePlatformCarrier(prisma: any, id: string): Promise<boolean> {
+  const trimmed = id.trim();
+  if (trimmed.startsWith("custom:")) {
+    return deleteCustomPlatformCarrier(prisma, trimmed);
+  }
+  if (!(trimmed in BUILTIN_CARRIERS)) {
+    throw new Error("Invalid carrier id");
+  }
+  const key = `${PLATFORM_CARRIER_PREFIX}${trimmed}`;
+  const payload = {
+    deleted: true,
+    enabled: false,
+    apiKey: "",
+    apiSecret: "",
+    accountNumber: "",
+    updatedAt: new Date().toISOString(),
+  };
+  await prisma.appSetting.upsert({
+    where: { key },
+    update: { value: JSON.stringify(payload) },
+    create: { key, value: JSON.stringify(payload) },
+  });
+  invalidatePlatformCarriersCache();
+  return true;
 }
 
 // ─── Carrier Detection ───────────────────────────────────────────────────────

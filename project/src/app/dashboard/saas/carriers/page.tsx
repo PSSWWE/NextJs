@@ -320,16 +320,15 @@ function CarrierCard({
 
           <div className="flex items-center gap-1 shrink-0">
             <StatusChip enabled={draft.enabled} sandbox={draft.sandbox} />
-            {carrier.isCustom && (
-              <button
-                type="button"
-                onClick={() => onRequestDelete(carrier)}
-                title="Delete custom carrier"
-                className="p-1 text-slate-400 hover:text-rose-600 transition-colors cursor-pointer"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => onRequestDelete(carrier)}
+              title={`Delete ${carrier.name}`}
+              aria-label={`Delete ${carrier.name}`}
+              className="p-1 text-slate-400 hover:text-rose-600 transition-colors cursor-pointer"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
           </div>
         </div>
 
@@ -1386,17 +1385,19 @@ function CarriersPageContent() {
         </div>
       </FormDialog>
 
-      {/* Confirm Delete Custom Carrier Dialog */}
-      <Dialog open={deleteTarget !== null} onOpenChange={(o) => !o && setDeleteTarget(null)}>
+      {/* Confirm Delete Carrier Dialog */}
+      <Dialog open={deleteTarget !== null} onOpenChange={(o) => !o && !deleting && setDeleteTarget(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Remove Custom Carrier</DialogTitle>
+            <DialogTitle>{deleteTarget?.isCustom ? "Remove Custom Carrier" : "Remove Carrier"}</DialogTitle>
             <DialogDescription>
-              Delete custom carrier integration &ldquo;{deleteTarget?.name}&rdquo; and its saved API credentials? This cannot be undone.
+              {deleteTarget?.isCustom
+                ? `Delete custom carrier integration "${deleteTarget?.name}" and its saved API credentials? This cannot be undone.`
+                : `Delete carrier integration "${deleteTarget?.name}" and its saved API credentials? It will be removed from Integrations and stop syncing shipments.`}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDeleteTarget(null)}>Cancel</Button>
+            <Button variant="outline" disabled={deleting} onClick={() => setDeleteTarget(null)}>Cancel</Button>
             <Button variant="destructive" disabled={deleting} onClick={() => void handleConfirmDelete()}>
               {deleting ? "Removing…" : "Remove Carrier"}
             </Button>

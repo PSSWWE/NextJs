@@ -3,7 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { audit } from "@/lib/audit";
 import { createHandler, HttpError, ok } from "@/lib/api/handler";
 import {
-  deleteCustomPlatformCarrier,
+  BUILTIN_CARRIERS,
+  deletePlatformCarrier,
   getPlatformCarriersCached,
   listPublicPlatformCarriers,
   savePlatformCarrierConfig,
@@ -93,14 +94,19 @@ export const PUT = createHandler(
 );
 
 export const DELETE = createHandler(
-  { auth: "superAdmin", errorMessage: "Failed to delete custom carrier" },
+  { auth: "superAdmin", errorMessage: "Failed to delete carrier" },
   async ({ req, session, searchParams }) => {
     const id = searchParams.get("id")?.trim() || "";
-    if (!id.startsWith("custom:")) {
-      throw new HttpError(400, "Only custom carriers can be deleted.");
+    const isCustom = id.startsWith("custom:");
+    if (!id || (!isCustom && !(id in BUILTIN_CARRIERS))) {
+      throw new HttpError(400, "Invalid carrier id.");
     }
-    await deleteCustomPlatformCarrier(prisma, id);
-    await audit(session, req, "api_key.revoked", "AppSetting", `platform:carrier:${id}`, { deleted: true });
+    await deletePlatformCarrier(prisma, id);
+    await audit(session, req, "api_key.revoked", "AppSetting", `platform:carrier:${id}`, {
+      deleted: true,
+      carrier: id,
+      isCustom,
+    });
     return ok({ success: true });
   }
 );
