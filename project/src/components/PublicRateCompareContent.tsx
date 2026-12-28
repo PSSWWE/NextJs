@@ -491,14 +491,14 @@ export default function PublicRateCompareContent() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* ── CARD 1: Shipping Profile & Route (matches DHL quote format) ── */}
-      <div className="space-y-4">
-        <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700/80 shadow-[0_6px_24px_-6px_rgba(15,23,42,0.12)] p-5 sm:p-7 space-y-5">
+      <div className="space-y-2.5">
+        <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700/80 shadow-[0_6px_24px_-6px_rgba(15,23,42,0.12)] p-4 sm:p-5 space-y-3">
           {/* I'm shipping as */}
-          <div className="space-y-3">
+          <div className="space-y-2">
             <h2 className="text-base font-bold text-slate-900 dark:text-white">I&apos;m shipping as</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {([
                 {
                   id: "individual" as const,
@@ -517,7 +517,7 @@ export default function PublicRateCompareContent() {
                     key={opt.id}
                     type="button"
                     onClick={() => setShippingAs(opt.id)}
-                    className={`w-full text-left rounded-lg border px-4 py-3.5 flex items-start justify-between gap-3 transition-all cursor-pointer ${
+                    className={`w-full text-left rounded-lg border px-3.5 py-2.5 flex items-start justify-between gap-2.5 transition-all cursor-pointer ${
                       active
                         ? "border-[#4B7F2C] bg-emerald-50/25 dark:bg-emerald-950/20 ring-1 ring-[#4B7F2C]/25"
                         : "border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-950 hover:border-slate-400"
@@ -562,8 +562,8 @@ export default function PublicRateCompareContent() {
           </div>
 
           {/* From → To */}
-          <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-5 items-start">
-            <div className="space-y-3">
+          <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-3.5 items-start">
+            <div className="space-y-2">
               <h2 className="text-base font-bold text-slate-900 dark:text-white">From</h2>
               <CountryCityPostalGroup
                 country={origin}
@@ -601,7 +601,7 @@ export default function PublicRateCompareContent() {
               <ArrowRight className="w-6 h-6 text-slate-900 dark:text-white stroke-[3] rotate-90 md:rotate-0" />
             </div>
 
-            <div className="space-y-3">
+            <div className="space-y-2">
               <h2 className="text-base font-bold text-slate-900 dark:text-white">To</h2>
               <CountryCityPostalGroup
                 country={destination}
@@ -634,12 +634,12 @@ export default function PublicRateCompareContent() {
                   }
                 }}
               />
-              <label className="inline-flex items-center gap-2.5 text-sm text-slate-700 dark:text-slate-200 cursor-pointer select-none pt-1">
+              <label className="inline-flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200 cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={isBusinessAddress}
                   onChange={(e) => setIsBusinessAddress(e.target.checked)}
-                  className="h-5 w-5 rounded border-gray-300 accent-[#0057FF] cursor-pointer"
+                  className="h-4.5 w-4.5 rounded border-gray-300 accent-[#0057FF] cursor-pointer"
                 />
                 <span>I&apos;m shipping to a business address</span>
               </label>
@@ -653,7 +653,7 @@ export default function PublicRateCompareContent() {
             type="button"
             disabled={checkingRemote}
             onClick={() => void handleDescribeShipment()}
-            className="h-11 px-7 rounded-lg bg-linear-to-r from-sky-400 to-blue-500 hover:from-sky-500 hover:to-blue-600 text-white font-bold text-sm shadow-sm cursor-pointer transition-all"
+            className="h-10 px-6 rounded-lg bg-linear-to-r from-sky-400 to-blue-500 hover:from-sky-500 hover:to-blue-600 text-white font-bold text-sm shadow-sm cursor-pointer transition-all"
           >
             {checkingRemote ? "Checking route..." : "Describe your Shipment"}
             {!checkingRemote && <ArrowRight className="w-4 h-4 ml-2" />}
@@ -663,8 +663,8 @@ export default function PublicRateCompareContent() {
 
       {/* ── CARD 2: Describe your Shipment (gated behind Step 1 button) ── */}
       {step2Open && (
-        <div ref={step2Ref} className="space-y-4 scroll-mt-24">
-          <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700/80 shadow-[0_6px_24px_-6px_rgba(15,23,42,0.12)] p-5 sm:p-7 space-y-4">
+        <div ref={step2Ref} className="space-y-2.5 scroll-mt-20">
+          <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700/80 shadow-[0_6px_24px_-6px_rgba(15,23,42,0.12)] p-4 sm:p-5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-base font-bold text-slate-900 dark:text-white">Describe your Shipment</h2>
               <span className="text-xs font-medium text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 rounded-full px-3 py-1">
@@ -705,7 +705,7 @@ export default function PublicRateCompareContent() {
                     key={dt}
                     type="button"
                     onClick={() => setDocType(dt)}
-                    className={`flex items-center justify-center gap-2 rounded-lg h-[54px] text-sm font-medium transition-all border cursor-pointer ${
+                    className={`flex items-center justify-center gap-2 rounded-lg h-11 text-sm font-medium transition-all border cursor-pointer ${
                       active
                         ? "bg-sky-50/70 dark:bg-sky-950/30 border-blue-500 text-blue-600 dark:text-sky-400 shadow-sm ring-1 ring-blue-500"
                         : "bg-slate-50 dark:bg-slate-800/60 border-gray-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-900"
@@ -736,7 +736,7 @@ export default function PublicRateCompareContent() {
                     onChange={f.onChange}
                     onKeyDown={onEnterCalc}
                     placeholder={f.ph}
-                    className="h-[54px] bg-white dark:bg-slate-950 border-gray-300 dark:border-slate-600 rounded-lg text-sm pr-9"
+                    className="h-11 bg-white dark:bg-slate-950 border-gray-300 dark:border-slate-600 rounded-lg text-sm pr-9"
                   />
                   <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 pointer-events-none">
                     {f.unit}
