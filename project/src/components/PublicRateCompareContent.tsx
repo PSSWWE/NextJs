@@ -144,6 +144,17 @@ function DocIcon({ docType }: { docType: string }) {
   return <Package className="w-4 h-4" />;
 }
 
+function GreenCheckBadge() {
+  return (
+    <span className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[#4B7F2C] text-white shrink-0">
+      <Check className="h-2.5 w-2.5 stroke-[3]" />
+    </span>
+  );
+}
+
+const NO_SPINNER =
+  "[appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none";
+
 export default function PublicRateCompareContent() {
   const [docTypes, setDocTypes] = useState<string[]>(DEFAULT_DOC_TYPES);
 
@@ -494,79 +505,78 @@ export default function PublicRateCompareContent() {
 
   return (
     <div className="space-y-4">
-      {/* ── CARD 1: Shipping Profile & Route (matches DHL quote format) ── */}
-      <div className="space-y-2.5">
-        <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700/80 shadow-[0_6px_24px_-6px_rgba(15,23,42,0.12)] p-4 sm:p-5 space-y-3">
-          {/* I'm shipping as */}
-          <div className="space-y-2">
-            <h2 className="text-base font-bold text-slate-900 dark:text-white">I&apos;m shipping as</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {([
-                {
-                  id: "individual" as const,
-                  title: "Individual",
-                  subtitle: "Shipping for personal use, gifts, or household items",
-                },
-                {
-                  id: "business" as const,
-                  title: "Business",
-                  subtitle: "Shipping for commercial purposes with VAT/Tax ID",
-                },
-              ]).map((opt) => {
-                const active = shippingAs === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => setShippingAs(opt.id)}
-                    className={`w-full text-left rounded-lg border px-3.5 py-2.5 flex items-start justify-between gap-2.5 transition-all cursor-pointer ${
-                      active
-                        ? "border-[#4B7F2C] bg-emerald-50/25 dark:bg-emerald-950/20 ring-1 ring-[#4B7F2C]/25"
-                        : "border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-950 hover:border-slate-400"
-                    }`}
-                  >
-                    <div className="space-y-0.5 min-w-0">
-                      <p className={`text-sm ${active ? "font-bold text-slate-900 dark:text-white" : "font-medium text-slate-700 dark:text-slate-200"}`}>
-                        {opt.title}
-                      </p>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 leading-snug">
-                        {opt.subtitle}
-                      </p>
-                    </div>
-                    {active && (
-                      <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#4B7F2C] text-white shrink-0 mt-0.5">
-                        <Check className="h-3 w-3 stroke-[3]" />
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Import shipment checkbox */}
-          <div className="flex items-center justify-end gap-2">
-            <label className="inline-flex items-center gap-2.5 text-sm text-slate-700 dark:text-slate-200 cursor-pointer select-none">
+      {/* ── CARD 1: Shipping Profile & Route (matched style & font with Card 2) ── */}
+      <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700/80 shadow-sm overflow-hidden">
+        <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-50/40 dark:bg-slate-800/20">
+          <h2 className="text-sm font-bold text-slate-900 dark:text-white">I&apos;m shipping as</h2>
+          <div className="flex items-center gap-1.5">
+            <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300 cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={isImportShipment}
                 onChange={(e) => setIsImportShipment(e.target.checked)}
-                className="h-5 w-5 rounded border-gray-300 accent-[#0057FF] cursor-pointer"
+                className="h-4 w-4 rounded border-slate-300 accent-[#0057FF] cursor-pointer"
               />
               <span>Create an import shipment</span>
             </label>
             <span
               title="Check this if you are importing a shipment into your country from an overseas sender."
-              className="inline-flex text-slate-600 dark:text-slate-400"
+              className="inline-flex text-slate-500 dark:text-slate-400"
             >
-              <Info className="w-4 h-4" />
+              <Info className="w-3.5 h-3.5" />
             </span>
+          </div>
+        </div>
+
+        <div className="p-4 space-y-3.5">
+          {/* Individual / Business cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {([
+              {
+                id: "individual" as const,
+                title: "Individual",
+                subtitle: "Shipping for personal use, gifts, or household items",
+              },
+              {
+                id: "business" as const,
+                title: "Business",
+                subtitle: "Shipping for commercial purposes with VAT/Tax ID",
+              },
+            ]).map((opt) => {
+              const active = shippingAs === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setShippingAs(opt.id)}
+                  className={`w-full text-left rounded-lg border px-3.5 py-2.5 flex items-start justify-between gap-2.5 transition-all cursor-pointer ${
+                    active
+                      ? "border-[#4B7F2C] bg-emerald-50/25 dark:bg-emerald-950/20 ring-1 ring-[#4B7F2C]/25"
+                      : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 hover:border-slate-300"
+                  }`}
+                >
+                  <div className="space-y-0.5 min-w-0">
+                    <p className={`text-xs ${active ? "font-bold text-slate-900 dark:text-white" : "font-semibold text-slate-700 dark:text-slate-200"}`}>
+                      {opt.title}
+                    </p>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+                      {opt.subtitle}
+                    </p>
+                  </div>
+                  {active && (
+                    <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-[#4B7F2C] text-white shrink-0 mt-0.5">
+                      <Check className="h-2.5 w-2.5 stroke-[3]" />
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
 
           {/* From → To */}
-          <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-3.5 items-start">
+          <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-3.5 items-start pt-1">
             <div className="space-y-2">
-              <h2 className="text-base font-bold text-slate-900 dark:text-white">From</h2>
+              <h3 className="text-[10px] font-bold uppercase tracking-wider text-slate-500">From</h3>
               <CountryCityPostalGroup
                 country={origin}
                 city={originCity}
@@ -591,12 +601,12 @@ export default function PublicRateCompareContent() {
               />
             </div>
 
-            <div className="flex items-center justify-center md:self-center md:mt-6">
-              <ArrowRight className="w-6 h-6 text-slate-900 dark:text-white stroke-[3] rotate-90 md:rotate-0" />
+            <div className="flex items-center justify-center md:self-center md:mt-5">
+              <ArrowRight className="w-5 h-5 text-slate-700 dark:text-white stroke-[2.5] rotate-90 md:rotate-0" />
             </div>
 
             <div className="space-y-2">
-              <h2 className="text-base font-bold text-slate-900 dark:text-white">To</h2>
+              <h3 className="text-[10px] font-bold uppercase tracking-wider text-slate-500">To</h3>
               <CountryCityPostalGroup
                 country={destination}
                 city={destinationCity}
@@ -620,12 +630,12 @@ export default function PublicRateCompareContent() {
                   }
                 }}
               />
-              <label className="inline-flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200 cursor-pointer select-none">
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300 cursor-pointer select-none pt-0.5">
                 <input
                   type="checkbox"
                   checked={isBusinessAddress}
                   onChange={(e) => setIsBusinessAddress(e.target.checked)}
-                  className="h-4.5 w-4.5 rounded border-gray-300 accent-[#0057FF] cursor-pointer"
+                  className="h-4 w-4 rounded border-slate-300 accent-[#0057FF] cursor-pointer"
                 />
                 <span>I&apos;m shipping to a business address</span>
               </label>
@@ -633,16 +643,23 @@ export default function PublicRateCompareContent() {
           </div>
         </div>
 
-        {/* Step 1 primary CTA button */}
-        <div className="flex justify-end">
-          <Button
-            type="button"
-            onClick={handleDescribeShipment}
-            className="h-10 px-6 rounded-lg bg-linear-to-r from-sky-400 to-blue-500 hover:from-sky-500 hover:to-blue-600 text-white font-bold text-sm shadow-sm cursor-pointer transition-all"
-          >
-            Describe your Shipment
-            <ArrowRight className="w-4 h-4 ml-2" />
-          </Button>
+        {/* Step 1 Footer Bar matching Card 2 */}
+        <div className="px-4 py-3 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Select your origin and destination route, then click{" "}
+            <span className="font-semibold text-slate-700 dark:text-slate-200">Describe your Shipment</span>{" "}
+            to add packages.
+          </p>
+          <div className="flex items-center justify-end shrink-0">
+            <Button
+              type="button"
+              onClick={handleDescribeShipment}
+              className="h-9 px-5 text-xs font-semibold rounded-lg bg-[#0057FF] hover:bg-[#0046D5] text-white cursor-pointer"
+            >
+              Describe your Shipment
+              <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -700,12 +717,12 @@ export default function PublicRateCompareContent() {
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200/80 dark:border-slate-700 text-[10px] font-bold uppercase tracking-wider text-slate-500">
                 <tr>
-                  <th className="px-3 py-2 min-w-[140px]">Description</th>
-                  <th className="px-1.5 py-2 w-[66px]">Qty</th>
-                  <th className="px-1.5 py-2 w-[78px]">L (CM)</th>
-                  <th className="px-1.5 py-2 w-[78px]">W (CM)</th>
-                  <th className="px-1.5 py-2 w-[78px]">H (CM)</th>
-                  <th className="px-1.5 py-2 w-[90px]">Wt (KG)</th>
+                  <th className="px-3 py-2 min-w-[160px]">Description</th>
+                  <th className="px-1.5 py-2 w-[76px]">Qty</th>
+                  <th className="px-1.5 py-2 w-[88px]">L (CM)</th>
+                  <th className="px-1.5 py-2 w-[88px]">W (CM)</th>
+                  <th className="px-1.5 py-2 w-[88px]">H (CM)</th>
+                  <th className="px-1.5 py-2 w-[98px]">Wt (KG)</th>
                   <th className="px-2 py-2 text-right whitespace-nowrap">Vol Wt (KG)</th>
                   <th className="px-2 py-2 text-right whitespace-nowrap">Chargeable</th>
                   <th className="px-3 py-2 text-right whitespace-nowrap">Actions</th>
@@ -714,70 +731,94 @@ export default function PublicRateCompareContent() {
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {packages.map((pkg) => {
                   const computed = manifest.lines.find((l) => l.id === pkg.id);
+                  const hasLabel = pkg.label.trim().length > 0;
+                  const hasQty = pkg.qty > 0;
+                  const hasL = pkg.length > 0;
+                  const hasW = pkg.width > 0;
+                  const hasH = pkg.height > 0;
+                  const hasWt = pkg.actualWeight > 0;
                   return (
                     <tr key={pkg.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/20">
                       <td className="px-3 py-2">
-                        <Input
-                          value={pkg.label}
-                          onChange={(e) => updatePackage(pkg.id, "label", e.target.value)}
-                          onKeyDown={onEnterCalc}
-                          className="h-8 text-xs rounded-lg"
-                        />
+                        <div className="relative">
+                          <Input
+                            value={pkg.label}
+                            onChange={(e) => updatePackage(pkg.id, "label", e.target.value)}
+                            onKeyDown={onEnterCalc}
+                            className={`h-8 text-xs rounded-lg ${hasLabel ? "pr-6" : ""}`}
+                          />
+                          {hasLabel && <GreenCheckBadge />}
+                        </div>
                       </td>
                       <td className="px-1.5 py-2">
-                        <Input
-                          type="number"
-                          min="1"
-                          step="1"
-                          value={pkg.qty || ""}
-                          onChange={(e) => updatePackage(pkg.id, "qty", e.target.value)}
-                          onKeyDown={onEnterCalc}
-                          className="h-8 text-xs text-center rounded-lg tabular-nums"
-                        />
+                        <div className="relative">
+                          <Input
+                            type="number"
+                            min="1"
+                            step="1"
+                            value={pkg.qty || ""}
+                            onChange={(e) => updatePackage(pkg.id, "qty", e.target.value)}
+                            onKeyDown={onEnterCalc}
+                            className={`h-8 text-xs text-center rounded-lg tabular-nums ${NO_SPINNER} ${hasQty ? "pr-5" : ""}`}
+                          />
+                          {hasQty && <GreenCheckBadge />}
+                        </div>
                       </td>
                       <td className="px-1.5 py-2">
-                        <Input
-                          type="number"
-                          min="0"
-                          step="0.1"
-                          value={pkg.length || ""}
-                          onChange={(e) => updatePackage(pkg.id, "length", e.target.value)}
-                          onKeyDown={onEnterCalc}
-                          className="h-8 text-xs text-center rounded-lg tabular-nums"
-                        />
+                        <div className="relative">
+                          <Input
+                            type="number"
+                            min="0"
+                            step="0.1"
+                            value={pkg.length || ""}
+                            onChange={(e) => updatePackage(pkg.id, "length", e.target.value)}
+                            onKeyDown={onEnterCalc}
+                            className={`h-8 text-xs text-center rounded-lg tabular-nums ${NO_SPINNER} ${hasL ? "pr-5" : ""}`}
+                          />
+                          {hasL && <GreenCheckBadge />}
+                        </div>
                       </td>
                       <td className="px-1.5 py-2">
-                        <Input
-                          type="number"
-                          min="0"
-                          step="0.1"
-                          value={pkg.width || ""}
-                          onChange={(e) => updatePackage(pkg.id, "width", e.target.value)}
-                          onKeyDown={onEnterCalc}
-                          className="h-8 text-xs text-center rounded-lg tabular-nums"
-                        />
+                        <div className="relative">
+                          <Input
+                            type="number"
+                            min="0"
+                            step="0.1"
+                            value={pkg.width || ""}
+                            onChange={(e) => updatePackage(pkg.id, "width", e.target.value)}
+                            onKeyDown={onEnterCalc}
+                            className={`h-8 text-xs text-center rounded-lg tabular-nums ${NO_SPINNER} ${hasW ? "pr-5" : ""}`}
+                          />
+                          {hasW && <GreenCheckBadge />}
+                        </div>
                       </td>
                       <td className="px-1.5 py-2">
-                        <Input
-                          type="number"
-                          min="0"
-                          step="0.1"
-                          value={pkg.height || ""}
-                          onChange={(e) => updatePackage(pkg.id, "height", e.target.value)}
-                          onKeyDown={onEnterCalc}
-                          className="h-8 text-xs text-center rounded-lg tabular-nums"
-                        />
+                        <div className="relative">
+                          <Input
+                            type="number"
+                            min="0"
+                            step="0.1"
+                            value={pkg.height || ""}
+                            onChange={(e) => updatePackage(pkg.id, "height", e.target.value)}
+                            onKeyDown={onEnterCalc}
+                            className={`h-8 text-xs text-center rounded-lg tabular-nums ${NO_SPINNER} ${hasH ? "pr-5" : ""}`}
+                          />
+                          {hasH && <GreenCheckBadge />}
+                        </div>
                       </td>
                       <td className="px-1.5 py-2">
-                        <Input
-                          type="number"
-                          min="0"
-                          step="0.1"
-                          value={pkg.actualWeight || ""}
-                          onChange={(e) => updatePackage(pkg.id, "actualWeight", e.target.value)}
-                          onKeyDown={onEnterCalc}
-                          className="h-8 text-xs text-center rounded-lg tabular-nums"
-                        />
+                        <div className="relative">
+                          <Input
+                            type="number"
+                            min="0"
+                            step="0.1"
+                            value={pkg.actualWeight || ""}
+                            onChange={(e) => updatePackage(pkg.id, "actualWeight", e.target.value)}
+                            onKeyDown={onEnterCalc}
+                            className={`h-8 text-xs text-center rounded-lg tabular-nums ${NO_SPINNER} ${hasWt ? "pr-5" : ""}`}
+                          />
+                          {hasWt && <GreenCheckBadge />}
+                        </div>
                       </td>
                       <td className="px-2 py-2 text-right tabular-nums font-semibold text-sky-700 dark:text-sky-400 whitespace-nowrap">
                         {computed ? `${fmtNum(computed.totalVolKg)} kg` : "—"}
