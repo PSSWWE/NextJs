@@ -15,10 +15,12 @@ import {
 describe("SEO utilities and route generators", () => {
   const originalAppUrl = process.env.NEXT_PUBLIC_APP_URL;
   const originalVercelUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  const originalSocialLinks = process.env.NEXT_PUBLIC_SOCIAL_LINKS;
 
   beforeEach(() => {
     delete process.env.NEXT_PUBLIC_APP_URL;
     delete process.env.VERCEL_PROJECT_PRODUCTION_URL;
+    delete process.env.NEXT_PUBLIC_SOCIAL_LINKS;
     vi.unstubAllEnvs();
   });
 
@@ -33,6 +35,11 @@ describe("SEO utilities and route generators", () => {
       process.env.VERCEL_PROJECT_PRODUCTION_URL = originalVercelUrl;
     } else {
       delete process.env.VERCEL_PROJECT_PRODUCTION_URL;
+    }
+    if (originalSocialLinks !== undefined) {
+      process.env.NEXT_PUBLIC_SOCIAL_LINKS = originalSocialLinks;
+    } else {
+      delete process.env.NEXT_PUBLIC_SOCIAL_LINKS;
     }
   });
 
@@ -78,11 +85,27 @@ describe("SEO utilities and route generators", () => {
     expect(result.sitemap).toBe("https://psswwe.com/sitemap.xml");
     expect(result.host).toBe("https://psswwe.com");
     expect(rules?.allow).toEqual(
-      expect.arrayContaining(["/", "/tracking", "/privacy", "/terms"])
+      expect.arrayContaining([
+        "/",
+        "/marketplace",
+        "/tracking",
+        "/rate-calculator",
+        "/tools",
+        "/tools/",
+        "/about",
+        "/services",
+        "/contact",
+        "/privacy",
+        "/terms",
+        "/refund-policy",
+      ])
     );
     expect(rules?.disallow).toEqual(
       expect.arrayContaining(["/dashboard/", "/api/", "/auth/reset-password"])
     );
+    for (const blocked of ["/tools/", "/rate-calculator", "/about", "/services", "/contact"]) {
+      expect(rules?.disallow).not.toContain(blocked);
+    }
   });
 
   it("sitemap() includes canonical public URLs and excludes private routes", () => {
@@ -93,7 +116,16 @@ describe("SEO utilities and route generators", () => {
     expect(urls).toEqual(
       expect.arrayContaining([
         "https://psswwe.com",
+        "https://psswwe.com/marketplace",
         "https://psswwe.com/tracking",
+        "https://psswwe.com/rate-calculator",
+        "https://psswwe.com/tools",
+        "https://psswwe.com/tools/remote-area-lookup",
+        "https://psswwe.com/tools/hs-code-checker",
+        "https://psswwe.com/tools/volumetric-calculator",
+        "https://psswwe.com/services",
+        "https://psswwe.com/about",
+        "https://psswwe.com/contact",
         "https://psswwe.com/auth/signup",
         "https://psswwe.com/auth/login",
         "https://psswwe.com/privacy",
@@ -113,6 +145,15 @@ describe("SEO utilities and route generators", () => {
     expect(org["@context"]).toBe("https://schema.org");
     expect(org["@type"]).toBe("Organization");
     expect(org.name).toBe("Proxima Smart Solutions");
+    expect(org.sameAs).toBeUndefined();
+
+    process.env.NEXT_PUBLIC_SOCIAL_LINKS =
+      "https://www.linkedin.com/company/psswwe, not-a-url, https://www.youtube.com/@psswwe, ftp://example.com, https://www.linkedin.com/company/psswwe";
+    const orgWithSocials = getOrganizationSchema();
+    expect(orgWithSocials.sameAs).toEqual([
+      "https://www.linkedin.com/company/psswwe",
+      "https://www.youtube.com/@psswwe",
+    ]);
 
     const site = getWebSiteSchema();
     expect(site["@context"]).toBe("https://schema.org");

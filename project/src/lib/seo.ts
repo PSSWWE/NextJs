@@ -201,8 +201,33 @@ export type SchemaReviewItem = {
   createdAt?: string;
 };
 
+export function getSocialLinks(): string[] {
+  const raw = process.env.NEXT_PUBLIC_SOCIAL_LINKS?.trim();
+  if (!raw) return [];
+  const seen = new Set<string>();
+  const links: string[] = [];
+  for (const part of raw.split(",")) {
+    const candidate = part.trim();
+    if (!candidate) continue;
+    try {
+      const parsed = new URL(candidate);
+      if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+        const href = parsed.toString();
+        if (!seen.has(href)) {
+          seen.add(href);
+          links.push(href);
+        }
+      }
+    } catch {
+      // Ignore malformed social URLs
+    }
+  }
+  return links;
+}
+
 export function getOrganizationSchema(): Record<string, unknown> {
   const siteUrl = getSiteUrl();
+  const sameAs = getSocialLinks();
   return {
     "@context": "https://schema.org",
     "@type": "Organization",
@@ -213,6 +238,7 @@ export function getOrganizationSchema(): Record<string, unknown> {
     email: SITE_CONFIG.email,
     telephone: SITE_CONFIG.phone,
     areaServed: "Worldwide",
+    ...(sameAs.length > 0 ? { sameAs } : {}),
     knowsAbout: [
       "Courier Management Software",
       "Air and Sea Cargo Logistics",
