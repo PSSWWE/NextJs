@@ -114,7 +114,7 @@ export default function VolumetricCalculatorContent() {
   useEffect(() => {
     if (!hasSearched || searchTick === 0) return;
     const raf = requestAnimationFrame(() => {
-      resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
     });
     return () => cancelAnimationFrame(raf);
   }, [hasSearched, searchTick]);
