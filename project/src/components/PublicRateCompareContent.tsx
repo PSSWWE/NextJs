@@ -144,6 +144,10 @@ function DocIcon({ docType }: { docType: string }) {
   return <Package className="w-4 h-4" />;
 }
 
+function getDocTypeLabel(docType: string): string {
+  return docType.trim().toLowerCase() === "non document" ? "Package" : docType;
+}
+
 function GreenCheckBadge() {
   return (
     <span className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[#4B7F2C] text-white shrink-0">
@@ -723,7 +727,7 @@ export default function PublicRateCompareContent() {
                   }`}
                 >
                   <DocIcon docType={dt} />
-                  <span>{dt}</span>
+                  <span>{getDocTypeLabel(dt)}</span>
                 </button>
               );
             })}
@@ -731,116 +735,91 @@ export default function PublicRateCompareContent() {
 
           {/* Package Manifest Table */}
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+            <table className="w-full min-w-[680px] table-fixed text-left text-xs">
               <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200/80 dark:border-slate-700 text-[10px] font-bold uppercase tracking-wider text-slate-500">
                 <tr>
-                  <th className="px-3 py-2 min-w-[160px]">Description</th>
-                  <th className="px-1.5 py-2 w-[76px]">Qty</th>
-                  <th className="px-1.5 py-2 w-[88px]">L (CM)</th>
-                  <th className="px-1.5 py-2 w-[88px]">W (CM)</th>
-                  <th className="px-1.5 py-2 w-[88px]">H (CM)</th>
-                  <th className="px-1.5 py-2 w-[98px]">Wt (KG)</th>
-                  <th className="px-2 py-2 text-right whitespace-nowrap">Vol Wt (KG)</th>
-                  <th className="px-2 py-2 text-right whitespace-nowrap">Chargeable</th>
-                  <th className="px-3 py-2 text-right whitespace-nowrap">Actions</th>
+                  <th className="w-[15%] px-2.5 py-2">Wt (KG)</th>
+                  <th className="w-[15%] px-2.5 py-2">L (CM)</th>
+                  <th className="w-[15%] px-2.5 py-2">W (CM)</th>
+                  <th className="w-[15%] px-2.5 py-2">H (CM)</th>
+                  <th className="w-[14%] px-2.5 py-2 text-right whitespace-nowrap">Vol Wt (KG)</th>
+                  <th className="w-[16%] px-2.5 py-2 text-right whitespace-nowrap">Chargeable</th>
+                  <th className="w-[10%] px-3 py-2 text-right whitespace-nowrap">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {packages.map((pkg) => {
                   const computed = manifest.lines.find((l) => l.id === pkg.id);
-                  const hasLabel = pkg.label.trim().length > 0;
-                  const hasQty = pkg.qty > 0;
+                  const hasWt = pkg.actualWeight > 0;
                   const hasL = pkg.length > 0;
                   const hasW = pkg.width > 0;
                   const hasH = pkg.height > 0;
-                  const hasWt = pkg.actualWeight > 0;
                   return (
                     <tr key={pkg.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/20">
-                      <td className="px-3 py-2">
-                        <div className="relative">
-                          <Input
-                            value={pkg.label}
-                            onChange={(e) => updatePackage(pkg.id, "label", e.target.value)}
-                            onKeyDown={onEnterCalc}
-                            className={`h-8 text-xs rounded-lg ${hasLabel ? "pr-6" : ""}`}
-                          />
-                          {hasLabel && <GreenCheckBadge />}
-                        </div>
-                      </td>
-                      <td className="px-1.5 py-2">
-                        <div className="relative">
-                          <Input
-                            type="number"
-                            min="1"
-                            step="1"
-                            value={pkg.qty || ""}
-                            onChange={(e) => updatePackage(pkg.id, "qty", e.target.value)}
-                            onKeyDown={onEnterCalc}
-                            className={`h-8 text-xs text-center rounded-lg tabular-nums ${NO_SPINNER} ${hasQty ? "pr-5" : ""}`}
-                          />
-                          {hasQty && <GreenCheckBadge />}
-                        </div>
-                      </td>
-                      <td className="px-1.5 py-2">
+                      <td className="px-2.5 py-2">
                         <div className="relative">
                           <Input
                             type="number"
                             min="0"
                             step="0.1"
-                            value={pkg.length || ""}
-                            onChange={(e) => updatePackage(pkg.id, "length", e.target.value)}
-                            onKeyDown={onEnterCalc}
-                            className={`h-8 text-xs text-center rounded-lg tabular-nums ${NO_SPINNER} ${hasL ? "pr-5" : ""}`}
-                          />
-                          {hasL && <GreenCheckBadge />}
-                        </div>
-                      </td>
-                      <td className="px-1.5 py-2">
-                        <div className="relative">
-                          <Input
-                            type="number"
-                            min="0"
-                            step="0.1"
-                            value={pkg.width || ""}
-                            onChange={(e) => updatePackage(pkg.id, "width", e.target.value)}
-                            onKeyDown={onEnterCalc}
-                            className={`h-8 text-xs text-center rounded-lg tabular-nums ${NO_SPINNER} ${hasW ? "pr-5" : ""}`}
-                          />
-                          {hasW && <GreenCheckBadge />}
-                        </div>
-                      </td>
-                      <td className="px-1.5 py-2">
-                        <div className="relative">
-                          <Input
-                            type="number"
-                            min="0"
-                            step="0.1"
-                            value={pkg.height || ""}
-                            onChange={(e) => updatePackage(pkg.id, "height", e.target.value)}
-                            onKeyDown={onEnterCalc}
-                            className={`h-8 text-xs text-center rounded-lg tabular-nums ${NO_SPINNER} ${hasH ? "pr-5" : ""}`}
-                          />
-                          {hasH && <GreenCheckBadge />}
-                        </div>
-                      </td>
-                      <td className="px-1.5 py-2">
-                        <div className="relative">
-                          <Input
-                            type="number"
-                            min="0"
-                            step="0.1"
+                            placeholder="0"
                             value={pkg.actualWeight || ""}
                             onChange={(e) => updatePackage(pkg.id, "actualWeight", e.target.value)}
                             onKeyDown={onEnterCalc}
-                            className={`h-8 text-xs text-center rounded-lg tabular-nums ${NO_SPINNER} ${hasWt ? "pr-5" : ""}`}
+                            className={`h-8 w-full text-xs text-center rounded-lg tabular-nums ${NO_SPINNER} ${hasWt ? "pr-6" : ""}`}
                           />
                           {hasWt && <GreenCheckBadge />}
                         </div>
                       </td>
-                      <td className="px-2 py-2 text-right tabular-nums font-semibold text-sky-700 dark:text-sky-400 whitespace-nowrap">
+                      <td className="px-2.5 py-2">
+                        <div className="relative">
+                          <Input
+                            type="number"
+                            min="0"
+                            step="0.1"
+                            placeholder="0"
+                            value={pkg.length || ""}
+                            onChange={(e) => updatePackage(pkg.id, "length", e.target.value)}
+                            onKeyDown={onEnterCalc}
+                            className={`h-8 w-full text-xs text-center rounded-lg tabular-nums ${NO_SPINNER} ${hasL ? "pr-6" : ""}`}
+                          />
+                          {hasL && <GreenCheckBadge />}
+                        </div>
+                      </td>
+                      <td className="px-2.5 py-2">
+                        <div className="relative">
+                          <Input
+                            type="number"
+                            min="0"
+                            step="0.1"
+                            placeholder="0"
+                            value={pkg.width || ""}
+                            onChange={(e) => updatePackage(pkg.id, "width", e.target.value)}
+                            onKeyDown={onEnterCalc}
+                            className={`h-8 w-full text-xs text-center rounded-lg tabular-nums ${NO_SPINNER} ${hasW ? "pr-6" : ""}`}
+                          />
+                          {hasW && <GreenCheckBadge />}
+                        </div>
+                      </td>
+                      <td className="px-2.5 py-2">
+                        <div className="relative">
+                          <Input
+                            type="number"
+                            min="0"
+                            step="0.1"
+                            placeholder="0"
+                            value={pkg.height || ""}
+                            onChange={(e) => updatePackage(pkg.id, "height", e.target.value)}
+                            onKeyDown={onEnterCalc}
+                            className={`h-8 w-full text-xs text-center rounded-lg tabular-nums ${NO_SPINNER} ${hasH ? "pr-6" : ""}`}
+                          />
+                          {hasH && <GreenCheckBadge />}
+                        </div>
+                      </td>
+                      <td className="px-2.5 py-2 text-right tabular-nums font-semibold text-sky-700 dark:text-sky-400 whitespace-nowrap">
                         {computed ? `${fmtNum(computed.totalVolKg)} kg` : "—"}
                       </td>
-                      <td className="px-2 py-2 text-right whitespace-nowrap">
+                      <td className="px-2.5 py-2 text-right whitespace-nowrap">
                         {computed ? (
                           <div className="inline-flex items-center gap-1">
                             <span className="font-bold tabular-nums text-slate-900 dark:text-white">
