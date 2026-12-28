@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Country } from "country-state-city";
 import {
   AlertTriangle,
   ArrowRight,
@@ -11,14 +10,11 @@ import {
   Copy,
   Download,
   FileText,
-  Globe2,
   LayoutGrid,
   Mail,
   Package,
   Printer,
   RotateCcw,
-  Scale,
-  Search,
   Sparkles,
   Table2,
   TrendingDown,
@@ -35,7 +31,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { CountryCityPostalGroup } from "@/components/ui/location-pickers";
 import {
   Select,
   SelectContent,
@@ -106,20 +102,6 @@ type CurrencyCode = "PKR" | "USD" | "EUR" | "GBP" | "AED" | "SAR";
 const CURRENCIES: CurrencyCode[] = ["PKR", "USD", "EUR", "GBP", "AED", "SAR"];
 const DEFAULT_DOC_TYPES = ["Document", "Non Document", "FedEx Pak", "Envelope"];
 
-function FlagIcon({ isoCode }: { isoCode?: string }) {
-  if (!isoCode) return null;
-  const code = isoCode.toLowerCase();
-  return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={`https://flagcdn.com/w40/${code}.png`}
-      alt={code}
-      className="w-5 h-3.5 object-cover rounded-[2px] border border-slate-200 shrink-0"
-      loading="lazy"
-    />
-  );
-}
-
 function DocIcon({ docType }: { docType: string }) {
   const lower = docType.toLowerCase();
   if (lower.includes("envelope") || lower === "document") return <Mail className="w-4 h-4" />;
@@ -128,11 +110,11 @@ function DocIcon({ docType }: { docType: string }) {
 }
 
 export default function PublicRateCompareContent() {
-  const countries = useMemo(() => Country.getAllCountries(), []);
   const [docTypes, setDocTypes] = useState<string[]>(DEFAULT_DOC_TYPES);
-  const [catalogStats, setCatalogStats] = useState<{ countriesCount: number; servicesCount: number } | null>(null);
 
   const [origin, setOrigin] = useState("Pakistan");
+  const [originCity, setOriginCity] = useState("");
+  const [originZip, setOriginZip] = useState("");
   const [destination, setDestination] = useState("");
   const [destinationCity, setDestinationCity] = useState("");
   const [destinationZip, setDestinationZip] = useState("");
@@ -142,10 +124,6 @@ export default function PublicRateCompareContent() {
   const [width, setWidth] = useState("");
   const [height, setHeight] = useState("");
 
-  const [countryDropdown, setCountryDropdown] = useState<"origin" | "destination" | null>(null);
-  const [countryQuery, setCountryQuery] = useState("");
-  const originRef = useRef<HTMLDivElement>(null);
-  const destRef = useRef<HTMLDivElement>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
 
   const [loading, setLoading] = useState(false);
@@ -165,7 +143,7 @@ export default function PublicRateCompareContent() {
   const [compareOpen, setCompareOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  // Fetch dynamic catalog metadata (docTypes, counts)
+  // Fetch dynamic catalog metadata (docTypes)
   useEffect(() => {
     let active = true;
     fetch("/api/public/rate-calc", { cache: "no-store" })
@@ -176,10 +154,6 @@ export default function PublicRateCompareContent() {
           setDocTypes(data.docTypes);
           if (!data.docTypes.includes(docType)) setDocType(data.docTypes[0]);
         }
-        setCatalogStats({
-          countriesCount: Number(data.countriesCount) || 0,
-          servicesCount: Number(data.servicesCount) || 0,
-        });
       })
       .catch(() => { /* fallback to defaults */ });
     return () => { active = false; };
@@ -197,21 +171,6 @@ export default function PublicRateCompareContent() {
       })
       .catch(() => { /* keep PKR */ });
     return () => { active = false; };
-  }, []);
-
-  useEffect(() => {
-    const onOutside = (e: MouseEvent) => {
-      const target = e.target as Node;
-      if (
-        originRef.current && !originRef.current.contains(target) &&
-        destRef.current && !destRef.current.contains(target)
-      ) {
-        setCountryDropdown(null);
-        setCountryQuery("");
-      }
-    };
-    document.addEventListener("mousedown", onOutside);
-    return () => document.removeEventListener("mousedown", onOutside);
   }, []);
 
   useEffect(() => {
@@ -247,14 +206,6 @@ export default function PublicRateCompareContent() {
   const liveActualWeight = parseFloat(weight) || 0;
   const liveChargeableWeight =
     liveVolWeight > liveActualWeight ? Math.ceil(liveVolWeight) : liveActualWeight;
-
-  const filteredCountries = useMemo(() => {
-    const q = countryQuery.trim().toLowerCase();
-    if (!q) return countries;
-    return countries.filter(
-      (c) => c.name.toLowerCase().includes(q) || c.isoCode.toLowerCase().includes(q)
-    );
-  }, [countries, countryQuery]);
 
   const handleCalculate = async () => {
     const w = parseFloat(weight);
@@ -307,6 +258,8 @@ export default function PublicRateCompareContent() {
 
   const handleReset = () => {
     setOrigin("Pakistan");
+    setOriginCity("");
+    setOriginZip("");
     setDestination("");
     setDestinationCity("");
     setDestinationZip("");
@@ -320,7 +273,6 @@ export default function PublicRateCompareContent() {
     setTierFilter("all");
     setSelectedCarrier("all");
     setFilterQuery("");
-    setCountryDropdown(null);
   };
 
   const visibleQuotes = useMemo(() => {
@@ -434,150 +386,74 @@ export default function PublicRateCompareContent() {
     toast.success("Comparison exported as CSV");
   };
 
-  const renderCountryPicker = (side: "origin" | "destination", value: string, ref: React.RefObject<HTMLDivElement | null>) => {
-    const selectedObj = countries.find((c) => c.name === value);
-    const isOpen = countryDropdown === side;
-    return (
-      <div ref={ref} className="relative">
-        <button
-          type="button"
-          onClick={() => {
-            setCountryQuery("");
-            setCountryDropdown(isOpen ? null : side);
-          }}
-          className={`w-full h-11 rounded-xl border bg-white dark:bg-slate-950 px-3 flex items-center justify-between gap-2 text-left transition-colors cursor-pointer ${
-            isOpen ? "border-[#0057FF] ring-2 ring-[#0057FF]/20" : "border-slate-300 dark:border-slate-700 hover:border-slate-400"
-          }`}
-        >
-          <span className="flex items-center gap-2 min-w-0">
-            <FlagIcon isoCode={selectedObj?.isoCode} />
-            <span className={`text-sm truncate ${value ? "font-medium text-slate-900 dark:text-white" : "text-slate-400"}`}>
-              {value || "Select country"}
-            </span>
-          </span>
-        </button>
-        {isOpen && (
-          <div className="absolute left-0 right-0 top-full mt-1 z-50 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-lg overflow-hidden">
-            <div className="p-2 border-b border-slate-100 dark:border-slate-800">
-              <input
-                type="text"
-                autoFocus
-                value={countryQuery}
-                onChange={(e) => setCountryQuery(e.target.value)}
-                placeholder="Search country..."
-                className="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:border-[#0057FF]"
-              />
-            </div>
-            <div className="max-h-56 overflow-y-auto">
-              {filteredCountries.length === 0 ? (
-                <div className="px-3 py-2 text-sm text-slate-400">No country found</div>
-              ) : (
-                filteredCountries.map((c) => (
-                  <button
-                    key={c.isoCode}
-                    type="button"
-                    onClick={() => {
-                      if (side === "origin") setOrigin(c.name);
-                      else setDestination(c.name);
-                      setCountryDropdown(null);
-                      setCountryQuery("");
-                    }}
-                    className={`w-full text-left px-3 py-2 text-sm flex items-center gap-2 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer ${
-                      value === c.name ? "bg-blue-50/70 font-semibold text-[#0057FF]" : "text-slate-700 dark:text-slate-200"
-                    }`}
-                  >
-                    <FlagIcon isoCode={c.isoCode} />
-                    <span className="truncate">{c.name}</span>
-                  </button>
-                ))
-              )}
-            </div>
-          </div>
-        )}
-      </div>
-    );
+  const handleNumberInput = (setter: (v: string) => void) => (e: React.ChangeEvent<HTMLInputElement>) => {
+    setter(e.target.value === "" ? "" : Math.max(0, Number(e.target.value)).toString());
+  };
+
+  const onEnterCalc = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      void handleCalculate();
+    }
   };
 
   return (
-    <div className="space-y-5">
-      {/* Unified Route & Shipment Card */}
-      <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700/80 shadow-sm overflow-hidden">
-        <div className="py-5 px-4 sm:px-6 space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-blue-500/10 flex items-center justify-center text-[#0057FF] shrink-0">
-                <Scale className="w-5 h-5" />
-              </div>
-              <div>
-                <h2 className="text-base font-bold text-slate-900 dark:text-white leading-tight">
-                  Route, Package &amp; Dimensions
-                </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Live rate calculation across active carrier networks with remote-area detection.
-                </p>
-              </div>
-            </div>
-            {catalogStats && (catalogStats.countriesCount > 0 || catalogStats.servicesCount > 0) && (
-              <div className="flex items-center gap-2 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-                <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 dark:bg-slate-800 px-2.5 py-1">
-                  <Globe2 className="w-3.5 h-3.5 text-[#0057FF]" />
-                  {catalogStats.countriesCount} countries
-                </span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 dark:bg-slate-800 px-2.5 py-1">
-                  <Zap className="w-3.5 h-3.5 text-amber-500" />
-                  {catalogStats.servicesCount} services
-                </span>
-              </div>
-            )}
-          </div>
-
-          {/* Route Row */}
-          <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr_1fr_1fr] gap-3 items-end">
-            <div>
-              <Label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5 block">
-                From Country
-              </Label>
-              {renderCountryPicker("origin", origin, originRef)}
-            </div>
-            <div className="hidden md:flex items-center justify-center h-11 text-slate-400">
-              <ArrowRight className="w-4 h-4" />
-            </div>
-            <div>
-              <Label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5 block">
-                To Country <span className="text-rose-500">*</span>
-              </Label>
-              {renderCountryPicker("destination", destination, destRef)}
-            </div>
-            <div>
-              <Label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5 block">
-                City (optional)
-              </Label>
-              <Input
-                value={destinationCity}
-                onChange={(e) => setDestinationCity(e.target.value)}
-                placeholder="e.g. New York"
-                className="h-11 rounded-xl text-sm"
+    <div className="space-y-6">
+      {/* Match Shipments navbar Rate Calculator card (without Profit %) */}
+      <div className="space-y-4">
+        <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700/80 shadow-[0_6px_24px_-6px_rgba(15,23,42,0.12)] p-5 sm:p-7">
+          <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-5 items-start">
+            <div className="space-y-3">
+              <h2 className="text-base font-bold text-slate-900 dark:text-white">From</h2>
+              <CountryCityPostalGroup
+                country={origin}
+                city={originCity}
+                postalCode={originZip}
+                onCountryChange={(v) => {
+                  setOrigin(v);
+                  setOriginCity("");
+                  setOriginZip("");
+                }}
+                onCityChange={setOriginCity}
+                onPostalChange={setOriginZip}
+                onSelectSuggestion={(e) => {
+                  setOriginCity(e.city);
+                  if (e.postalCode) setOriginZip(e.postalCode);
+                }}
+                onKeyDown={onEnterCalc}
               />
             </div>
-            <div>
-              <Label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5 block">
-                Postal Code (optional)
-              </Label>
-              <Input
-                value={destinationZip}
-                onChange={(e) => setDestinationZip(e.target.value)}
-                placeholder="e.g. 10001"
-                className="h-11 rounded-xl text-sm"
+
+            <div className="flex items-center justify-center md:self-center md:mt-3">
+              <ArrowRight className="w-6 h-6 text-slate-900 dark:text-white stroke-[3] rotate-90 md:rotate-0" />
+            </div>
+
+            <div className="space-y-3">
+              <h2 className="text-base font-bold text-slate-900 dark:text-white">To</h2>
+              <CountryCityPostalGroup
+                country={destination}
+                city={destinationCity}
+                postalCode={destinationZip}
+                disableWhenNoCountry
+                onCountryChange={(v) => {
+                  setDestination(v);
+                  setDestinationCity("");
+                  setDestinationZip("");
+                }}
+                onCityChange={setDestinationCity}
+                onPostalChange={setDestinationZip}
+                onSelectSuggestion={(e) => {
+                  setDestinationCity(e.city);
+                  if (e.postalCode) setDestinationZip(e.postalCode);
+                }}
+                onKeyDown={onEnterCalc}
               />
             </div>
           </div>
 
-          {/* Package Type Pills */}
-          <div>
-            <Label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2 block">
-              Shipment Type <span className="text-rose-500">*</span>
-            </Label>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div className="mt-6 pt-5 border-t border-gray-200 dark:border-slate-700/80 space-y-4">
+            <h2 className="text-base font-bold text-slate-900 dark:text-white">Describe your Shipment</h2>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
               {docTypes.map((dt) => {
                 const active = docType === dt;
                 return (
@@ -585,10 +461,10 @@ export default function PublicRateCompareContent() {
                     key={dt}
                     type="button"
                     onClick={() => setDocType(dt)}
-                    className={`h-11 rounded-xl border flex items-center justify-center gap-2 text-sm font-semibold transition-all cursor-pointer ${
+                    className={`flex items-center justify-center gap-2 rounded-lg h-[54px] text-sm font-medium transition-all border cursor-pointer ${
                       active
-                        ? "bg-blue-50 border-[#0057FF] text-[#0057FF] ring-1 ring-[#0057FF]/30 dark:bg-blue-950/30"
-                        : "bg-slate-50/70 border-slate-200 text-slate-700 hover:border-blue-300 dark:bg-slate-800/50 dark:border-slate-700 dark:text-slate-200"
+                        ? "bg-sky-50/70 dark:bg-sky-950/30 border-blue-500 text-blue-600 dark:text-sky-400 shadow-sm ring-1 ring-blue-500"
+                        : "bg-slate-50 dark:bg-slate-800/60 border-gray-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-900"
                     }`}
                   >
                     <DocIcon docType={dt} />
@@ -597,106 +473,71 @@ export default function PublicRateCompareContent() {
                 );
               })}
             </div>
-          </div>
 
-          {/* Weight & Dimensions */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            <div>
-              <Label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5 block">
-                Weight (kg) <span className="text-rose-500">*</span>
-              </Label>
-              <Input
-                type="number"
-                min="0"
-                step="0.1"
-                value={weight}
-                onChange={(e) => setWeight(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && void handleCalculate()}
-                placeholder="e.g. 5"
-                className="h-11 rounded-xl text-sm tabular-nums"
-              />
-            </div>
-            <div>
-              <Label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5 block">
-                Length (cm)
-              </Label>
-              <Input
-                type="number"
-                min="0"
-                value={length}
-                onChange={(e) => setLength(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && void handleCalculate()}
-                placeholder="Optional"
-                className="h-11 rounded-xl text-sm tabular-nums"
-              />
-            </div>
-            <div>
-              <Label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5 block">
-                Width (cm)
-              </Label>
-              <Input
-                type="number"
-                min="0"
-                value={width}
-                onChange={(e) => setWidth(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && void handleCalculate()}
-                placeholder="Optional"
-                className="h-11 rounded-xl text-sm tabular-nums"
-              />
-            </div>
-            <div>
-              <Label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5 block">
-                Height (cm)
-              </Label>
-              <Input
-                type="number"
-                min="0"
-                value={height}
-                onChange={(e) => setHeight(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && void handleCalculate()}
-                placeholder="Optional"
-                className="h-11 rounded-xl text-sm tabular-nums"
-              />
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
+              {[
+                { id: "weight", value: weight, onChange: handleNumberInput(setWeight), ph: "Weight", unit: "kg", step: "0.1" },
+                { id: "length", value: length, onChange: handleNumberInput(setLength), ph: "Length", unit: "cm", step: "1" },
+                { id: "width", value: width, onChange: handleNumberInput(setWidth), ph: "Width", unit: "cm", step: "1" },
+                { id: "height", value: height, onChange: handleNumberInput(setHeight), ph: "Height", unit: "cm", step: "1" },
+              ].map((f) => (
+                <div key={f.id} className="relative">
+                  <Input
+                    id={f.id}
+                    name={f.id}
+                    type="number"
+                    min="0"
+                    step={f.step}
+                    value={f.value}
+                    onChange={f.onChange}
+                    onKeyDown={onEnterCalc}
+                    placeholder={f.ph}
+                    className="h-[54px] bg-white dark:bg-slate-950 border-gray-300 dark:border-slate-600 rounded-lg text-sm pr-9"
+                  />
+                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 pointer-events-none">
+                    {f.unit}
+                  </span>
+                </div>
+              ))}
             </div>
           </div>
         </div>
 
-        {/* Footer Action Bar */}
-        <div className="px-4 sm:px-6 py-3 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="text-xs sm:text-sm text-slate-500">
             {liveChargeableWeight > 0 ? (
-              <>
-                <span className="inline-flex items-center gap-1 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-2.5 py-1 font-semibold text-slate-700 dark:text-slate-200">
-                  Billed: {liveChargeableWeight} kg
-                </span>
-                {liveVolWeight > 0 && (
-                  <span>
-                    (Volumetric: {liveVolWeight} kg{liveVolWeight > liveActualWeight ? " — applied" : ""})
-                  </span>
-                )}
-              </>
+              <span>
+                Billed weight: <strong className="text-slate-700 dark:text-slate-200">{liveChargeableWeight} kg</strong>
+                {liveVolWeight > 0 && ` (Volumetric: ${liveVolWeight} kg${liveVolWeight > liveActualWeight ? " — applied" : ""})`}
+              </span>
             ) : (
-              <span>Enter destination &amp; weight, then click Calculate &amp; Compare.</span>
+              <span>
+                Delivery price is based on the greater of actual or volumetric weight.{" "}
+                <Link href="/tools/volumetric-calculator" className="underline text-sky-500 hover:text-sky-600 font-medium">
+                  Calculate volumetric weight
+                </Link>.
+              </span>
             )}
           </div>
-          <div className="flex items-center justify-end gap-2 shrink-0">
+          <div className="flex items-center justify-end gap-3">
             <Button
               type="button"
               variant="outline"
               onClick={handleReset}
-              className="h-9 px-3.5 text-xs font-semibold rounded-lg cursor-pointer"
+              title="Reset"
+              className="h-11 px-4 rounded-lg border-gray-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 font-semibold text-sm cursor-pointer"
             >
-              <RotateCcw className="w-3.5 h-3.5 mr-1.5" />
+              <RotateCcw className="w-4 h-4 mr-1.5" />
               Reset
             </Button>
             <Button
               type="button"
               disabled={loading}
               onClick={() => void handleCalculate()}
-              className="h-9 px-5 text-xs font-semibold rounded-lg bg-[#0057FF] hover:bg-[#0046D5] text-white cursor-pointer"
+              className="h-11 px-7 rounded-lg bg-linear-to-r from-sky-400 to-blue-500 hover:from-sky-500 hover:to-blue-600 text-white font-bold text-sm shadow-sm cursor-pointer transition-all"
             >
-              <Search className="w-3.5 h-3.5 mr-1.5" />
-              {loading ? "Calculating..." : "Calculate & Compare"}
+              {loading ? "Calculating..." : "Calculate Rate"}
+              {!loading && <ArrowRight className="w-4 h-4 ml-2" />}
             </Button>
           </div>
         </div>
