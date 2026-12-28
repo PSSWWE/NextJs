@@ -10,6 +10,7 @@ import {
   Copy,
   Download,
   FileText,
+  Info,
   LayoutGrid,
   Mail,
   Package,
@@ -65,6 +66,19 @@ interface QuoteItem {
   isFastest: boolean;
   isBestValue: boolean;
   isRemoteArea: boolean;
+  isOriginRemote: boolean;
+  isDestinationRemote: boolean;
+  remoteAreaLabel: string | null;
+}
+
+interface RemoteCheckState {
+  remoteCheckPerformed: boolean;
+  isOriginRemote: boolean;
+  isDestinationRemote: boolean;
+  isRemoteAreaDetected: boolean;
+  originRemoteCarriers: string[];
+  destinationRemoteCarriers: string[];
+  remoteCarriers: string[];
 }
 
 interface CalcResponse {
@@ -73,9 +87,14 @@ interface CalcResponse {
   currency: string;
   route: {
     origin: string;
+    originCity: string;
+    originZip: string;
     destination: string;
     destinationCity: string;
     destinationZip: string;
+    shippingAs?: "individual" | "business";
+    isImportShipment?: boolean;
+    isBusinessAddress?: boolean;
     docType: string;
   };
   weight: {
@@ -85,7 +104,11 @@ interface CalcResponse {
     basis: "actual" | "volumetric";
   };
   remoteCheckPerformed: boolean;
+  isOriginRemote: boolean;
+  isDestinationRemote: boolean;
   isRemoteAreaDetected: boolean;
+  originRemoteCarriers: string[];
+  destinationRemoteCarriers: string[];
   remoteCarriers: string[];
   carriers: string[];
   tierCounts: Record<"all" | "express" | "standard" | "economy" | "other", number>;
@@ -124,6 +147,14 @@ export default function PublicRateCompareContent() {
   const [width, setWidth] = useState("");
   const [height, setHeight] = useState("");
 
+  const [shippingAs, setShippingAs] = useState<"individual" | "business">("business");
+  const [isImportShipment, setIsImportShipment] = useState(false);
+  const [isBusinessAddress, setIsBusinessAddress] = useState(false);
+  const [step2Open, setStep2Open] = useState(false);
+  const [checkingRemote, setCheckingRemote] = useState(false);
+  const [remotePreview, setRemotePreview] = useState<RemoteCheckState | null>(null);
+
+  const step2Ref = useRef<HTMLDivElement>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
 
   const [loading, setLoading] = useState(false);
@@ -207,6 +238,57 @@ export default function PublicRateCompareContent() {
   const liveChargeableWeight =
     liveVolWeight > liveActualWeight ? Math.ceil(liveVolWeight) : liveActualWeight;
 
+  const handleDescribeShipment = async () => {
+    if (!origin || !destination) {
+      toast.error("Please select both origin and destination countries.");
+      return;
+    }
+
+    setStep2Open(true);
+    setError(null);
+    requestAnimationFrame(() => {
+      step2Ref.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+
+    if (!originCity.trim() && !originZip.trim() && !destinationCity.trim() && !destinationZip.trim()) {
+      setRemotePreview(null);
+      return;
+    }
+
+    setCheckingRemote(true);
+    try {
+      const res = await fetch("/api/public/rate-calc", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "check_remote",
+          origin,
+          originCity: originCity.trim(),
+          originZip: originZip.trim(),
+          destination,
+          destinationCity: destinationCity.trim(),
+          destinationZip: destinationZip.trim(),
+        }),
+      });
+      const json = (await res.json().catch(() => null)) as (RemoteCheckState & { success?: boolean }) | null;
+      if (res.ok && json?.success) {
+        setRemotePreview({
+          remoteCheckPerformed: Boolean(json.remoteCheckPerformed),
+          isOriginRemote: Boolean(json.isOriginRemote),
+          isDestinationRemote: Boolean(json.isDestinationRemote),
+          isRemoteAreaDetected: Boolean(json.isRemoteAreaDetected),
+          originRemoteCarriers: Array.isArray(json.originRemoteCarriers) ? json.originRemoteCarriers : [],
+          destinationRemoteCarriers: Array.isArray(json.destinationRemoteCarriers) ? json.destinationRemoteCarriers : [],
+          remoteCarriers: Array.isArray(json.remoteCarriers) ? json.remoteCarriers : [],
+        });
+      }
+    } catch {
+      // Non-fatal: full check runs again on Calculate Rate
+    } finally {
+      setCheckingRemote(false);
+    }
+  };
+
   const handleCalculate = async () => {
     const w = parseFloat(weight);
     if (!origin || !destination || !docType) {
@@ -226,10 +308,16 @@ export default function PublicRateCompareContent() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          action: "calculate",
           origin,
+          originCity: originCity.trim(),
+          originZip: originZip.trim(),
           destination,
           destinationCity: destinationCity.trim(),
           destinationZip: destinationZip.trim(),
+          shippingAs,
+          isImportShipment,
+          isBusinessAddress,
           docType,
           weight: w,
           length: parseFloat(length) || 0,
@@ -257,6 +345,9 @@ export default function PublicRateCompareContent() {
   };
 
   const handleReset = () => {
+    setShippingAs("business");
+    setIsImportShipment(false);
+    setIsBusinessAddress(false);
     setOrigin("Pakistan");
     setOriginCity("");
     setOriginZip("");
@@ -267,6 +358,8 @@ export default function PublicRateCompareContent() {
     setLength("");
     setWidth("");
     setHeight("");
+    setStep2Open(false);
+    setRemotePreview(null);
     setError(null);
     setResult(null);
     setCompareIds([]);
@@ -370,7 +463,7 @@ export default function PublicRateCompareContent() {
         Number(convert(q.price).toFixed(2)),
         Number(convert(q.pricePerKg).toFixed(2)),
         q.transitLabel,
-        q.isRemoteArea ? "Yes" : "No",
+        q.isRemoteArea ? `Yes (${q.remoteAreaLabel || "Remote"})` : "No",
       ]
         .map(escapeQuoteCsvCell)
         .join(",")
@@ -399,9 +492,76 @@ export default function PublicRateCompareContent() {
 
   return (
     <div className="space-y-6">
-      {/* Match Shipments navbar Rate Calculator card (without Profit %) */}
+      {/* ── CARD 1: Shipping Profile & Route (matches DHL quote format) ── */}
       <div className="space-y-4">
-        <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700/80 shadow-[0_6px_24px_-6px_rgba(15,23,42,0.12)] p-5 sm:p-7">
+        <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700/80 shadow-[0_6px_24px_-6px_rgba(15,23,42,0.12)] p-5 sm:p-7 space-y-5">
+          {/* I'm shipping as */}
+          <div className="space-y-3">
+            <h2 className="text-base font-bold text-slate-900 dark:text-white">I&apos;m shipping as</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {([
+                {
+                  id: "individual" as const,
+                  title: "Individual",
+                  subtitle: "Shipping for personal use, gifts, or household items",
+                },
+                {
+                  id: "business" as const,
+                  title: "Business",
+                  subtitle: "Shipping for commercial purposes with VAT/Tax ID",
+                },
+              ]).map((opt) => {
+                const active = shippingAs === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setShippingAs(opt.id)}
+                    className={`w-full text-left rounded-lg border px-4 py-3.5 flex items-start justify-between gap-3 transition-all cursor-pointer ${
+                      active
+                        ? "border-[#4B7F2C] bg-emerald-50/25 dark:bg-emerald-950/20 ring-1 ring-[#4B7F2C]/25"
+                        : "border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-950 hover:border-slate-400"
+                    }`}
+                  >
+                    <div className="space-y-0.5 min-w-0">
+                      <p className={`text-sm ${active ? "font-bold text-slate-900 dark:text-white" : "font-medium text-slate-700 dark:text-slate-200"}`}>
+                        {opt.title}
+                      </p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 leading-snug">
+                        {opt.subtitle}
+                      </p>
+                    </div>
+                    {active && (
+                      <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#4B7F2C] text-white shrink-0 mt-0.5">
+                        <Check className="h-3 w-3 stroke-[3]" />
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Import shipment checkbox */}
+          <div className="flex items-center justify-end gap-2">
+            <label className="inline-flex items-center gap-2.5 text-sm text-slate-700 dark:text-slate-200 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={isImportShipment}
+                onChange={(e) => setIsImportShipment(e.target.checked)}
+                className="h-5 w-5 rounded border-gray-300 accent-[#0057FF] cursor-pointer"
+              />
+              <span>Create an import shipment</span>
+            </label>
+            <span
+              title="Check this if you are importing a shipment into your country from an overseas sender."
+              className="inline-flex text-slate-600 dark:text-slate-400"
+            >
+              <Info className="w-4 h-4" />
+            </span>
+          </div>
+
+          {/* From → To */}
           <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-5 items-start">
             <div className="space-y-3">
               <h2 className="text-base font-bold text-slate-900 dark:text-white">From</h2>
@@ -413,18 +573,31 @@ export default function PublicRateCompareContent() {
                   setOrigin(v);
                   setOriginCity("");
                   setOriginZip("");
+                  setRemotePreview(null);
                 }}
-                onCityChange={setOriginCity}
-                onPostalChange={setOriginZip}
+                onCityChange={(v) => {
+                  setOriginCity(v);
+                  setRemotePreview(null);
+                }}
+                onPostalChange={(v) => {
+                  setOriginZip(v);
+                  setRemotePreview(null);
+                }}
                 onSelectSuggestion={(e) => {
                   setOriginCity(e.city);
                   if (e.postalCode) setOriginZip(e.postalCode);
+                  setRemotePreview(null);
                 }}
-                onKeyDown={onEnterCalc}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    void handleDescribeShipment();
+                  }
+                }}
               />
             </div>
 
-            <div className="flex items-center justify-center md:self-center md:mt-3">
+            <div className="flex items-center justify-center md:self-center md:mt-6">
               <ArrowRight className="w-6 h-6 text-slate-900 dark:text-white stroke-[3] rotate-90 md:rotate-0" />
             </div>
 
@@ -439,20 +612,91 @@ export default function PublicRateCompareContent() {
                   setDestination(v);
                   setDestinationCity("");
                   setDestinationZip("");
+                  setRemotePreview(null);
                 }}
-                onCityChange={setDestinationCity}
-                onPostalChange={setDestinationZip}
+                onCityChange={(v) => {
+                  setDestinationCity(v);
+                  setRemotePreview(null);
+                }}
+                onPostalChange={(v) => {
+                  setDestinationZip(v);
+                  setRemotePreview(null);
+                }}
                 onSelectSuggestion={(e) => {
                   setDestinationCity(e.city);
                   if (e.postalCode) setDestinationZip(e.postalCode);
+                  setRemotePreview(null);
                 }}
-                onKeyDown={onEnterCalc}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    void handleDescribeShipment();
+                  }
+                }}
               />
+              <label className="inline-flex items-center gap-2.5 text-sm text-slate-700 dark:text-slate-200 cursor-pointer select-none pt-1">
+                <input
+                  type="checkbox"
+                  checked={isBusinessAddress}
+                  onChange={(e) => setIsBusinessAddress(e.target.checked)}
+                  className="h-5 w-5 rounded border-gray-300 accent-[#0057FF] cursor-pointer"
+                />
+                <span>I&apos;m shipping to a business address</span>
+              </label>
             </div>
           </div>
+        </div>
 
-          <div className="mt-6 pt-5 border-t border-gray-200 dark:border-slate-700/80 space-y-4">
-            <h2 className="text-base font-bold text-slate-900 dark:text-white">Describe your Shipment</h2>
+        {/* Step 1 primary CTA button */}
+        <div className="flex justify-end">
+          <Button
+            type="button"
+            disabled={checkingRemote}
+            onClick={() => void handleDescribeShipment()}
+            className="h-11 px-7 rounded-lg bg-linear-to-r from-sky-400 to-blue-500 hover:from-sky-500 hover:to-blue-600 text-white font-bold text-sm shadow-sm cursor-pointer transition-all"
+          >
+            {checkingRemote ? "Checking route..." : "Describe your Shipment"}
+            {!checkingRemote && <ArrowRight className="w-4 h-4 ml-2" />}
+          </Button>
+        </div>
+      </div>
+
+      {/* ── CARD 2: Describe your Shipment (gated behind Step 1 button) ── */}
+      {step2Open && (
+        <div ref={step2Ref} className="space-y-4 scroll-mt-24">
+          <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700/80 shadow-[0_6px_24px_-6px_rgba(15,23,42,0.12)] p-5 sm:p-7 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-bold text-slate-900 dark:text-white">Describe your Shipment</h2>
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 rounded-full px-3 py-1">
+                {origin}
+                {originCity ? `, ${originCity}` : ""} → {destination}
+                {destinationCity ? `, ${destinationCity}` : ""}
+              </span>
+            </div>
+
+            {/* Live Remote Area Preview Banner */}
+            {remotePreview?.remoteCheckPerformed && remotePreview.isRemoteAreaDetected && (
+              <div className="rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-800 px-3.5 py-2.5 flex items-start gap-2 text-xs sm:text-sm text-amber-800 dark:text-amber-300">
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                <div>
+                  <span className="font-bold">Remote Area Detected: </span>
+                  {remotePreview.isOriginRemote && remotePreview.isDestinationRemote
+                    ? "Both origin and destination locations match remote-area lists."
+                    : remotePreview.isOriginRemote
+                      ? `Origin (${originCity || originZip}) matches remote-area lists.`
+                      : `Destination (${destinationCity || destinationZip}) matches remote-area lists.`}{" "}
+                  Carriers flagged: <strong>{remotePreview.remoteCarriers.join(", ")}</strong>.
+                </div>
+              </div>
+            )}
+
+            {remotePreview?.remoteCheckPerformed && !remotePreview.isRemoteAreaDetected && !checkingRemote && (
+              <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 dark:bg-emerald-950/20 dark:border-emerald-900 px-3.5 py-2 flex items-center gap-2 text-xs text-emerald-700 dark:text-emerald-300">
+                <Check className="w-4 h-4 shrink-0" />
+                <span>Standard delivery area — no remote-area surcharge detected for the entered city/postal code.</span>
+              </div>
+            )}
+
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
               {docTypes.map((dt) => {
                 const active = docType === dt;
@@ -501,47 +745,47 @@ export default function PublicRateCompareContent() {
               ))}
             </div>
           </div>
-        </div>
 
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div className="text-xs sm:text-sm text-slate-500">
-            {liveChargeableWeight > 0 ? (
-              <span>
-                Billed weight: <strong className="text-slate-700 dark:text-slate-200">{liveChargeableWeight} kg</strong>
-                {liveVolWeight > 0 && ` (Volumetric: ${liveVolWeight} kg${liveVolWeight > liveActualWeight ? " — applied" : ""})`}
-              </span>
-            ) : (
-              <span>
-                Delivery price is based on the greater of actual or volumetric weight.{" "}
-                <Link href="/tools/volumetric-calculator" className="underline text-sky-500 hover:text-sky-600 font-medium">
-                  Calculate volumetric weight
-                </Link>.
-              </span>
-            )}
-          </div>
-          <div className="flex items-center justify-end gap-3">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handleReset}
-              title="Reset"
-              className="h-11 px-4 rounded-lg border-gray-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 font-semibold text-sm cursor-pointer"
-            >
-              <RotateCcw className="w-4 h-4 mr-1.5" />
-              Reset
-            </Button>
-            <Button
-              type="button"
-              disabled={loading}
-              onClick={() => void handleCalculate()}
-              className="h-11 px-7 rounded-lg bg-linear-to-r from-sky-400 to-blue-500 hover:from-sky-500 hover:to-blue-600 text-white font-bold text-sm shadow-sm cursor-pointer transition-all"
-            >
-              {loading ? "Calculating..." : "Calculate Rate"}
-              {!loading && <ArrowRight className="w-4 h-4 ml-2" />}
-            </Button>
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div className="text-xs sm:text-sm text-slate-500">
+              {liveChargeableWeight > 0 ? (
+                <span>
+                  Billed weight: <strong className="text-slate-700 dark:text-slate-200">{liveChargeableWeight} kg</strong>
+                  {liveVolWeight > 0 && ` (Volumetric: ${liveVolWeight} kg${liveVolWeight > liveActualWeight ? " — applied" : ""})`}
+                </span>
+              ) : (
+                <span>
+                  Delivery price is based on the greater of actual or volumetric weight.{" "}
+                  <Link href="/tools/volumetric-calculator" className="underline text-sky-500 hover:text-sky-600 font-medium">
+                    Calculate volumetric weight
+                  </Link>.
+                </span>
+              )}
+            </div>
+            <div className="flex items-center justify-end gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleReset}
+                title="Reset"
+                className="h-11 px-4 rounded-lg border-gray-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 font-semibold text-sm cursor-pointer"
+              >
+                <RotateCcw className="w-4 h-4 mr-1.5" />
+                Reset
+              </Button>
+              <Button
+                type="button"
+                disabled={loading}
+                onClick={() => void handleCalculate()}
+                className="h-11 px-7 rounded-lg bg-linear-to-r from-sky-400 to-blue-500 hover:from-sky-500 hover:to-blue-600 text-white font-bold text-sm shadow-sm cursor-pointer transition-all"
+              >
+                {loading ? "Calculating..." : "Calculate Rate"}
+                {!loading && <ArrowRight className="w-4 h-4 ml-2" />}
+              </Button>
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       {error && (
         <div className="rounded-xl border border-rose-200 bg-rose-50 dark:bg-rose-950/30 dark:border-rose-900 px-4 py-3 text-sm text-rose-700 dark:text-rose-300 font-medium text-center">
@@ -553,11 +797,16 @@ export default function PublicRateCompareContent() {
       {result && (
         <div ref={resultsRef} className="space-y-4 scroll-mt-20">
           {result.isRemoteAreaDetected && (
-            <div className="rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-800 px-4 py-2.5 flex items-center gap-2 text-xs sm:text-sm text-amber-800 dark:text-amber-300">
-              <AlertTriangle className="w-4 h-4 shrink-0" />
+            <div className="rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-800 px-4 py-2.5 flex items-start gap-2 text-xs sm:text-sm text-amber-800 dark:text-amber-300">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>
-                Remote / extended area detected for{" "}
-                <strong>{result.route.destinationCity || result.route.destinationZip}</strong> — additional carrier surcharges may apply on flagged options.
+                <strong>Remote / Extended Area Detected:</strong>{" "}
+                {result.isOriginRemote && result.isDestinationRemote
+                  ? `Both origin (${result.route.originCity || result.route.originZip}) and destination (${result.route.destinationCity || result.route.destinationZip}) are remote areas`
+                  : result.isOriginRemote
+                    ? `Origin (${result.route.originCity || result.route.originZip}) is a remote area`
+                    : `Destination (${result.route.destinationCity || result.route.destinationZip}) is a remote area`}{" "}
+                for <strong>{result.remoteCarriers.join(", ")}</strong>. Additional carrier surcharges may apply on flagged options.
               </span>
             </div>
           )}
@@ -751,9 +1000,11 @@ export default function PublicRateCompareContent() {
                     className={`rounded-2xl border bg-white dark:bg-slate-900 p-4 shadow-xs flex flex-col gap-3 transition-all ${
                       selected
                         ? "border-[#0057FF] ring-2 ring-[#0057FF]/20"
-                        : quote.isCheapest
-                          ? "border-emerald-300 dark:border-emerald-800"
-                          : "border-slate-200 dark:border-slate-800"
+                        : quote.isRemoteArea
+                          ? "border-amber-300 dark:border-amber-700"
+                          : quote.isCheapest
+                            ? "border-emerald-300 dark:border-emerald-800"
+                            : "border-slate-200 dark:border-slate-800"
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
@@ -797,8 +1048,9 @@ export default function PublicRateCompareContent() {
                         </span>
                       )}
                       {quote.isRemoteArea && (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                          Remote Area
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                          <AlertTriangle className="w-2.5 h-2.5" />
+                          Remote Area{quote.remoteAreaLabel ? ` (${quote.remoteAreaLabel})` : ""}
                         </span>
                       )}
                     </div>
@@ -885,8 +1137,16 @@ export default function PublicRateCompareContent() {
                                 <img src={q.logo} alt={q.carrier} className="h-4 w-auto object-contain" />
                               )}
                               <div>
-                                <p className="font-bold text-slate-900 dark:text-white">{q.carrier} — {q.serviceLabel}</p>
-                                <p className="text-[11px] text-slate-500">{q.service}{q.isRemoteArea ? " · Remote Area" : ""}</p>
+                                <p className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5 flex-wrap">
+                                  <span>{q.carrier} — {q.serviceLabel}</span>
+                                  {q.isRemoteArea && (
+                                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                                      <AlertTriangle className="w-2.5 h-2.5" />
+                                      Remote{q.remoteAreaLabel ? ` (${q.remoteAreaLabel})` : ""}
+                                    </span>
+                                  )}
+                                </p>
+                                <p className="text-[11px] text-slate-500">{q.service}</p>
                               </div>
                             </div>
                           </td>
@@ -971,7 +1231,7 @@ export default function PublicRateCompareContent() {
                 <tr><td className="py-2 pr-3 text-slate-500">Transit Estimate</td>{compareQuotes.map((q) => <td key={q.id} className="py-2 px-3">{q.transitLabel}</td>)}</tr>
                 <tr><td className="py-2 pr-3 text-slate-500">Origin Hub</td>{compareQuotes.map((q) => <td key={q.id} className="py-2 px-3">{q.originHub}</td>)}</tr>
                 <tr><td className="py-2 pr-3 text-slate-500">Zone</td>{compareQuotes.map((q) => <td key={q.id} className="py-2 px-3">{q.zone}</td>)}</tr>
-                <tr><td className="py-2 pr-3 text-slate-500">Remote Area Risk</td>{compareQuotes.map((q) => <td key={q.id} className="py-2 px-3">{q.isRemoteArea ? <span className="text-amber-600 font-semibold">Yes</span> : <span className="text-emerald-600">Standard</span>}</td>)}</tr>
+                <tr><td className="py-2 pr-3 text-slate-500">Remote Area Risk</td>{compareQuotes.map((q) => <td key={q.id} className="py-2 px-3">{q.isRemoteArea ? <span className="inline-flex items-center gap-1 text-amber-700 font-semibold"><AlertTriangle className="w-3 h-3" />Yes ({q.remoteAreaLabel || "Remote"})</span> : <span className="text-emerald-600">Standard</span>}</td>)}</tr>
               </tbody>
             </table>
           </div>

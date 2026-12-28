@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { Prisma } from "@prisma/client";
 import Country from "country-state-city/lib/country";
 import { prisma } from "@/lib/prisma";
 import { createHandler, ok } from "@/lib/api/handler";
@@ -10,6 +11,7 @@ import {
   getCountrySearchAliases,
   isCityMatch,
   isPostalMatch,
+  normalizePostal,
 } from "@/lib/remoteAreas/remoteAreaUtils";
 import {
   computeChargeableWeight,
@@ -35,13 +37,123 @@ let metaCache: {
 
 const quoteCache = new Map<string, { expiresAt: number; payload: Record<string, unknown> }>();
 
+type RemoteCandidateRow = {
+  company: string;
+  country: string;
+  iataCode: string;
+  low: string;
+  high: string;
+  city: string | null;
+};
+
+async function findRemoteCarriersForLocation(
+  remoteOrgId: number | null,
+  countryParam: string,
+  cityParam: string,
+  postalParam: string
+): Promise<string[]> {
+  if (!remoteOrgId || (!cityParam && !postalParam) || !countryParam) return [];
+
+  const countryObj = Country.getAllCountries().find(
+    (c) =>
+      c.name.toLowerCase() === countryParam.toLowerCase() ||
+      c.isoCode.toLowerCase() === countryParam.toLowerCase()
+  );
+  const countryCode = countryObj?.isoCode || countryParam;
+  const countryName = countryObj?.name || countryParam;
+  const aliases = getCountrySearchAliases(countryCode, countryName);
+  const isPureNumericPostal = Boolean(postalParam) && /^\d+(\.\d+)?$/.test(postalParam.trim());
+
+  let candidateRows: RemoteCandidateRow[];
+  if (isPureNumericPostal) {
+    const qTrim = normalizePostal(postalParam);
+    const qCompact = qTrim.replace(/\s+/g, "");
+    const qNum = Number(qTrim);
+    const likeName = `%${countryName}%`;
+    const postalCond =
+      qCompact.length >= 3
+        ? Prisma.sql`(REPLACE(UPPER(\`low\`), ' ', '') LIKE ${`%${qCompact}%`} OR REPLACE(UPPER(\`high\`), ' ', '') LIKE ${`%${qCompact}%`})`
+        : Prisma.sql`(REPLACE(UPPER(TRIM(\`low\`)), ' ', '') = ${qCompact} OR REPLACE(UPPER(TRIM(\`high\`)), ' ', '') = ${qCompact})`;
+
+    const matchCond = cityParam
+      ? Prisma.sql`(
+          ${postalCond}
+          OR (
+            \`low\` REGEXP '^[0-9]+(\\.[0-9]+)?$'
+            AND \`high\` REGEXP '^[0-9]+(\\.[0-9]+)?$'
+            AND LEAST(CAST(\`low\` AS DECIMAL(20,4)), CAST(\`high\` AS DECIMAL(20,4))) <= ${qNum}
+            AND GREATEST(CAST(\`low\` AS DECIMAL(20,4)), CAST(\`high\` AS DECIMAL(20,4))) >= ${qNum}
+          )
+          OR LOWER(\`city\`) LIKE ${`%${cityParam.toLowerCase()}%`}
+        )`
+      : Prisma.sql`(
+          ${postalCond}
+          OR (
+            \`low\` REGEXP '^[0-9]+(\\.[0-9]+)?$'
+            AND \`high\` REGEXP '^[0-9]+(\\.[0-9]+)?$'
+            AND LEAST(CAST(\`low\` AS DECIMAL(20,4)), CAST(\`high\` AS DECIMAL(20,4))) <= ${qNum}
+            AND GREATEST(CAST(\`low\` AS DECIMAL(20,4)), CAST(\`high\` AS DECIMAL(20,4))) >= ${qNum}
+          )
+        )`;
+
+    candidateRows = await prisma.$queryRaw<RemoteCandidateRow[]>(Prisma.sql`
+      SELECT company, country, iataCode, low, high, city
+      FROM \`RemoteArea\`
+      WHERE organizationId = ${remoteOrgId}
+        AND (
+          country IN (${Prisma.join(aliases)})
+          OR country LIKE ${likeName}
+          OR iataCode IN (${Prisma.join(aliases)})
+        )
+        AND ${matchCond}
+    `);
+  } else {
+    candidateRows = await prisma.remoteArea.findMany({
+      where: {
+        organizationId: remoteOrgId,
+        OR: [
+          { country: { in: aliases } },
+          { country: { contains: countryName } },
+          { iataCode: { in: aliases } },
+        ],
+        ...(!cityParam ? { NOT: { AND: [{ low: "0" }, { high: "0" }] } } : {}),
+      },
+      select: {
+        company: true,
+        country: true,
+        iataCode: true,
+        low: true,
+        high: true,
+        city: true,
+      },
+    });
+  }
+
+  const hits = new Set<string>();
+  for (const row of candidateRows) {
+    const zipHit = postalParam ? isPostalMatch(row, postalParam) : false;
+    const cityHit = cityParam ? isCityMatch(row, cityParam) : false;
+    if (zipHit || cityHit) {
+      const company = (row.company || "").trim().toUpperCase();
+      if (company) hits.add(company);
+    }
+  }
+  return Array.from(hits);
+}
+
 const calcSchema = z.object({
+  action: z.enum(["calculate", "check_remote"]).optional().default("calculate"),
   origin: z.string().trim().min(2).max(100),
+  originCity: z.string().trim().max(100).optional().default(""),
+  originZip: z.string().trim().max(40).optional().default(""),
   destination: z.string().trim().min(2).max(100),
   destinationCity: z.string().trim().max(100).optional().default(""),
   destinationZip: z.string().trim().max(40).optional().default(""),
-  docType: z.string().trim().min(1).max(60),
-  weight: z.coerce.number().positive().max(2000),
+  shippingAs: z.enum(["individual", "business"]).optional().default("business"),
+  isImportShipment: z.boolean().optional().default(false),
+  isBusinessAddress: z.boolean().optional().default(false),
+  docType: z.string().trim().max(60).optional().default("Non Document"),
+  weight: z.coerce.number().nonnegative().max(2000).optional().default(0),
   length: z.coerce.number().nonnegative().max(1000).optional().default(0),
   width: z.coerce.number().nonnegative().max(1000).optional().default(0),
   height: z.coerce.number().nonnegative().max(1000).optional().default(0),
@@ -115,7 +227,7 @@ export const GET = createHandler(
 export const POST = createHandler(
   {
     auth: "none",
-    rateLimit: { requests: 30, windowMs: 60_000 },
+    rateLimit: { requests: 40, windowMs: 60_000 },
     bodySchema: calcSchema,
     errorMessage: "Failed to calculate public shipping rates",
   },
@@ -125,7 +237,44 @@ export const POST = createHandler(
       return ok({ success: false, error: "Rate Calculator is currently disabled." }, 403);
     }
 
-    const orgId = await resolvePublicCatalogOrgId("rateCalculator");
+    const [orgId, remoteOrgId] = await Promise.all([
+      resolvePublicCatalogOrgId("rateCalculator"),
+      resolvePublicCatalogOrgId("remoteArea"),
+    ]);
+
+    const checkOriginRemote = Boolean(body.originCity || body.originZip);
+    const checkDestRemote = Boolean(body.destinationCity || body.destinationZip);
+
+    // Lightweight Step-1 check when clicking "Describe your Shipment"
+    if (body.action === "check_remote") {
+      const [originRemoteCarriers, destinationRemoteCarriers] = await Promise.all([
+        checkOriginRemote
+          ? findRemoteCarriersForLocation(remoteOrgId, body.origin, body.originCity, body.originZip)
+          : Promise.resolve([]),
+        checkDestRemote
+          ? findRemoteCarriersForLocation(remoteOrgId, body.destination, body.destinationCity, body.destinationZip)
+          : Promise.resolve([]),
+      ]);
+      const allRemote = Array.from(new Set([...originRemoteCarriers, ...destinationRemoteCarriers]));
+      return ok({
+        success: true,
+        remoteCheckPerformed: checkOriginRemote || checkDestRemote,
+        isOriginRemote: originRemoteCarriers.length > 0,
+        isDestinationRemote: destinationRemoteCarriers.length > 0,
+        isRemoteAreaDetected: allRemote.length > 0,
+        originRemoteCarriers,
+        destinationRemoteCarriers,
+        remoteCarriers: allRemote,
+      });
+    }
+
+    if (!body.weight || body.weight <= 0) {
+      return ok({ success: false, error: "Weight must be a valid positive number." }, 400);
+    }
+    if (!body.docType) {
+      return ok({ success: false, error: "Shipment type is required." }, 400);
+    }
+
     if (!orgId) {
       return ok(
         {
@@ -148,6 +297,8 @@ export const POST = createHandler(
     const cacheKey = [
       orgId,
       body.origin.toLowerCase(),
+      body.originCity.toLowerCase(),
+      body.originZip.toLowerCase(),
       body.destination.toLowerCase(),
       body.destinationCity.toLowerCase(),
       body.destinationZip.toLowerCase(),
@@ -167,13 +318,14 @@ export const POST = createHandler(
         c.isoCode.toLowerCase() === body.destination.toLowerCase()
     );
     const destName = countryObj?.name || body.destination;
-    const aliases = countryObj
-      ? getCountrySearchAliases(countryObj.isoCode, countryObj.name)
-      : [body.destination];
 
-    const checkRemote = Boolean(body.destinationCity || body.destinationZip);
-
-    const [fixedCharge, zoneRows, vendorServices, remoteRows] = await Promise.all([
+    const [
+      fixedCharge,
+      zoneRows,
+      vendorServices,
+      originRemoteCarriers,
+      destinationRemoteCarriers,
+    ] = await Promise.all([
       prisma.fixedCharge.findFirst({
         where: { organizationId: orgId, weight: weightNumber },
         orderBy: { weight: "asc" },
@@ -190,26 +342,11 @@ export const POST = createHandler(
         where: { organizationId: orgId },
         select: { service: true },
       }),
-      checkRemote
-        ? prisma.remoteArea.findMany({
-            where: {
-              organizationId: orgId,
-              OR: [
-                { country: { in: aliases } },
-                { country: { contains: destName } },
-                { iataCode: { in: aliases } },
-              ],
-            },
-            select: {
-              company: true,
-              country: true,
-              iataCode: true,
-              low: true,
-              high: true,
-              city: true,
-            },
-            take: 1500,
-          })
+      checkOriginRemote
+        ? findRemoteCarriersForLocation(remoteOrgId, body.origin, body.originCity, body.originZip)
+        : Promise.resolve([]),
+      checkDestRemote
+        ? findRemoteCarriersForLocation(remoteOrgId, body.destination, body.destinationCity, body.destinationZip)
         : Promise.resolve([]),
     ]);
 
@@ -259,7 +396,7 @@ export const POST = createHandler(
     }
 
     const fc = money(fixedCharge?.fixedCharge);
-    const markupMultiplier = 1.05; // Standard 5% public quote markup matching public rate calculator
+    const markupMultiplier = 1.05;
 
     const rawMatched: RawMatchedPublicRate[] = [];
     for (const z of zoneRows) {
@@ -292,18 +429,11 @@ export const POST = createHandler(
       );
     }
 
-    const remoteCarriersUpper = new Set<string>();
-    if (checkRemote && remoteRows.length > 0) {
-      for (const row of remoteRows) {
-        const zipHit = body.destinationZip ? isPostalMatch(row, body.destinationZip) : false;
-        const cityHit = body.destinationCity ? isCityMatch(row, body.destinationCity) : false;
-        if (zipHit || cityHit) {
-          remoteCarriersUpper.add((row.company || "").toUpperCase());
-        }
-      }
-    }
+    const destRemoteSet = new Set(destinationRemoteCarriers);
+    const originRemoteSet = new Set(originRemoteCarriers);
+    const allRemoteCarriers = Array.from(new Set([...originRemoteCarriers, ...destinationRemoteCarriers]));
 
-    const quotes: PublicRateQuote[] = enrichPublicRateQuotes(rawMatched, remoteCarriersUpper);
+    const quotes: PublicRateQuote[] = enrichPublicRateQuotes(rawMatched, destRemoteSet, originRemoteSet);
     const publicQuotes = quotes.map(({ basePrice: _b, fixedCharge: _fc, vendor: _v, ...rest }) => {
       void _b;
       void _fc;
@@ -324,15 +454,24 @@ export const POST = createHandler(
       currency: "PKR",
       route: {
         origin: body.origin,
+        originCity: body.originCity,
+        originZip: body.originZip,
         destination: destName,
         destinationCity: body.destinationCity,
         destinationZip: body.destinationZip,
+        shippingAs: body.shippingAs,
+        isImportShipment: body.isImportShipment,
+        isBusinessAddress: body.isBusinessAddress,
         docType: body.docType,
       },
       weight: weightInfo,
-      remoteCheckPerformed: checkRemote,
-      isRemoteAreaDetected: remoteCarriersUpper.size > 0,
-      remoteCarriers: Array.from(remoteCarriersUpper),
+      remoteCheckPerformed: checkOriginRemote || checkDestRemote,
+      isOriginRemote: originRemoteCarriers.length > 0,
+      isDestinationRemote: destinationRemoteCarriers.length > 0,
+      isRemoteAreaDetected: allRemoteCarriers.length > 0,
+      originRemoteCarriers,
+      destinationRemoteCarriers,
+      remoteCarriers: allRemoteCarriers,
       carriers,
       tierCounts,
       cheapest: publicQuotes[0] ?? null,

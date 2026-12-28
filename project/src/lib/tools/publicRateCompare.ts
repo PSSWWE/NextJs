@@ -24,6 +24,9 @@ export interface PublicRateQuote {
   isFastest: boolean;
   isBestValue: boolean;
   isRemoteArea: boolean;
+  isOriginRemote: boolean;
+  isDestinationRemote: boolean;
+  remoteAreaLabel: string | null;
 }
 
 export interface RawMatchedPublicRate {
@@ -166,9 +169,27 @@ export function computeChargeableWeight(input: {
   };
 }
 
+function matchesRemoteCarrier(
+  remoteCarriersUpper: Set<string>,
+  carrierUpper: string,
+  serviceUpper: string
+): boolean {
+  if (remoteCarriersUpper.size === 0) return false;
+  const serviceCompact = serviceUpper.replace(/[^A-Z0-9]/g, "");
+  return Array.from(remoteCarriersUpper).some((rc) => {
+    const rcCompact = rc.replace(/[^A-Z0-9]/g, "");
+    if (rc.includes(carrierUpper)) return true;
+    if (carrierUpper === "FEDEX" && (rc.includes("FDX") || rcCompact.includes("FEDEX"))) return true;
+    if (carrierUpper === "DHL" && rc.includes("DHL")) return true;
+    if (carrierUpper === "UPS" && rc.includes("UPS")) return true;
+    return rcCompact.length > 0 && serviceCompact.includes(rcCompact);
+  });
+}
+
 export function enrichPublicRateQuotes(
   raw: RawMatchedPublicRate[],
-  remoteCarriersUpper: Set<string> = new Set()
+  destRemoteCarriersUpper: Set<string> = new Set(),
+  originRemoteCarriersUpper: Set<string> = new Set()
 ): PublicRateQuote[] {
   if (raw.length === 0) return [];
 
@@ -182,11 +203,18 @@ export function enrichPublicRateQuotes(
     const transit = estimateTransitWindow(tier, r.service);
     const safeWeight = r.weight > 0 ? r.weight : 1;
     const serviceUpper = r.service.toUpperCase();
-    const isRemoteArea = Array.from(remoteCarriersUpper).some(
-      (rc) =>
-        rc.includes(meta.carrier.toUpperCase()) ||
-        serviceUpper.includes(rc.replace(/\s+/g, ""))
-    );
+    const carrierUpper = meta.carrier.toUpperCase();
+    const isOriginRemote = matchesRemoteCarrier(originRemoteCarriersUpper, carrierUpper, serviceUpper);
+    const isDestinationRemote = matchesRemoteCarrier(destRemoteCarriersUpper, carrierUpper, serviceUpper);
+    const isRemoteArea = isOriginRemote || isDestinationRemote;
+    const remoteAreaLabel =
+      isOriginRemote && isDestinationRemote
+        ? "Origin & Destination"
+        : isOriginRemote
+          ? "Origin"
+          : isDestinationRemote
+            ? "Destination"
+            : null;
 
     return {
       id: `${r.service}|${r.vendor}|${r.zone}|${r.weight}|${idx}`,
@@ -212,6 +240,9 @@ export function enrichPublicRateQuotes(
       isFastest: false,
       isBestValue: false,
       isRemoteArea,
+      isOriginRemote,
+      isDestinationRemote,
+      remoteAreaLabel,
     };
   });
 
