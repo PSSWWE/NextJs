@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  applyUnallocatedPartyCreditToInvoice,
   calculateInvoicePaymentStatus,
   planFifoAllocations,
   planPartyFifoReallocation,
@@ -238,6 +239,141 @@ describe("planPartyFifoReallocation", () => {
     expect(res.invoiceUpdates[0].newStatus).toBe("Paid");
     expect(res.invoiceUpdates[1].newStatus).toBe("Overdue");
     expect(res.summary.statusChangedCount).toBe(1);
+  });
+
+  it("consumes opening/note debit balances before applying payments to invoices (keeps last 3 invoices Unpaid)", () => {
+    const invoices = [
+      { id: 1, invoiceNumber: "619161", totalAmount: 27610, status: "Paid", effectiveDate: new Date("2026-12-04T17:02:00Z") },
+      { id: 2, invoiceNumber: "619162", totalAmount: 40469, status: "Paid", effectiveDate: new Date("2026-12-04T17:10:00Z") },
+      { id: 3, invoiceNumber: "619173", totalAmount: 34040, status: "Paid", effectiveDate: new Date("2026-12-08T17:22:00Z") },
+      { id: 4, invoiceNumber: "619184", totalAmount: 54335, status: "Paid", effectiveDate: new Date("2026-12-11T16:44:00Z") },
+      { id: 5, invoiceNumber: "619206", totalAmount: 14285, status: "Paid", effectiveDate: new Date("2026-12-23T17:13:00Z") },
+      { id: 6, invoiceNumber: "619207", totalAmount: 64578, status: "Paid", effectiveDate: new Date("2026-12-23T17:17:00Z") },
+      { id: 7, invoiceNumber: "619210", totalAmount: 42184, status: "Paid", effectiveDate: new Date("2026-12-23T17:20:00Z") },
+    ];
+    const payments = [
+      { id: 10, amount: 160000, date: new Date("2026-12-09T04:32:00Z") },
+      { id: 11, amount: 40745, date: new Date("2026-12-19T18:39:00Z") },
+    ];
+    const res = planPartyFifoReallocation(invoices, payments, { openingDebit: 44291 });
+    expect(res.invoiceUpdates.map((u) => ({ num: u.invoiceNumber, status: u.newStatus, rem: u.remainingAmount }))).toEqual([
+      { num: "619161", status: "Paid", rem: 0 },
+      { num: "619162", status: "Paid", rem: 0 },
+      { num: "619173", status: "Paid", rem: 0 },
+      { num: "619184", status: "Paid", rem: 0 },
+      { num: "619206", status: "Unpaid", rem: 14285 },
+      { num: "619207", status: "Unpaid", rem: 64578 },
+      { num: "619210", status: "Unpaid", rem: 42184 },
+    ]);
+    expect(res.summary.paidCount).toBe(4);
+    expect(res.summary.unpaidCount).toBe(3);
+    expect(res.summary.statusChangedCount).toBe(3);
+    expect(res.summary.unallocatedCredit).toBe(0);
+  });
+
+  it("applies net opening credit to oldest invoices without inventing payment allocations", () => {
+    const invoices = [
+      { id: 1, invoiceNumber: "INV-1", totalAmount: 500, status: "Unpaid", effectiveDate: new Date("2026-01-01") },
+      { id: 2, invoiceNumber: "INV-2", totalAmount: 1000, status: "Unpaid", effectiveDate: new Date("2026-01-02") },
+    ];
+    const res = planPartyFifoReallocation(invoices, [], { openingCredit: 700 });
+    expect(res.allocations).toEqual([]);
+    expect(res.invoiceUpdates.map((u) => ({ num: u.invoiceNumber, status: u.newStatus, paid: u.paidAmount, rem: u.remainingAmount }))).toEqual([
+      { num: "INV-1", status: "Paid", paid: 500, rem: 0 },
+      { num: "INV-2", status: "Partial", paid: 200, rem: 800 },
+    ]);
+  });
+});
+
+describe("applyUnallocatedPartyCreditToInvoice", () => {
+  it("does NOT steal historical unallocated payments to mark a new invoice Paid when customer has zero net credit", async () => {
+    const createdAllocs: any[] = [];
+    const updatedInvoices: any[] = [];
+    const tx = {
+      paymentAllocation: {
+        aggregate: async () => ({ _sum: { amount: 0 } }),
+        createMany: async ({ data }: any) => { createdAllocs.push(...data); },
+      },
+      payment: {
+        findMany: async ({ select }: any) => {
+          // Calculate status call vs party payments call
+          if (select?.invoice && select?.reference) {
+            return [
+              { id: 10, amount: 160000, reference: "426254", invoice: "619154", allocations: [] },
+              { id: 11, amount: 40745, reference: "106969", invoice: "619184", allocations: [] },
+            ];
+          }
+          return [];
+        },
+      },
+      invoice: {
+        findMany: async () => [
+          { id: 1, invoiceNumber: "619161", totalAmount: 27610 },
+          { id: 2, invoiceNumber: "619162", totalAmount: 40469 },
+          { id: 3, invoiceNumber: "619173", totalAmount: 34040 },
+          { id: 4, invoiceNumber: "619184", totalAmount: 54335 },
+        ],
+        update: async (args: any) => { updatedInvoices.push(args); },
+      },
+      customerTransaction: {
+        findMany: async () => [{ type: "DEBIT", amount: 44291, reference: "STARTING-BALANCE-CUST-2530" }],
+      },
+      shipment: { update: async () => ({}) },
+    };
+
+    const res = await applyUnallocatedPartyCreditToInvoice(tx, 1, "customer", 2530, {
+      id: 5,
+      invoiceNumber: "619206",
+      totalAmount: 14285,
+      shipmentId: 50,
+    });
+
+    expect(res).toEqual({ appliedAmount: 0, status: "Unpaid" });
+    expect(createdAllocs).toEqual([]);
+    expect(updatedInvoices).toEqual([]);
+  });
+
+  it("caps applied credit to genuine net advance overpayment and ignores already-bound direct payments", async () => {
+    const createdAllocs: any[] = [];
+    const updatedInvoices: any[] = [];
+    const updatedShipments: any[] = [];
+    const tx = {
+      paymentAllocation: {
+        aggregate: async () => ({
+          _sum: { amount: createdAllocs.reduce((s, a) => s + a.amount, 0) },
+        }),
+        createMany: async ({ data }: any) => { createdAllocs.push(...data); },
+      },
+      payment: {
+        findMany: async ({ select }: any) => {
+          if (select?.invoice && select?.reference) {
+            return [
+              { id: 1, amount: 1000, reference: "R1", invoice: "INV-1", allocations: [] },
+              { id: 2, amount: 2500, reference: "R2", invoice: null, allocations: [] },
+            ];
+          }
+          return [];
+        },
+      },
+      invoice: {
+        findMany: async () => [{ id: 1, invoiceNumber: "INV-1", totalAmount: 1000 }],
+        update: async (args: any) => { updatedInvoices.push(args); },
+      },
+      customerTransaction: { findMany: async () => [] },
+      shipment: { update: async (args: any) => { updatedShipments.push(args); } },
+    };
+
+    const res = await applyUnallocatedPartyCreditToInvoice(tx, 1, "customer", 7, {
+      id: 2,
+      invoiceNumber: "INV-2",
+      totalAmount: 5000,
+      shipmentId: 20,
+    });
+
+    expect(res).toEqual({ appliedAmount: 2500, status: "Partial" });
+    expect(createdAllocs).toEqual([{ organizationId: 1, paymentId: 2, invoiceId: 2, amount: 2500 }]);
+    expect(updatedInvoices).toEqual([{ where: { id: 2 }, data: { status: "Partial" } }]);
+    expect(updatedShipments).toEqual([{ where: { id: 20 }, data: { invoiceStatus: "Partial" } }]);
   });
 });
 

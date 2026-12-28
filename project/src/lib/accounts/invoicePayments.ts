@@ -487,12 +487,18 @@ export type FifoInvoiceInput = {
   status: string;
   effectiveDate: Date;
   shipmentId?: number | null;
+  shipmentInvoiceStatus?: string | null;
 };
 
 export type FifoPaymentInput = {
   id: number;
   amount: number;
   date: Date;
+};
+
+export type FifoReallocationOptions = {
+  openingDebit?: number;
+  openingCredit?: number;
 };
 
 export type FifoAllocationRow = {
@@ -505,16 +511,70 @@ export type FifoInvoiceUpdate = {
   id: number;
   invoiceNumber: string;
   shipmentId: number | null;
+  shipmentInvoiceStatus: string | null;
   oldStatus: string;
   newStatus: string;
   paidAmount: number;
   remainingAmount: number;
 };
 
+type NonInvoiceAdjustments = {
+  openingDebit: number;
+  openingCredit: number;
+  netOpeningDebit: number;
+  netOpeningCredit: number;
+};
+
+async function loadPartyNonInvoiceAdjustments(
+  prisma: any,
+  organizationId: number,
+  partyType: "vendor" | "customer",
+  partyId: number
+): Promise<NonInvoiceAdjustments> {
+  const isVendor = partyType === "vendor";
+  const txModel = isVendor ? prisma?.vendorTransaction : prisma?.customerTransaction;
+  if (typeof txModel?.findMany !== "function") {
+    return { openingDebit: 0, openingCredit: 0, netOpeningDebit: 0, netOpeningCredit: 0 };
+  }
+
+  const rows: Array<{ type?: string; amount?: unknown; reference?: string | null }> = await txModel.findMany({
+    where: {
+      organizationId,
+      [isVendor ? "vendorId" : "customerId"]: partyId,
+      OR: [
+        { reference: { startsWith: "STARTING-BALANCE" } },
+        { reference: { startsWith: "#" } },
+      ],
+    },
+    select: { type: true, amount: true, reference: true },
+  });
+
+  let openingDebit = 0;
+  let openingCredit = 0;
+  for (const row of rows) {
+    const ref = row.reference ?? "";
+    const isStart = ref.startsWith("STARTING-BALANCE");
+    const isNote = isVendor ? isVendorDebitNoteReference(ref) : isCustomerCreditNoteReference(ref);
+    if (!isStart && !isNote) continue;
+    const amt = Math.abs(money(row.amount));
+    if (amt <= 0.009) continue;
+    if (row.type === "DEBIT") openingDebit = round2(openingDebit + amt);
+    else if (row.type === "CREDIT") openingCredit = round2(openingCredit + amt);
+  }
+
+  return {
+    openingDebit,
+    openingCredit,
+    netOpeningDebit: Math.max(0, round2(openingDebit - openingCredit)),
+    netOpeningCredit: Math.max(0, round2(openingCredit - openingDebit)),
+  };
+}
+
 /** Pure FIFO allocation planner across all invoices and payments for a single party. */
 export function planPartyFifoReallocation(
   invoices: FifoInvoiceInput[],
-  payments: FifoPaymentInput[]
+  payments: FifoPaymentInput[],
+  options?: FifoReallocationOptions
 ) {
   const sortedInvoices = [...invoices].sort((a, b) => {
     const diff = a.effectiveDate.getTime() - b.effectiveDate.getTime();
@@ -532,15 +592,46 @@ export function planPartyFifoReallocation(
     paidByInv.set(inv.id, 0);
   }
 
+  const openingDebit = Math.max(0, round2(money(options?.openingDebit ?? 0)));
+  const openingCredit = Math.max(0, round2(money(options?.openingCredit ?? 0)));
+  let debitToCover = Math.max(0, round2(openingDebit - openingCredit));
+  let virtualCredit = Math.max(0, round2(openingCredit - openingDebit));
+
   const allocations: FifoAllocationRow[] = [];
   let invIdx = 0;
-  let unallocatedCredit = 0;
+
+  // Apply any net opening/note credit oldest-first before real payments.
+  while (virtualCredit > 0.009 && invIdx < sortedInvoices.length) {
+    const inv = sortedInvoices[invIdx];
+    const due = remainingByInv.get(inv.id) ?? 0;
+    if (due <= 0.009) {
+      invIdx++;
+      continue;
+    }
+    const applied = round2(Math.min(virtualCredit, due));
+    if (applied <= 0.009) break;
+    paidByInv.set(inv.id, round2((paidByInv.get(inv.id) ?? 0) + applied));
+    const nextDue = Math.max(0, round2(due - applied));
+    remainingByInv.set(inv.id, nextDue);
+    virtualCredit = Math.max(0, round2(virtualCredit - applied));
+    if (nextDue <= 0.009) invIdx++;
+  }
+
+  let unallocatedCredit = virtualCredit;
   let totalPayments = 0;
 
   for (const pay of sortedPayments) {
     let left = Math.max(0, round2(money(pay.amount)));
     totalPayments = round2(totalPayments + left);
     if (left <= 0.009) continue;
+
+    // Net opening / debit-note balances consume oldest payments before invoices.
+    if (debitToCover > 0.009) {
+      const covered = round2(Math.min(left, debitToCover));
+      left = Math.max(0, round2(left - covered));
+      debitToCover = Math.max(0, round2(debitToCover - covered));
+      if (left <= 0.009) continue;
+    }
 
     while (left > 0.009 && invIdx < sortedInvoices.length) {
       const inv = sortedInvoices[invIdx];
@@ -600,6 +691,7 @@ export function planPartyFifoReallocation(
       id: inv.id,
       invoiceNumber: inv.invoiceNumber,
       shipmentId: inv.shipmentId ?? null,
+      shipmentInvoiceStatus: inv.shipmentInvoiceStatus ?? null,
       oldStatus: inv.status,
       newStatus,
       paidAmount,
@@ -638,7 +730,7 @@ export async function syncPartyInvoiceStatuses(
   const orgId = requireOrgId(organizationId);
   const isVendor = partyType === "vendor";
 
-  const [rawInvoices, rawPayments] = await Promise.all([
+  const [rawInvoices, rawPayments, adjustments] = await Promise.all([
     prisma.invoice.findMany({
       where: isVendor
         ? { organizationId: orgId, vendorId: partyId, profile: "Vendor", status: { notIn: [...EXCLUDED_INVOICE_STATUSES] } }
@@ -652,7 +744,7 @@ export async function syncPartyInvoiceStatuses(
         shipmentId: true,
         shipment: isVendor
           ? { select: { shipmentDate: true, cosPending: true } }
-          : { select: { shipmentDate: true } },
+          : { select: { shipmentDate: true, invoiceStatus: true } },
       },
     }),
     prisma.payment.findMany({
@@ -661,6 +753,7 @@ export async function syncPartyInvoiceStatuses(
         : { organizationId: orgId, transactionType: "INCOME", fromCustomerId: partyId },
       select: { id: true, amount: true, date: true, reference: true },
     }),
+    loadPartyNonInvoiceAdjustments(prisma, orgId, partyType, partyId),
   ]);
 
   const invoices: FifoInvoiceInput[] = rawInvoices
@@ -672,6 +765,7 @@ export async function syncPartyInvoiceStatuses(
       status: inv.status,
       effectiveDate: new Date(inv.shipment?.shipmentDate ?? inv.invoiceDate),
       shipmentId: inv.shipmentId ?? null,
+      shipmentInvoiceStatus: isVendor ? null : (inv.shipment?.invoiceStatus ?? null),
     }));
 
   const payments: FifoPaymentInput[] = rawPayments
@@ -686,7 +780,10 @@ export async function syncPartyInvoiceStatuses(
       date: new Date(p.date),
     }));
 
-  const plan = planPartyFifoReallocation(invoices, payments);
+  const plan = planPartyFifoReallocation(invoices, payments, {
+    openingDebit: adjustments.openingDebit,
+    openingCredit: adjustments.openingCredit,
+  });
   const paymentIds = payments.map((p) => p.id);
   const invoiceIds = invoices.map((i) => i.id);
 
@@ -724,12 +821,18 @@ export async function syncPartyInvoiceStatuses(
     const invIdsByStatus = new Map<string, number[]>();
     const shipIdsByStatus = new Map<string, number[]>();
     for (const upd of plan.invoiceUpdates) {
-      if (upd.oldStatus === upd.newStatus) continue;
-      const list = invIdsByStatus.get(upd.newStatus) ?? [];
-      list.push(upd.id);
-      invIdsByStatus.set(upd.newStatus, list);
+      const invChanged = upd.oldStatus !== upd.newStatus;
+      if (invChanged) {
+        const list = invIdsByStatus.get(upd.newStatus) ?? [];
+        list.push(upd.id);
+        invIdsByStatus.set(upd.newStatus, list);
+      }
 
-      if (!isVendor && upd.shipmentId != null) {
+      if (
+        !isVendor &&
+        upd.shipmentId != null &&
+        (invChanged || (upd.shipmentInvoiceStatus != null && upd.shipmentInvoiceStatus !== upd.newStatus))
+      ) {
         const sList = shipIdsByStatus.get(upd.newStatus) ?? [];
         sList.push(upd.shipmentId);
         shipIdsByStatus.set(upd.newStatus, sList);
@@ -806,8 +909,12 @@ export async function syncAllPartyInvoiceStatuses(
 }
 
 /**
- * Applies any existing unallocated party payments (advance / earlier lump-sum credit)
+ * Applies any genuine unallocated party payments (advance / earlier lump-sum credit)
  * to a newly created or newly priced invoice inside an active transaction.
+ *
+ * Never steals historical payments lacking PaymentAllocation rows when the party
+ * does not actually have net advance credit, and never steals payments directly
+ * bound to another active invoice via `payment.invoice`.
  */
 export async function applyUnallocatedPartyCreditToInvoice(
   tx: any,
@@ -828,27 +935,80 @@ export async function applyUnallocatedPartyCreditToInvoice(
   let remaining = round2(Math.max(0, current.remainingAmount));
   if (remaining <= 0.009) return { appliedAmount: 0, status: current.status };
 
-  const payments = await tx.payment.findMany({
-    where: isVendor
-      ? { organizationId: orgId, transactionType: "EXPENSE", toVendorId: partyId }
-      : { organizationId: orgId, transactionType: "INCOME", fromCustomerId: partyId },
-    orderBy: [{ date: "asc" }, { id: "asc" }],
-    select: {
-      id: true,
-      amount: true,
-      reference: true,
-      allocations: { select: { amount: true } },
-    },
-  });
+  const [payments, otherInvoices, adjustments] = await Promise.all([
+    tx.payment.findMany({
+      where: isVendor
+        ? { organizationId: orgId, transactionType: "EXPENSE", toVendorId: partyId }
+        : { organizationId: orgId, transactionType: "INCOME", fromCustomerId: partyId },
+      orderBy: [{ date: "asc" }, { id: "asc" }],
+      select: {
+        id: true,
+        amount: true,
+        reference: true,
+        invoice: true,
+        allocations: { select: { invoiceId: true, amount: true } },
+      },
+    }),
+    typeof tx.invoice?.findMany === "function"
+      ? tx.invoice.findMany({
+          where: {
+            organizationId: orgId,
+            id: { not: invoice.id },
+            profile,
+            ...(isVendor ? { vendorId: partyId } : { customerId: partyId }),
+            status: { notIn: [...EXCLUDED_INVOICE_STATUSES] },
+          },
+          select: { id: true, invoiceNumber: true, totalAmount: true },
+        })
+      : Promise.resolve(null),
+    loadPartyNonInvoiceAdjustments(tx, orgId, partyType, partyId),
+  ]);
+
+  const eligiblePayments = (payments as any[]).filter(
+    (p) =>
+      money(p.amount) > 0 &&
+      !(isVendor ? isVendorDebitNoteReference(p.reference) : isCustomerCreditNoteReference(p.reference))
+  );
+
+  // Guard against historical unallocated payments falsely marking new invoices Paid
+  // when the party actually owes money (no net advance credit).
+  const otherInvByNum = new Map<string, { id: number; totalAmount: number }>();
+  if (Array.isArray(otherInvoices)) {
+    let otherInvoicesTotal = 0;
+    for (const inv of otherInvoices) {
+      const amt = Math.max(0, round2(money(inv.totalAmount)));
+      otherInvoicesTotal = round2(otherInvoicesTotal + amt);
+      if (inv.invoiceNumber) otherInvByNum.set(inv.invoiceNumber, { id: inv.id, totalAmount: amt });
+    }
+    const totalPayments = eligiblePayments.reduce((s, p) => round2(s + money(p.amount)), 0);
+    const trueAvailableCredit = round2(
+      totalPayments -
+        otherInvoicesTotal -
+        adjustments.netOpeningDebit +
+        adjustments.netOpeningCredit -
+        current.totalPaid
+    );
+    if (trueAvailableCredit <= 0.009) {
+      return { appliedAmount: 0, status: current.status };
+    }
+    remaining = round2(Math.min(remaining, trueAvailableCredit));
+  }
 
   const rowsToCreate: Array<{ organizationId: number; paymentId: number; invoiceId: number; amount: number }> = [];
   let appliedAmount = 0;
 
-  for (const p of payments) {
+  for (const p of eligiblePayments) {
     if (remaining <= 0.009) break;
-    if (isVendor ? isVendorDebitNoteReference(p.reference) : isCustomerCreditNoteReference(p.reference)) continue;
-    const allocatedSum = (p.allocations ?? []).reduce((s: number, a: any) => s + money(a.amount), 0);
-    const unallocated = round2(Math.max(0, money(p.amount) - allocatedSum));
+    const allocs: Array<{ invoiceId: number; amount: unknown }> = p.allocations ?? [];
+    const allocatedSum = allocs.reduce((s: number, a: any) => s + money(a.amount), 0);
+    let reservedForDirectInvoice = 0;
+    if (p.invoice && p.invoice !== invoice.invoiceNumber) {
+      const directInv = otherInvByNum.get(p.invoice);
+      if (directInv && !allocs.some((a) => a.invoiceId === directInv.id)) {
+        reservedForDirectInvoice = directInv.totalAmount;
+      }
+    }
+    const unallocated = round2(Math.max(0, money(p.amount) - allocatedSum - reservedForDirectInvoice));
     if (unallocated <= 0.009) continue;
 
     const take = round2(Math.min(remaining, unallocated));
