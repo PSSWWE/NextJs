@@ -526,8 +526,8 @@ export default function PublicRateCompareContent() {
   return (
     <div className="space-y-4">
       {/* ── CARD 1: Shipping Profile & Route (matched style & font with Card 2) ── */}
-      <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700/80 shadow-sm overflow-hidden">
-        <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-50/40 dark:bg-slate-800/20">
+      <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700/80 shadow-sm">
+        <div className="rounded-t-2xl px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-50/40 dark:bg-slate-800/20">
           <h2 className="text-sm font-bold text-slate-900 dark:text-white">I&apos;m shipping as</h2>
           <div className="flex items-center gap-1.5">
             <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300 cursor-pointer select-none">
@@ -665,7 +665,7 @@ export default function PublicRateCompareContent() {
         </div>
 
         {/* Step 1 Footer Bar matching Card 2 */}
-        <div className="px-4 py-3 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div className="rounded-b-2xl px-4 py-3 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <p className="text-xs text-slate-500 dark:text-slate-400">
             Select your origin and destination route, then click{" "}
             <span className="font-semibold text-slate-700 dark:text-slate-200">Describe your Shipment</span>{" "}
