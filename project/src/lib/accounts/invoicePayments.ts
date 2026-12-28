@@ -518,40 +518,98 @@ export type FifoInvoiceUpdate = {
   remainingAmount: number;
 };
 
-type NonInvoiceAdjustments = {
+type PartyLedgerSummary = {
+  hasLedgerRows: boolean;
+  totalDebits: number;
+  totalCredits: number;
+  ledgerOwed: number;
   openingDebit: number;
   openingCredit: number;
   netOpeningDebit: number;
   netOpeningCredit: number;
 };
 
-async function loadPartyNonInvoiceAdjustments(
+const EMPTY_LEDGER_SUMMARY: PartyLedgerSummary = {
+  hasLedgerRows: false,
+  totalDebits: 0,
+  totalCredits: 0,
+  ledgerOwed: 0,
+  openingDebit: 0,
+  openingCredit: 0,
+  netOpeningDebit: 0,
+  netOpeningCredit: 0,
+};
+
+async function loadPartyLedgerSummary(
   prisma: any,
   organizationId: number,
   partyType: "vendor" | "customer",
   partyId: number
-): Promise<NonInvoiceAdjustments> {
+): Promise<PartyLedgerSummary> {
   const isVendor = partyType === "vendor";
   const txModel = isVendor ? prisma?.vendorTransaction : prisma?.customerTransaction;
   if (typeof txModel?.findMany !== "function") {
-    return { openingDebit: 0, openingCredit: 0, netOpeningDebit: 0, netOpeningCredit: 0 };
+    return EMPTY_LEDGER_SUMMARY;
   }
 
-  const rows: Array<{ type?: string; amount?: unknown; reference?: string | null }> = await txModel.findMany({
-    where: {
-      organizationId,
-      [isVendor ? "vendorId" : "customerId"]: partyId,
-      OR: [
-        { reference: { startsWith: "STARTING-BALANCE" } },
-        { reference: { startsWith: "#" } },
-      ],
-    },
-    select: { type: true, amount: true, reference: true },
-  });
+  const partyWhere = {
+    organizationId,
+    [isVendor ? "vendorId" : "customerId"]: partyId,
+  };
+
+  // Prefer aggregate groupBy for totals + narrow query for opening/note rows;
+  // fall back to scanning rows for lightweight test mocks without groupBy.
+  let hasLedgerRows = false;
+  let totalDebits = 0;
+  let totalCredits = 0;
+  let noteRows: Array<{ type?: string; amount?: unknown; reference?: string | null }> = [];
+
+  if (typeof txModel.groupBy === "function") {
+    const [groups, adjRows] = await Promise.all([
+      txModel.groupBy({
+        by: ["type"],
+        where: partyWhere,
+        _sum: { amount: true },
+        _count: { _all: true },
+      }),
+      txModel.findMany({
+        where: {
+          ...partyWhere,
+          OR: [
+            { reference: { startsWith: "STARTING-BALANCE" } },
+            { reference: { startsWith: "#" } },
+          ],
+        },
+        select: { type: true, amount: true, reference: true },
+      }),
+    ]);
+
+    for (const g of groups as Array<{ type?: string; _sum?: { amount?: unknown }; _count?: { _all?: number } }>) {
+      if ((g._count?._all ?? 0) > 0) hasLedgerRows = true;
+      const amt = Math.abs(money(g._sum?.amount));
+      if (amt > 0.009) hasLedgerRows = true;
+      if (g.type === "DEBIT") totalDebits = round2(totalDebits + amt);
+      else if (g.type === "CREDIT") totalCredits = round2(totalCredits + amt);
+    }
+    noteRows = adjRows;
+  } else {
+    const allRows: Array<{ type?: string; amount?: unknown; reference?: string | null }> =
+      await txModel.findMany({
+        where: partyWhere,
+        select: { type: true, amount: true, reference: true },
+      });
+    hasLedgerRows = allRows.length > 0;
+    for (const row of allRows) {
+      const amt = Math.abs(money(row.amount));
+      if (row.type === "DEBIT") totalDebits = round2(totalDebits + amt);
+      else if (row.type === "CREDIT") totalCredits = round2(totalCredits + amt);
+    }
+    noteRows = allRows;
+  }
 
   let openingDebit = 0;
   let openingCredit = 0;
-  for (const row of rows) {
+  for (const row of noteRows) {
     const ref = row.reference ?? "";
     const isStart = ref.startsWith("STARTING-BALANCE");
     const isNote = isVendor ? isVendorDebitNoteReference(ref) : isCustomerCreditNoteReference(ref);
@@ -563,6 +621,10 @@ async function loadPartyNonInvoiceAdjustments(
   }
 
   return {
+    hasLedgerRows,
+    totalDebits,
+    totalCredits,
+    ledgerOwed: Math.max(0, round2(totalDebits - totalCredits)),
     openingDebit,
     openingCredit,
     netOpeningDebit: Math.max(0, round2(openingDebit - openingCredit)),
@@ -730,7 +792,7 @@ export async function syncPartyInvoiceStatuses(
   const orgId = requireOrgId(organizationId);
   const isVendor = partyType === "vendor";
 
-  const [rawInvoices, rawPayments, adjustments] = await Promise.all([
+  const [rawInvoices, rawPayments, ledger] = await Promise.all([
     prisma.invoice.findMany({
       where: isVendor
         ? { organizationId: orgId, vendorId: partyId, profile: "Vendor", status: { notIn: [...EXCLUDED_INVOICE_STATUSES] } }
@@ -753,7 +815,7 @@ export async function syncPartyInvoiceStatuses(
         : { organizationId: orgId, transactionType: "INCOME", fromCustomerId: partyId },
       select: { id: true, amount: true, date: true, reference: true },
     }),
-    loadPartyNonInvoiceAdjustments(prisma, orgId, partyType, partyId),
+    loadPartyLedgerSummary(prisma, orgId, partyType, partyId),
   ]);
 
   const invoices: FifoInvoiceInput[] = rawInvoices
@@ -780,9 +842,23 @@ export async function syncPartyInvoiceStatuses(
       date: new Date(p.date),
     }));
 
+  // Anchor FIFO to the party's true ledger balance owed whenever the ledger shows
+  // more owed than (activeInvoices - realPayments + explicit opening/note adjustments).
+  // This permanently protects against legacy debits without STARTING-BALANCE/# prefixes,
+  // cancelled/deleted/unlinked invoices, and orphan/duplicate Payment rows.
+  const rawInvoiced = invoices.reduce((s, inv) => round2(s + money(inv.totalAmount)), 0);
+  const rawPaymentsSum = payments.reduce((s, p) => round2(s + money(p.amount)), 0);
+  const adjImpliedOwed = round2(
+    rawInvoiced - rawPaymentsSum + ledger.netOpeningDebit - ledger.netOpeningCredit
+  );
+  const unexplainedLedgerDebitGap =
+    ledger.hasLedgerRows && ledger.ledgerOwed > 0.05 && ledger.ledgerOwed > adjImpliedOwed + 0.05
+      ? round2(ledger.ledgerOwed - adjImpliedOwed)
+      : 0;
+
   const plan = planPartyFifoReallocation(invoices, payments, {
-    openingDebit: adjustments.openingDebit,
-    openingCredit: adjustments.openingCredit,
+    openingDebit: round2(ledger.openingDebit + unexplainedLedgerDebitGap),
+    openingCredit: ledger.openingCredit,
   });
   const paymentIds = payments.map((p) => p.id);
   const invoiceIds = invoices.map((i) => i.id);
@@ -935,7 +1011,7 @@ export async function applyUnallocatedPartyCreditToInvoice(
   let remaining = round2(Math.max(0, current.remainingAmount));
   if (remaining <= 0.009) return { appliedAmount: 0, status: current.status };
 
-  const [payments, otherInvoices, adjustments] = await Promise.all([
+  const [payments, otherInvoices, ledger] = await Promise.all([
     tx.payment.findMany({
       where: isVendor
         ? { organizationId: orgId, transactionType: "EXPENSE", toVendorId: partyId }
@@ -961,7 +1037,7 @@ export async function applyUnallocatedPartyCreditToInvoice(
           select: { id: true, invoiceNumber: true, totalAmount: true },
         })
       : Promise.resolve(null),
-    loadPartyNonInvoiceAdjustments(tx, orgId, partyType, partyId),
+    loadPartyLedgerSummary(tx, orgId, partyType, partyId),
   ]);
 
   const eligiblePayments = (payments as any[]).filter(
@@ -973,6 +1049,7 @@ export async function applyUnallocatedPartyCreditToInvoice(
   // Guard against historical unallocated payments falsely marking new invoices Paid
   // when the party actually owes money (no net advance credit).
   const otherInvByNum = new Map<string, { id: number; totalAmount: number }>();
+  let cappedCredit: number | null = null;
   if (Array.isArray(otherInvoices)) {
     let otherInvoicesTotal = 0;
     for (const inv of otherInvoices) {
@@ -981,17 +1058,53 @@ export async function applyUnallocatedPartyCreditToInvoice(
       if (inv.invoiceNumber) otherInvByNum.set(inv.invoiceNumber, { id: inv.id, totalAmount: amt });
     }
     const totalPayments = eligiblePayments.reduce((s, p) => round2(s + money(p.amount)), 0);
-    const trueAvailableCredit = round2(
+    cappedCredit = round2(
       totalPayments -
         otherInvoicesTotal -
-        adjustments.netOpeningDebit +
-        adjustments.netOpeningCredit -
+        ledger.netOpeningDebit +
+        ledger.netOpeningCredit -
         current.totalPaid
     );
-    if (trueAvailableCredit <= 0.009) {
+  }
+
+  // Also bound by the party's actual pre-invoice ledger credit balance so even
+  // unexplained debits or orphan payments cannot steal credit onto a new invoice.
+  if (ledger.hasLedgerRows) {
+    const txModel = isVendor ? tx?.vendorTransaction : tx?.customerTransaction;
+    let alreadyDebited = false;
+    if (typeof txModel?.findFirst === "function") {
+      const existingDebit = await txModel.findFirst({
+        where: {
+          organizationId: orgId,
+          [isVendor ? "vendorId" : "customerId"]: partyId,
+          type: "DEBIT",
+          OR: [
+            { invoiceId: invoice.id },
+            { invoice: invoice.invoiceNumber },
+            { reference: invoice.invoiceNumber },
+          ],
+        },
+        select: { id: true },
+      });
+      alreadyDebited = Boolean(existingDebit);
+    }
+    const preInvoiceDebits = alreadyDebited
+      ? round2(ledger.totalDebits - totalAmount)
+      : ledger.totalDebits;
+    const preInvoiceLedgerCredit = round2(
+      ledger.totalCredits - preInvoiceDebits - current.totalPaid
+    );
+    cappedCredit =
+      cappedCredit === null
+        ? preInvoiceLedgerCredit
+        : Math.min(cappedCredit, preInvoiceLedgerCredit);
+  }
+
+  if (cappedCredit !== null) {
+    if (cappedCredit <= 0.009) {
       return { appliedAmount: 0, status: current.status };
     }
-    remaining = round2(Math.min(remaining, trueAvailableCredit));
+    remaining = round2(Math.min(remaining, cappedCredit));
   }
 
   const rowsToCreate: Array<{ organizationId: number; paymentId: number; invoiceId: number; amount: number }> = [];

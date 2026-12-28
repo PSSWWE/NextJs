@@ -352,22 +352,24 @@ export const GET = createHandler(
         }
       }
 
-      const open = vOpenMap.get(v.id);
-      if (open && open.openCount > 0) {
-        const effectiveOwed = round2(Math.max(0, Math.max(invoicesSum - paymentsSum, tx.d - tx.c)));
-        if (effectiveOwed <= 0.05 || open.unpaidOnlySum > effectiveOwed + 1) {
-          invoiceStatusMismatchCount++;
-          if (!summaryOnly) {
-            invoiceStatusMismatches.push({
-              partyType: "vendor",
-              partyId: v.id,
-              name: (v as { CompanyName?: string }).CompanyName ?? "",
-              ledgerOwed: effectiveOwed,
-              openCount: open.openCount,
-              openSum: open.openSum,
-              unpaidOnlySum: open.unpaidOnlySum,
-            });
-          }
+      const open = vOpenMap.get(v.id) ?? { openCount: 0, openSum: 0, unpaidOnlySum: 0 };
+      const ledgerOwed = round2(Math.max(0, tx.d - tx.c));
+      const effectiveOwed = round2(Math.max(0, Math.max(invoicesSum - paymentsSum, ledgerOwed)));
+      const expectedOpenCap = round2(Math.min(ledgerOwed, invoicesSum));
+      const hasTooManyOpen = open.openCount > 0 && (effectiveOwed <= 0.05 || open.unpaidOnlySum > effectiveOwed + 1);
+      const hasFalselyPaid = invoicesSum > 0.05 && expectedOpenCap > open.openSum + 1;
+      if (hasTooManyOpen || hasFalselyPaid) {
+        invoiceStatusMismatchCount++;
+        if (!summaryOnly) {
+          invoiceStatusMismatches.push({
+            partyType: "vendor",
+            partyId: v.id,
+            name: (v as { CompanyName?: string }).CompanyName ?? "",
+            ledgerOwed: ledgerOwed > 0.05 ? ledgerOwed : effectiveOwed,
+            openCount: open.openCount,
+            openSum: open.openSum,
+            unpaidOnlySum: open.unpaidOnlySum,
+          });
         }
       }
     }
@@ -411,22 +413,24 @@ export const GET = createHandler(
         }
       }
 
-      const open = cOpenMap.get(c.id);
-      if (open && open.openCount > 0) {
-        const effectiveOwed = round2(Math.max(0, Math.max(invoicesSum - paymentsSum, tx.d - tx.c)));
-        if (effectiveOwed <= 0.05 || open.unpaidOnlySum > effectiveOwed + 1) {
-          invoiceStatusMismatchCount++;
-          if (!summaryOnly) {
-            invoiceStatusMismatches.push({
-              partyType: "customer",
-              partyId: c.id,
-              name: (c as { CompanyName?: string }).CompanyName ?? "",
-              ledgerOwed: effectiveOwed,
-              openCount: open.openCount,
-              openSum: open.openSum,
-              unpaidOnlySum: open.unpaidOnlySum,
-            });
-          }
+      const open = cOpenMap.get(c.id) ?? { openCount: 0, openSum: 0, unpaidOnlySum: 0 };
+      const ledgerOwed = round2(Math.max(0, tx.d - tx.c));
+      const effectiveOwed = round2(Math.max(0, Math.max(invoicesSum - paymentsSum, ledgerOwed)));
+      const expectedOpenCap = round2(Math.min(ledgerOwed, invoicesSum));
+      const hasTooManyOpen = open.openCount > 0 && (effectiveOwed <= 0.05 || open.unpaidOnlySum > effectiveOwed + 1);
+      const hasFalselyPaid = invoicesSum > 0.05 && expectedOpenCap > open.openSum + 1;
+      if (hasTooManyOpen || hasFalselyPaid) {
+        invoiceStatusMismatchCount++;
+        if (!summaryOnly) {
+          invoiceStatusMismatches.push({
+            partyType: "customer",
+            partyId: c.id,
+            name: (c as { CompanyName?: string }).CompanyName ?? "",
+            ledgerOwed: ledgerOwed > 0.05 ? ledgerOwed : effectiveOwed,
+            openCount: open.openCount,
+            openSum: open.openSum,
+            unpaidOnlySum: open.unpaidOnlySum,
+          });
         }
       }
     }

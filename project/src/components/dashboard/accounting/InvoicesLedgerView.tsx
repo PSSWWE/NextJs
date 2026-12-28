@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Check,
+  CheckCheck,
   Edit,
   FileText,
   Plus,
@@ -165,6 +166,7 @@ export function InvoicesLedgerView({ profile }: { profile: InvoiceProfileMode })
     currency: "USD",
   });
   const [bulkBusy, setBulkBusy] = useState(false);
+  const [syncingStatuses, setSyncingStatuses] = useState(false);
 
   const { data: branches = [] } = useApiQuery<AgencyOption[]>(
     isAll ? null : "/api/agencies",
@@ -268,6 +270,32 @@ export function InvoicesLedgerView({ profile }: { profile: InvoiceProfileMode })
       void refetch();
     } else {
       toast.error("Failed to update status");
+    }
+  };
+
+  const handleSyncStatuses = async () => {
+    setSyncingStatuses(true);
+    try {
+      const partyType = isVendor ? "vendor" : profile === "Customer" ? "customer" : "all";
+      const res = await fetch("/api/accounts/sync-invoice-statuses", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ partyType }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(json.error || "Failed to sync invoice statuses");
+        return;
+      }
+      toast.success(
+        `Synced ${json.partiesSynced ?? 0} parties (${json.invoicesUpdated ?? 0} updated: ${json.paidCount ?? 0} Paid, ${json.partialCount ?? 0} Partial, ${json.unpaidCount ?? 0} Unpaid)`
+      );
+      window.dispatchEvent(new Event("accounting-health-updated"));
+      void refetch();
+    } catch {
+      toast.error("Failed to sync invoice statuses");
+    } finally {
+      setSyncingStatuses(false);
     }
   };
 
@@ -643,6 +671,19 @@ export function InvoicesLedgerView({ profile }: { profile: InvoiceProfileMode })
         onToggleColumn={table.toggleColumn}
         onRefresh={() => void refetch()}
         refreshing={refreshing}
+        extraRight={
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void handleSyncStatuses()}
+            disabled={loading || syncingStatuses}
+            className="h-9 gap-1.5 rounded-lg text-xs font-semibold shadow-sm shrink-0"
+          >
+            <CheckCheck className={`h-3.5 w-3.5 ${syncingStatuses ? "animate-pulse" : ""}`} />
+            <span>{syncingStatuses ? "Syncing..." : "Sync Statuses"}</span>
+          </Button>
+        }
         getExportOptions={getExportOptions}
         exportFormats={["csv", "print"]}
       />

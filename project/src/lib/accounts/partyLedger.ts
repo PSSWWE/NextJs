@@ -2,6 +2,7 @@ import { Country } from "country-state-city";
 import { prisma } from "@/lib/prisma";
 import { HttpError, ok } from "@/lib/api/handler";
 import { assertPeriodOpen } from "@/lib/accounts/accountingGuards";
+import { syncPartyInvoiceStatuses } from "@/lib/accounts/invoicePayments";
 import type { SessionPayload } from "@/lib/core/auth";
 import {
   buildShipmentDebitTransactionLineDescription,
@@ -1516,6 +1517,11 @@ export async function getPartyTransactions(
     }
     await partyModel.update({ where: { id: partyId }, data: { currentBalance: finalBalance } });
     partyRow.currentBalance = finalBalance;
+    try {
+      await syncPartyInvoiceStatuses(prisma, session.organizationId, party, partyId);
+    } catch (syncErr) {
+      console.error(`Error syncing ${party} invoice statuses during recalculate:`, syncErr);
+    }
   }
 
   // Filter by voucherDate range

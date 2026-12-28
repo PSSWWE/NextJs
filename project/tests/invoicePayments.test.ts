@@ -5,6 +5,7 @@ import {
   planFifoAllocations,
   planPartyFifoReallocation,
   processPaymentWithAllocation,
+  syncPartyInvoiceStatuses,
 } from "@/lib/accounts/invoicePayments";
 import {
   parseLegacyAllocations,
@@ -374,6 +375,140 @@ describe("applyUnallocatedPartyCreditToInvoice", () => {
     expect(createdAllocs).toEqual([{ organizationId: 1, paymentId: 2, invoiceId: 2, amount: 2500 }]);
     expect(updatedInvoices).toEqual([{ where: { id: 2 }, data: { status: "Partial" } }]);
     expect(updatedShipments).toEqual([{ where: { id: 20 }, data: { invoiceStatus: "Partial" } }]);
+  });
+
+  it("refuses to steal credit when the customer ledger still owes money despite missing invoice records", async () => {
+    const createdAllocs: any[] = [];
+    const tx = {
+      paymentAllocation: {
+        aggregate: async () => ({ _sum: { amount: 0 } }),
+        createMany: async ({ data }: any) => { createdAllocs.push(...data); },
+      },
+      payment: {
+        findMany: async ({ select }: any) => {
+          if (select?.invoice && select?.reference) {
+            return [{ id: 10, amount: 200745, reference: "REF-1", invoice: null, allocations: [] }];
+          }
+          return [];
+        },
+      },
+      invoice: {
+        findMany: async () => [],
+        update: async () => ({}),
+      },
+      customerTransaction: {
+        groupBy: async () => [
+          { type: "DEBIT", _sum: { amount: 321792 }, _count: { _all: 8 } },
+          { type: "CREDIT", _sum: { amount: 200745 }, _count: { _all: 2 } },
+        ],
+        findMany: async () => [],
+        findFirst: async () => ({ id: 999 }), // new invoice already debited in ledger
+      },
+      shipment: { update: async () => ({}) },
+    };
+
+    const res = await applyUnallocatedPartyCreditToInvoice(tx, 1, "customer", 2530, {
+      id: 9090,
+      invoiceNumber: "619210",
+      totalAmount: 42184,
+      shipmentId: 90,
+    });
+
+    expect(res).toEqual({ appliedAmount: 0, status: "Unpaid" });
+    expect(createdAllocs).toEqual([]);
+  });
+});
+
+describe("syncPartyInvoiceStatuses ledger gap reconciliation", () => {
+  it("reconciles unexplained ledger debit gaps so customer 2530 last 3 invoices stay Unpaid even without STARTING-BALANCE prefix", async () => {
+    const updatedInvoices: any[] = [];
+    const updatedShipments: any[] = [];
+    const createdAllocs: any[] = [];
+    const mockPrisma = {
+      invoice: {
+        findMany: async () => [
+          { id: 8944, invoiceNumber: "619161", totalAmount: 27610, status: "Paid", invoiceDate: new Date("2026-12-04T17:02:00Z"), shipmentId: 1, shipment: { shipmentDate: new Date("2026-12-04T17:02:00Z"), invoiceStatus: "Paid" } },
+          { id: 8946, invoiceNumber: "619162", totalAmount: 40469, status: "Paid", invoiceDate: new Date("2026-12-04T17:10:00Z"), shipmentId: 2, shipment: { shipmentDate: new Date("2026-12-04T17:10:00Z"), invoiceStatus: "Paid" } },
+          { id: 8956, invoiceNumber: "619173", totalAmount: 34040, status: "Paid", invoiceDate: new Date("2026-12-08T17:22:00Z"), shipmentId: 3, shipment: { shipmentDate: new Date("2026-12-08T17:22:00Z"), invoiceStatus: "Paid" } },
+          { id: 8968, invoiceNumber: "619184", totalAmount: 54335, status: "Paid", invoiceDate: new Date("2026-12-11T16:44:00Z"), shipmentId: 4, shipment: { shipmentDate: new Date("2026-12-11T16:44:00Z"), invoiceStatus: "Paid" } },
+          { id: 9086, invoiceNumber: "619206", totalAmount: 14285, status: "Paid", invoiceDate: new Date("2026-12-23T17:13:00Z"), shipmentId: 5, shipment: { shipmentDate: new Date("2026-12-23T17:13:00Z"), invoiceStatus: "Paid" } },
+          { id: 9088, invoiceNumber: "619207", totalAmount: 64578, status: "Paid", invoiceDate: new Date("2026-12-23T17:17:00Z"), shipmentId: 6, shipment: { shipmentDate: new Date("2026-12-23T17:17:00Z"), invoiceStatus: "Paid" } },
+          { id: 9090, invoiceNumber: "619210", totalAmount: 42184, status: "Paid", invoiceDate: new Date("2026-12-23T17:20:00Z"), shipmentId: 7, shipment: { shipmentDate: new Date("2026-12-23T17:20:00Z"), invoiceStatus: "Paid" } },
+        ],
+        updateMany: async (args: any) => { updatedInvoices.push(args); },
+      },
+      payment: {
+        findMany: async () => [
+          { id: 10, amount: 160000, date: new Date("2026-12-09T04:32:00Z"), reference: "426254" },
+          { id: 11, amount: 40745, date: new Date("2026-12-19T18:39:00Z"), reference: "106969" },
+        ],
+      },
+      customerTransaction: {
+        groupBy: async () => [
+          { type: "DEBIT", _sum: { amount: 321792 }, _count: { _all: 8 } },
+          { type: "CREDIT", _sum: { amount: 200745 }, _count: { _all: 2 } },
+        ],
+        findMany: async () => [], // Simulate legacy opening balance without STARTING-BALANCE/# prefix
+      },
+      paymentAllocation: {
+        deleteMany: async () => ({}),
+        createMany: async ({ data }: any) => { createdAllocs.push(...data); },
+      },
+      shipment: {
+        updateMany: async (args: any) => { updatedShipments.push(args); },
+      },
+    };
+
+    const res = await syncPartyInvoiceStatuses(mockPrisma, 1, "customer", 2530);
+    expect(res.paidCount).toBe(4);
+    expect(res.partialCount).toBe(0);
+    expect(res.unpaidCount).toBe(3);
+    expect(res.statusChangedCount).toBe(3);
+    expect(updatedInvoices).toEqual([
+      { where: { organizationId: 1, id: { in: [9086, 9088, 9090] } }, data: { status: "Unpaid" } },
+    ]);
+    expect(updatedShipments).toEqual([
+      { where: { organizationId: 1, id: { in: [5, 6, 7] } }, data: { invoiceStatus: "Unpaid" } },
+    ]);
+    expect(createdAllocs.reduce((s, a) => s + a.amount, 0)).toBe(156454);
+  });
+
+  it("handles another customer with an orphan/duplicate payment inflating paymentsSum while ledger still owes a partial balance", async () => {
+    const updatedInvoices: any[] = [];
+    const mockPrisma = {
+      invoice: {
+        findMany: async () => [
+          { id: 1, invoiceNumber: "INV-1", totalAmount: 10000, status: "Paid", invoiceDate: new Date("2026-12-01"), shipmentId: 11, shipment: { shipmentDate: new Date("2026-12-01"), invoiceStatus: "Paid" } },
+          { id: 2, invoiceNumber: "INV-2", totalAmount: 20000, status: "Paid", invoiceDate: new Date("2026-12-05"), shipmentId: 12, shipment: { shipmentDate: new Date("2026-12-05"), invoiceStatus: "Paid" } },
+          { id: 3, invoiceNumber: "INV-3", totalAmount: 15000, status: "Paid", invoiceDate: new Date("2026-12-10"), shipmentId: 13, shipment: { shipmentDate: new Date("2026-12-10"), invoiceStatus: "Paid" } },
+        ],
+        updateMany: async (args: any) => { updatedInvoices.push(args); },
+      },
+      payment: {
+        findMany: async () => [
+          { id: 101, amount: 25000, date: new Date("2026-12-06"), reference: "P1" },
+          { id: 102, amount: 25000, date: new Date("2026-12-06"), reference: "P1-DUP" }, // duplicate payment not in ledger
+        ],
+      },
+      customerTransaction: {
+        groupBy: async () => [
+          { type: "DEBIT", _sum: { amount: 45000 }, _count: { _all: 3 } },
+          { type: "CREDIT", _sum: { amount: 25000 }, _count: { _all: 1 } },
+        ],
+        findMany: async () => [],
+      },
+      paymentAllocation: { deleteMany: async () => ({}), createMany: async () => ({}) },
+      shipment: { updateMany: async () => ({}) },
+    };
+
+    const res = await syncPartyInvoiceStatuses(mockPrisma, 1, "customer", 999);
+    expect(res.paidCount).toBe(1);
+    expect(res.partialCount).toBe(1);
+    expect(res.unpaidCount).toBe(1);
+    expect(updatedInvoices).toEqual([
+      { where: { organizationId: 1, id: { in: [2] } }, data: { status: "Partial" } },
+      { where: { organizationId: 1, id: { in: [3] } }, data: { status: "Unpaid" } },
+    ]);
   });
 });
 
