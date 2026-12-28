@@ -27,7 +27,7 @@ export default function HsCodeCheckerPage() {
           </h1>
           <p className="text-slate-500 mt-1.5 text-sm sm:text-base max-w-2xl mx-auto">
             Search the global Harmonized System (WCO HS 2022) tariff catalog by product keyword,
-            chapter, or 6-digit code for accurate commercial invoices and customs clearance.
+            chapter, or 8-digit code for accurate commercial invoices and customs clearance.
           </p>
         </div>
 

@@ -325,7 +325,7 @@ export default function HsCodeCheckerContent({
                 Customs Tariff Lookup
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Search global 6-digit HS codes by product description, chapter, category, or exact code.
+                Search global 8-digit HS codes by product description, chapter, category, or exact code.
               </p>
             </div>
           </div>
@@ -358,7 +358,7 @@ export default function HsCodeCheckerContent({
                   <Input
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    placeholder="e.g. Cotton t-shirt, 6109.10, laptop, medicine..."
+                    placeholder="e.g. Cotton t-shirt, 6109.10.00, laptop, medicine..."
                     className="h-9 pl-9 text-xs rounded-lg"
                   />
                 </div>
@@ -434,7 +434,7 @@ export default function HsCodeCheckerContent({
           {/* Footer Bar */}
           <div className="rounded-b-2xl px-4 sm:px-5 py-3 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Enter a product name, 6-digit code, or choose a category, then click{" "}
+              Enter a product name, 8-digit code, or choose a category, then click{" "}
               <span className="font-semibold text-slate-700 dark:text-slate-200">
                 Search HS Codes
               </span>{" "}
@@ -956,8 +956,10 @@ export default function HsCodeCheckerContent({
                 </div>
 
                 <p className="text-[11px] text-slate-500 leading-relaxed pt-1">
-                  Always confirm destination-specific 8–10 digit national tariff extensions (HTS, CN,
-                  or PCT) and duty rules with your customs broker before final declaration.
+                  The first 6 digits are standardized worldwide by WCO HS 2022. Digits 7–8 default
+                  to <span className="font-mono font-semibold">.00</span> — confirm country-specific
+                  8-digit extensions (Pakistan PCT, EU CN8, US HTS) with your customs broker before
+                  final declaration.
                 </p>
               </div>
 

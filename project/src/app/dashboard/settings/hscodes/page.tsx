@@ -95,6 +95,7 @@ export default function HsCodesPage() {
         success?: boolean;
         error?: string;
         inserted?: number;
+        upgraded?: number;
         alreadyPresent?: number;
         totalGlobal?: number;
         version?: string;
@@ -104,10 +105,11 @@ export default function HsCodesPage() {
         return;
       }
       const inserted = Number(json.inserted ?? 0);
+      const upgraded = Number(json.upgraded ?? 0);
       toast.success(
-        inserted > 0
-          ? `Imported ${inserted.toLocaleString("en-US")} new global ${json.version || "HS 2022"} codes!`
-          : `All ${(json.totalGlobal ?? 0).toLocaleString("en-US")} global HS codes are already loaded.`
+        inserted > 0 || upgraded > 0
+          ? `Imported ${inserted.toLocaleString("en-US")} new${upgraded > 0 ? ` and upgraded ${upgraded.toLocaleString("en-US")} to 8-digit` : ""} ${json.version || "HS 2022"} codes!`
+          : `All ${(json.totalGlobal ?? 0).toLocaleString("en-US")} global 8-digit HS codes are already loaded.`
       );
       await Promise.all([refetch(), loadSyncStatus()]);
     } catch {
@@ -227,9 +229,9 @@ export default function HsCodesPage() {
             <p className="text-[11px] text-muted-foreground">
               {syncStatus
                 ? syncStatus.missingCount > 0
-                  ? `${syncStatus.missingCount.toLocaleString("en-US")} global 6-digit codes across ${syncStatus.chaptersCount} chapters are ready to import without overwriting custom codes.`
-                  : `Complete catalog synced across ${syncStatus.sectionsCount} sections and ${syncStatus.chaptersCount} chapters (${syncStatus.existingCount.toLocaleString("en-US")} total records).`
-                : "One-click import of all official global 6-digit HS codes (Chapters 01–97) into this organization."}
+                  ? `${syncStatus.missingCount.toLocaleString("en-US")} global 8-digit codes across ${syncStatus.chaptersCount} chapters are ready to import without overwriting custom codes.`
+                  : `Complete 8-digit catalog synced across ${syncStatus.sectionsCount} sections and ${syncStatus.chaptersCount} chapters (${syncStatus.existingCount.toLocaleString("en-US")} total records).`
+                : "One-click import of all official global 8-digit HS codes (Chapters 01–97) into this organization."}
             </p>
           </div>
         </div>
@@ -302,7 +304,7 @@ export default function HsCodesPage() {
       />
 
       <FormDialog open={openModal} onOpenChange={(o) => !o && setOpenModal(false)} title={editingId ? "Edit HS Code" : "Add HS Code"} onSubmit={handleSave} submitting={saving} maxWidthClass="sm:max-w-md">
-        <Field label="HS Code"><Input value={form.code} onChange={(e) => setForm((p) => ({ ...p, code: e.target.value }))} placeholder="e.g. 0901.21" /></Field>
+        <Field label="HS Code"><Input value={form.code} onChange={(e) => setForm((p) => ({ ...p, code: e.target.value }))} placeholder="e.g. 0901.21.00" /></Field>
         <Field label="Description"><Input value={form.description} onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))} placeholder="e.g. Roasted coffee" /></Field>
         <SelectField label="Category" value={form.category} onValueChange={(category) => setForm((p) => ({ ...p, category }))} options={categories} />
         <div className="flex items-center justify-between pt-2">

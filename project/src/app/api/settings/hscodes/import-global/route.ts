@@ -41,6 +41,23 @@ export const POST = createHandler(
 
     const orgId = session.organizationId;
     const rows = getGlobalHsSeedRows(orgId);
+
+    // Upgrade any previously imported 6-digit global codes (e.g. 6109.10) to 8-digit (6109.10.00)
+    const existingRows = await prisma.hsCode.findMany({
+      where: { organizationId: orgId },
+      select: { id: true, code: true },
+    });
+    const existingSet = new Set(existingRows.map((r) => r.code));
+    const upgrades = existingRows.filter((r) => /^\d{4}\.\d{2}$/.test(r.code.trim()));
+    let upgraded = 0;
+    for (const row of upgrades) {
+      const target = `${row.code.trim()}.00`;
+      if (existingSet.has(target)) continue;
+      await prisma.hsCode.update({ where: { id: row.id }, data: { code: target } }).catch(() => {});
+      existingSet.add(target);
+      upgraded++;
+    }
+
     let inserted = 0;
 
     for (let i = 0; i < rows.length; i += BATCH_SIZE) {
@@ -59,7 +76,8 @@ export const POST = createHandler(
       version: GLOBAL_HS_VERSION,
       totalGlobal: GLOBAL_HS_TOTAL,
       inserted,
-      alreadyPresent: Math.max(0, GLOBAL_HS_TOTAL - inserted),
+      upgraded,
+      alreadyPresent: Math.max(0, GLOBAL_HS_TOTAL - inserted - upgraded),
       totalAfter,
     });
   }

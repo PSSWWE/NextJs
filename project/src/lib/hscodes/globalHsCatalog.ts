@@ -117,9 +117,15 @@ export function normalizeHsDigits(raw: string): string {
   return String(raw ?? "").replace(/\D/g, "");
 }
 
+export function to8DigitHsDigits(raw: string): string {
+  const digits = normalizeHsDigits(raw);
+  if (digits.length === 6) return `${digits}00`;
+  return digits;
+}
+
 export function formatHsDisplay(raw: string): string {
   const digits = normalizeHsDigits(raw);
-  if (digits.length === 6) return `${digits.slice(0, 4)}.${digits.slice(4, 6)}`;
+  if (digits.length === 6) return `${digits.slice(0, 4)}.${digits.slice(4, 6)}.00`;
   if (digits.length === 8) return `${digits.slice(0, 4)}.${digits.slice(4, 6)}.${digits.slice(6, 8)}`;
   if (digits.length === 10) {
     return `${digits.slice(0, 4)}.${digits.slice(4, 6)}.${digits.slice(6, 8)}.${digits.slice(8, 10)}`;
@@ -128,7 +134,8 @@ export function formatHsDisplay(raw: string): string {
 }
 
 export function enrichHsCodeItem(item: BaseHsRecord): EnrichedHsCodeItem {
-  const digits = normalizeHsDigits(item.code);
+  const digits = to8DigitHsDigits(item.code);
+  const formatted = formatHsDisplay(item.code) || item.code;
   const chapter = digits.slice(0, 2);
   const heading = digits.slice(0, 4);
   const chapterInfo = dataset.chapters[chapter];
@@ -136,7 +143,7 @@ export function enrichHsCodeItem(item: BaseHsRecord): EnrichedHsCodeItem {
   const headingTitle = dataset.headings[heading] || "";
 
   return {
-    code: formatHsDisplay(item.code) || item.code,
+    code: formatted,
     digits,
     description: item.description,
     category: item.category || chapterInfo?.category || "General",
@@ -148,7 +155,7 @@ export function enrichHsCodeItem(item: BaseHsRecord): EnrichedHsCodeItem {
     sectionName: sectionObj?.name || item.category || "General",
     sectionFullName: sectionObj?.fullName || "",
     level: digits.length >= 10 ? 10 : digits.length >= 8 ? 8 : digits.length >= 6 ? 6 : digits.length >= 4 ? 4 : 2,
-    source: item.source ?? (GLOBAL_CODE_SET.has(formatHsDisplay(item.code)) ? "global" : "custom"),
+    source: item.source ?? (GLOBAL_CODE_SET.has(formatted) ? "global" : "custom"),
   };
 }
 
