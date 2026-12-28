@@ -771,6 +771,16 @@ function CarriersPageContent() {
     iconBg: string;
   }> = [
     {
+      key: "rateCalculator",
+      title: "Rate Calculation & Comparison",
+      toggleLabel: "Show on landing page Tools menu",
+      description: "Live shipping quotes, multi-currency totals, filters, and side-by-side comparison.",
+      path: "/tools/rate-calculator",
+      Icon: Scale,
+      accent: "bg-amber-500",
+      iconBg: "bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-400",
+    },
+    {
       key: "remoteArea",
       title: "Remote Area Lookup",
       toggleLabel: "Show on landing page Tools menu",
@@ -799,16 +809,6 @@ function CarriersPageContent() {
       Icon: Calculator,
       accent: "bg-emerald-500",
       iconBg: "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400",
-    },
-    {
-      key: "rateCalculator",
-      title: "Rate Calculation & Comparison",
-      toggleLabel: "Show on landing page Tools menu",
-      description: "Live shipping quotes, multi-currency totals, filters, and side-by-side comparison.",
-      path: "/tools/rate-calculator",
-      Icon: Scale,
-      accent: "bg-amber-500",
-      iconBg: "bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-400",
     },
   ];
 

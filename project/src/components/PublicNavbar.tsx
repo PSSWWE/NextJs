@@ -88,6 +88,17 @@ export default function PublicNavbar() {
   }, [toolsOpen]);
 
   const activeToolItems = [
+    ...(toolsFlags.rateCalculatorEnabled
+      ? [
+          {
+            href: "/tools/rate-calculator",
+            label: "Rate Calculator & Compare",
+            description: "Live shipping rates & carrier comparison",
+            icon: Scale,
+            iconCls: "text-amber-600 bg-amber-50",
+          },
+        ]
+      : []),
     ...(toolsFlags.remoteAreaEnabled
       ? [
           {
@@ -118,17 +129,6 @@ export default function PublicNavbar() {
             description: "Chargeable weight, CBM & ratio comparison",
             icon: Calculator,
             iconCls: "text-emerald-600 bg-emerald-50",
-          },
-        ]
-      : []),
-    ...(toolsFlags.rateCalculatorEnabled
-      ? [
-          {
-            href: "/tools/rate-calculator",
-            label: "Rate Calculator & Compare",
-            description: "Live shipping rates & carrier comparison",
-            icon: Scale,
-            iconCls: "text-amber-600 bg-amber-50",
           },
         ]
       : []),
