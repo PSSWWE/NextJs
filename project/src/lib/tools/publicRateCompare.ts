@@ -1,3 +1,8 @@
+import {
+  parseDeliveryTimeWindow,
+  resolveServiceDeliveryTime,
+} from "@/lib/rates/serviceDeliveryTimeUtils";
+
 export type PublicRateTier = "express" | "standard" | "economy" | "other";
 
 export interface PublicRateQuote {
@@ -189,7 +194,8 @@ function matchesRemoteCarrier(
 export function enrichPublicRateQuotes(
   raw: RawMatchedPublicRate[],
   destRemoteCarriersUpper: Set<string> = new Set(),
-  originRemoteCarriersUpper: Set<string> = new Set()
+  originRemoteCarriersUpper: Set<string> = new Set(),
+  deliveryTimesMap?: Record<string, string>
 ): PublicRateQuote[] {
   if (raw.length === 0) return [];
 
@@ -200,7 +206,9 @@ export function enrichPublicRateQuotes(
     const meta = detectCarrierMeta(r.service);
     const tier = classifyServiceTier(r.service);
     const originHub = detectOriginHub(r.service);
-    const transit = estimateTransitWindow(tier, r.service);
+    const configuredLabel = resolveServiceDeliveryTime(deliveryTimesMap, r.service);
+    const transit =
+      parseDeliveryTimeWindow(configuredLabel) ?? estimateTransitWindow(tier, r.service);
     const safeWeight = r.weight > 0 ? r.weight : 1;
     const serviceUpper = r.service.toUpperCase();
     const carrierUpper = meta.carrier.toUpperCase();

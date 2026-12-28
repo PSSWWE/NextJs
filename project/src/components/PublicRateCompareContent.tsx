@@ -950,7 +950,7 @@ export default function PublicRateCompareContent() {
                 <Zap className="w-3.5 h-3.5" /> Fastest Option
               </p>
               <p className="text-2xl font-black text-slate-900 dark:text-white tabular-nums mt-1">
-                {result.fastest ? result.fastest.transitLabel.replace(" business days", " BD") : "—"}
+                {result.fastest ? result.fastest.transitLabel.replace(/ business days?/i, " BD") : "—"}
               </p>
               <p className="text-xs text-slate-600 dark:text-slate-300 truncate mt-0.5">
                 {result.fastest ? `${result.fastest.carrier} · ${formatPrice(result.fastest.price)}` : ""}

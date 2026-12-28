@@ -16,6 +16,7 @@ export interface ServiceModeItem {
   mode: string | null;
   currency: string | null;
   status: string | null;
+  deliveryTime?: string | null;
   shipmentCount?: number;
   zoneCount?: number;
   rateCount?: number;
@@ -27,6 +28,7 @@ export interface SimpleCatalogItem {
   name: string;
   code?: string | null;
   shipmentCount?: number;
+  serviceCount?: number;
 }
 
 export interface VendorServiceMapping {
@@ -124,6 +126,7 @@ export function validateServiceInput(input: {
   mode?: unknown;
   currency?: unknown;
   status?: unknown;
+  deliveryTime?: unknown;
 }): {
   ok: true;
   data: {
@@ -132,6 +135,7 @@ export function validateServiceInput(input: {
     mode: string;
     currency: string;
     status: "Active" | "Inactive";
+    deliveryTime: string | null;
   };
 } | { ok: false; error: string } {
   const name = String(input.name ?? "").trim();
@@ -140,5 +144,7 @@ export function validateServiceInput(input: {
   const mode = String(input.mode ?? "Air").trim() || "Air";
   const currency = String(input.currency ?? "USD").trim().toUpperCase() || "USD";
   const status = String(input.status ?? "Active") === "Inactive" ? "Inactive" : "Active";
-  return { ok: true, data: { name, code, mode, currency, status } };
+  const dtRaw = input.deliveryTime === null || input.deliveryTime === undefined ? "" : String(input.deliveryTime).trim();
+  const deliveryTime = !dtRaw || dtRaw === "__none__" ? null : dtRaw;
+  return { ok: true, data: { name, code, mode, currency, status, deliveryTime } };
 }

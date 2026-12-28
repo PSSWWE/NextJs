@@ -2,6 +2,13 @@ import { prisma } from "@/lib/prisma";
 import { createHandler, fail, ok } from "@/lib/api/handler";
 import { checkPermissionForSession } from "@/lib/core/auth";
 import { orgData, orgWhere } from "@/lib/core/tenant";
+import {
+  deleteServiceDeliveryTimeKey,
+  removeDeliveryTimeValue,
+  renameDeliveryTimeValue,
+  renameServiceDeliveryTimeKey,
+  setServiceDeliveryTime,
+} from "@/lib/rates/serviceDeliveryTimes";
 
 interface SettingsDelegate {
   findMany: (args: Record<string, unknown>) => Promise<unknown[]>;
@@ -34,11 +41,14 @@ const orderByMap: Record<string, Record<string, "asc">> = {
   hscodes: { code: "asc" },
 };
 
-function stripProtectedFields(body: Record<string, unknown>): Record<string, unknown> {
+function stripProtectedFields(body: Record<string, unknown>, type: string): Record<string, unknown> {
   const out = { ...body };
   delete out.id;
   delete out.createdAt;
   delete out.organizationId;
+  if (type === "serviceMode") {
+    delete out.deliveryTime;
+  }
   return out;
 }
 
@@ -57,7 +67,15 @@ export const POST = createHandler<undefined, undefined, { type: string }>(
     if (!model) return fail("Invalid type", 400);
 
     const body = (await req.json()) as Record<string, unknown>;
-    return ok(await model.create({ data: orgData(session, stripProtectedFields(body)) }));
+    const created = (await model.create({
+      data: orgData(session, stripProtectedFields(body, params.type)),
+    })) as Record<string, unknown>;
+
+    if (params.type === "serviceMode" && typeof created.name === "string" && "deliveryTime" in body) {
+      const savedDt = await setServiceDeliveryTime(session.organizationId, created.name, body.deliveryTime);
+      return ok({ ...created, deliveryTime: savedDt });
+    }
+    return ok(created);
   }
 );
 
@@ -76,7 +94,29 @@ export const PUT = createHandler<undefined, undefined, { type: string }>(
     const existing = await model.findFirst({ where: orgWhere(session, { id: recordId }) });
     if (!existing) return fail("Not found", 404);
 
-    return ok(await model.update({ where: { id: existing.id }, data: stripProtectedFields(body) }));
+    const updated = (await model.update({
+      where: { id: existing.id },
+      data: stripProtectedFields(body, params.type),
+    })) as Record<string, unknown>;
+
+    const orgId = session.organizationId;
+    if (params.type === "serviceMode") {
+      const nextName = typeof updated.name === "string" ? updated.name : existing.name;
+      if (existing.name && nextName && existing.name.toLowerCase() !== nextName.toLowerCase()) {
+        await renameServiceDeliveryTimeKey(orgId, existing.name, nextName);
+      }
+      if (nextName && "deliveryTime" in body) {
+        const savedDt = await setServiceDeliveryTime(orgId, nextName, body.deliveryTime);
+        return ok({ ...updated, deliveryTime: savedDt });
+      }
+    } else if (params.type === "deliveryTime") {
+      const nextName = typeof updated.name === "string" ? updated.name : existing.name;
+      if (existing.name && nextName && existing.name !== nextName) {
+        await renameDeliveryTimeValue(orgId, existing.name, nextName);
+      }
+    }
+
+    return ok(updated);
   }
 );
 
@@ -104,7 +144,10 @@ export const DELETE = createHandler<undefined, undefined, { type: string }>(
         prisma.zoneUpload.deleteMany({ where: { organizationId: orgId, service: { equals: svc } } }).catch(() => {}),
         prisma.filename.deleteMany({ where: { organizationId: orgId, service: { equals: svc } } }).catch(() => {}),
         prisma.vendorservice.deleteMany({ where: { organizationId: orgId, service: { equals: svc } } }),
+        deleteServiceDeliveryTimeKey(orgId, existing.name),
       ]);
+    } else if (params.type === "deliveryTime" && existing.name) {
+      await removeDeliveryTimeValue(session.organizationId, existing.name);
     }
 
     await model.delete({ where: { id: recordId } });

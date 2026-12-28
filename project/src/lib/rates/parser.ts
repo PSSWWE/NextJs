@@ -14,6 +14,10 @@ import type { SessionPayload } from "@/lib/core/auth";
 import { createHandler, fail, HttpError, ok, verifyCallerPassword, type RateLimitOption } from "@/lib/api/handler";
 import { checkBranchLimit } from "@/lib/billing/usage";
 import { ensureZoneIsActiveColumn } from "@/lib/rates/zoneSchemaGuard";
+import {
+  getServiceDeliveryTimesMap,
+  resolveServiceDeliveryTime,
+} from "@/lib/rates/serviceDeliveryTimes";
 import { lookupVendorRate } from "@/lib/server/ledger";
 
 export interface RemoteAreaEntry {
@@ -405,14 +409,17 @@ export async function calculateSingleVendorRate(
   if (Number.isNaN(weightNumber) || weightNumber <= 0) return { status: 400, payload: { error: "Weight must be a valid positive number." } };
   if (!destination) return { status: 400, payload: { error: "Destination is required." } };
 
-  const match = await lookupVendorRate(prisma, {
-    organizationId: session.organizationId,
-    vendor: vendor ? String(vendor) : undefined,
-    serviceMode: serviceMode ? String(serviceMode) : undefined,
-    destination: String(destination),
-    packaging: packaging ? String(packaging) : undefined,
-    weight: weightNumber,
-  });
+  const [match, deliveryTimesMap] = await Promise.all([
+    lookupVendorRate(prisma, {
+      organizationId: session.organizationId,
+      vendor: vendor ? String(vendor) : undefined,
+      serviceMode: serviceMode ? String(serviceMode) : undefined,
+      destination: String(destination),
+      packaging: packaging ? String(packaging) : undefined,
+      weight: weightNumber,
+    }),
+    getServiceDeliveryTimesMap(session.organizationId),
+  ]);
   if (!match || match.vendorPrice <= 0) {
     let error = `No rates found for destination: ${destination} and weight: ${weightNumber}kg`;
     if (vendor && String(vendor).trim()) error += `, vendor: ${vendor}`;
@@ -434,6 +441,7 @@ export async function calculateSingleVendorRate(
     status: 200,
     payload: {
       success: true, price: originalPrice, weight: match.weight, service: match.service, vendor: match.vendor, zone: match.zone,
+      deliveryTime: resolveServiceDeliveryTime(deliveryTimesMap, match.service),
       fuelSurcharge: fuel, discountPercentage, discountAmount, originalCost, profitPercentage: profitPct,
       profitPercentageAmount, totalCost, fixedCharge, vendorPrice: originalPrice,
       calculation: { originalPrice, fuelSurcharge: fuel, discountPercentage, discountAmount, totalCost, fixedCharge, vendorPrice: originalPrice },
@@ -456,10 +464,11 @@ export async function calculateMultiVendorRates(
   if (Number.isNaN(weightNumber) || weightNumber <= 0) return { status: 400, payload: { error: "Weight must be a valid positive number." } };
 
   const hasIsActive = await ensureZoneIsActiveColumn();
-  const [fixedCharge, zoneRows, vendorServices] = await Promise.all([
+  const [fixedCharge, zoneRows, vendorServices, deliveryTimesMap] = await Promise.all([
     prisma.fixedCharge.findFirst({ where: orgWhere(session, { weight: weightNumber }), orderBy: { weight: "asc" } }),
     prisma.zone.findMany({ where: orgWhere(session, { country: { contains: String(destination) }, ...(hasIsActive ? { isActive: true } : {}) }), select: { zone: true, country: true, service: true } }),
     prisma.vendorservice.findMany({ where: orgWhere(session), select: { service: true } }),
+    getServiceDeliveryTimesMap(session.organizationId),
   ]);
   if (!zoneRows.length) return { status: 404, payload: { error: `No zones found for destination: ${destination}` } };
 
@@ -508,10 +517,27 @@ export async function calculateMultiVendorRates(
     return { price: Math.round(total * profitMultiplier), originalPrice: total };
   };
 
-  const allRates = matched.map((r) => ({ zone: r.zoneKey, weight: r.weight, vendor: r.vendor, service: r.service, ...priceOf(r.price) }));
-  const zones = matched.map((r) => ({ zone: r.zoneKey, country: r.country, service: r.service, bestRate: { weight: r.weight, vendor: r.vendor, ...priceOf(r.price) } }));
+  const allRates = matched.map((r) => ({
+    zone: r.zoneKey,
+    weight: r.weight,
+    vendor: r.vendor,
+    service: r.service,
+    deliveryTime: resolveServiceDeliveryTime(deliveryTimesMap, r.service),
+    ...priceOf(r.price),
+  }));
+  const zones = matched.map((r) => ({
+    zone: r.zoneKey,
+    country: r.country,
+    service: r.service,
+    deliveryTime: resolveServiceDeliveryTime(deliveryTimesMap, r.service),
+    bestRate: { weight: r.weight, vendor: r.vendor, ...priceOf(r.price) },
+  }));
   const top3Rates = allRates.slice(0, 3).map((r, i) => ({
-    rank: i + 1, zone: r.zone, country: matched[i]?.country || "Unknown", service: r.service,
+    rank: i + 1,
+    zone: r.zone,
+    country: matched[i]?.country || "Unknown",
+    service: r.service,
+    deliveryTime: r.deliveryTime,
     bestRate: { weight: r.weight, price: r.price, vendor: r.vendor, originalPrice: r.originalPrice },
   }));
   const best = top3Rates[0];
@@ -522,7 +548,7 @@ export async function calculateMultiVendorRates(
       success: true, profitPercentage: profitPercent,
       fixedCharge: fixedCharge ? { weight: fixedCharge.weight, amount: fc } : null,
       zones, top3Rates,
-      bestOverallRate: { zone: best.zone, country: best.country, service: best.service, bestRate: best.bestRate },
+      bestOverallRate: { zone: best.zone, country: best.country, service: best.service, deliveryTime: best.deliveryTime, bestRate: best.bestRate },
       allRates,
     },
   };

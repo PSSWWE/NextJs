@@ -240,6 +240,7 @@ export function ServicesAndStatusesView() {
     mode: "Air",
     currency: "USD",
     status: "Active" as "Active" | "Inactive",
+    deliveryTime: "__none__",
   });
   const [serviceSaving, setServiceSaving] = useState(false);
 
@@ -420,7 +421,7 @@ export function ServicesAndStatusesView() {
 
   const openAddService = () => {
     setEditingService(null);
-    setServiceForm({ name: "", code: "", mode: "Air", currency: "USD", status: "Active" });
+    setServiceForm({ name: "", code: "", mode: "Air", currency: "USD", status: "Active", deliveryTime: "__none__" });
     setServiceDialog(true);
   };
 
@@ -432,6 +433,7 @@ export function ServicesAndStatusesView() {
       mode: item.mode || "Air",
       currency: item.currency || "USD",
       status: item.status === "Inactive" ? "Inactive" : "Active",
+      deliveryTime: item.deliveryTime || "__none__",
     });
     setServiceDialog(true);
   };
@@ -592,9 +594,9 @@ export function ServicesAndStatusesView() {
           ),
         ].join("\n")
       : [
-          ["Service", "Code", "Mode", "Status", "Shipments", "Zones", "Rates", "Vendors"].join(","),
+          ["Service", "Code", "Mode", "Delivery Time", "Status", "Shipments", "Zones", "Rates", "Vendors"].join(","),
           ...data.services.map((sv) =>
-            [sv.name, sv.code ?? "", sv.mode ?? "", sv.status ?? "Active", sv.shipmentCount ?? 0, sv.zoneCount ?? 0, sv.rateCount ?? 0, sv.vendorCount ?? 0]
+            [sv.name, sv.code ?? "", sv.mode ?? "", sv.deliveryTime ?? "", sv.status ?? "Active", sv.shipmentCount ?? 0, sv.zoneCount ?? 0, sv.rateCount ?? 0, sv.vendorCount ?? 0]
               .map(escapeCsvCell)
               .join(",")
           ),
@@ -859,6 +861,7 @@ export function ServicesAndStatusesView() {
                   <tr>
                     <th className="px-3.5 py-2">Service</th>
                     <th className="px-3 py-2">Mode</th>
+                    <th className="px-3 py-2">Delivery Time</th>
                     <th className="px-3 py-2 text-right">Shipments</th>
                     <th className="px-3 py-2 text-right">Zones</th>
                     <th className="px-3 py-2 text-right">Rates</th>
@@ -869,7 +872,7 @@ export function ServicesAndStatusesView() {
                 <tbody className="divide-y divide-border/60">
                   {(data?.services ?? []).length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="py-8 text-center text-xs text-muted-foreground">
+                      <td colSpan={8} className="py-8 text-center text-xs text-muted-foreground">
                         No services configured yet.
                       </td>
                     </tr>
@@ -878,6 +881,16 @@ export function ServicesAndStatusesView() {
                       <tr key={sv.id} className="hover:bg-slate-50/70 dark:hover:bg-zinc-900/50">
                         <td className="px-3.5 py-2 font-semibold text-slate-900 dark:text-white">{sv.name}</td>
                         <td className="px-3 py-2">{sv.mode || "Air"}</td>
+                        <td className="px-3 py-2">
+                          {sv.deliveryTime ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sky-50 text-sky-700 border border-sky-200 dark:bg-sky-950/40 dark:text-sky-300 dark:border-sky-900">
+                              <Clock className="w-2.5 h-2.5" />
+                              {sv.deliveryTime}
+                            </span>
+                          ) : (
+                            <span className="text-[11px] text-muted-foreground">—</span>
+                          )}
+                        </td>
                         <td className="px-3 py-2 text-right tabular-nums">{formatExactNumber(sv.shipmentCount)}</td>
                         <td className="px-3 py-2 text-right tabular-nums">{formatExactNumber(sv.zoneCount)}</td>
                         <td className="px-3 py-2 text-right tabular-nums">{formatExactNumber(sv.rateCount)}</td>
@@ -1105,6 +1118,7 @@ export function ServicesAndStatusesView() {
                       <th className="px-3.5 py-2">Service Name</th>
                       <th className="px-3 py-2">Code</th>
                       <th className="px-3 py-2">Mode</th>
+                      <th className="px-3 py-2">Delivery Time</th>
                       <th className="px-3 py-2 text-right">Shipments</th>
                       <th className="px-3 py-2 text-right">Zones</th>
                       <th className="px-3 py-2 text-right">Rates</th>
@@ -1116,7 +1130,7 @@ export function ServicesAndStatusesView() {
                   <tbody className="divide-y divide-border/60">
                     {filteredServices.length === 0 ? (
                       <tr>
-                        <td colSpan={9} className="py-10 text-center text-xs text-muted-foreground">
+                        <td colSpan={10} className="py-10 text-center text-xs text-muted-foreground">
                           No shipping services match your filter.
                         </td>
                       </tr>
@@ -1126,6 +1140,22 @@ export function ServicesAndStatusesView() {
                           <td className="px-3.5 py-2 font-bold text-[#0057FF] dark:text-sky-400">{sv.name}</td>
                           <td className="px-3 py-2 font-mono text-muted-foreground">{sv.code || toSlugCode(sv.name)}</td>
                           <td className="px-3 py-2"><Badge variant="outline" className="text-[10px]">{sv.mode || "Air"}</Badge></td>
+                          <td className="px-3 py-2">
+                            {sv.deliveryTime ? (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sky-50 text-sky-700 border border-sky-200 dark:bg-sky-950/40 dark:text-sky-300 dark:border-sky-900">
+                                <Clock className="w-2.5 h-2.5" />
+                                {sv.deliveryTime}
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => openEditService(sv)}
+                                className="text-[10px] font-medium text-muted-foreground hover:text-[#0057FF] underline decoration-dashed cursor-pointer"
+                              >
+                                Link time
+                              </button>
+                            )}
+                          </td>
                           <td className="px-3 py-2 text-right tabular-nums">{formatExactNumber(sv.shipmentCount)}</td>
                           <td className="px-3 py-2 text-right tabular-nums">{formatExactNumber(sv.zoneCount)}</td>
                           <td className="px-3 py-2 text-right tabular-nums">{formatExactNumber(sv.rateCount)}</td>
@@ -1277,6 +1307,11 @@ export function ServicesAndStatusesView() {
                             <span className="text-[10px] text-muted-foreground tabular-nums shrink-0">
                               ({formatExactNumber(item.shipmentCount)})
                             </span>
+                            {kind === "deliveryTime" && (item.serviceCount ?? 0) > 0 && (
+                              <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-semibold bg-sky-50 text-sky-700 border border-sky-200 dark:bg-sky-950/40 dark:text-sky-300 dark:border-sky-900 shrink-0">
+                                {item.serviceCount} {item.serviceCount === 1 ? "service" : "services"}
+                              </span>
+                            )}
                           </div>
                           <div className="inline-flex items-center gap-0.5 shrink-0">
                             <Button variant="ghost" size="icon" onClick={() => openEditCatalog(kind, item)} className="h-6 w-6 text-slate-500 hover:text-[#0057FF]">
@@ -1465,6 +1500,35 @@ export function ServicesAndStatusesView() {
                   </SelectContent>
                 </Select>
               </div>
+            </div>
+            <div>
+              <Label className="text-xs mb-1 block">Delivery Time (Rate Calculator Transit)</Label>
+              <Select
+                value={serviceForm.deliveryTime}
+                onValueChange={(deliveryTime) => setServiceForm((p) => ({ ...p, deliveryTime }))}
+              >
+                <SelectTrigger className="h-9 text-xs">
+                  <SelectValue placeholder="Select delivery time" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__none__">None (Auto estimate)</SelectItem>
+                  {(data?.deliveryTimes ?? []).map((dt) => (
+                    <SelectItem key={dt.id} value={dt.name}>
+                      {dt.name}
+                    </SelectItem>
+                  ))}
+                  {serviceForm.deliveryTime &&
+                    serviceForm.deliveryTime !== "__none__" &&
+                    !(data?.deliveryTimes ?? []).some((dt) => dt.name === serviceForm.deliveryTime) && (
+                      <SelectItem value={serviceForm.deliveryTime}>{serviceForm.deliveryTime}</SelectItem>
+                    )}
+                </SelectContent>
+              </Select>
+              <p className="text-[10px] text-muted-foreground mt-1">
+                {(data?.deliveryTimes ?? []).length > 0
+                  ? "Shown on Rate Calculator result cards and quotes for this service."
+                  : "Add transit windows in Catalogs & Hubs → Delivery Times to link one here."}
+              </p>
             </div>
           </div>
           <DialogFooter>

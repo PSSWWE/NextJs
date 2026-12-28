@@ -1,6 +1,10 @@
 import { prisma } from "@/lib/prisma";
 import { createHandler, ok } from "@/lib/api/handler";
 import { orgWhere } from "@/lib/core/tenant";
+import {
+  getServiceDeliveryTimesMap,
+  resolveServiceDeliveryTime,
+} from "@/lib/rates/serviceDeliveryTimes";
 import { sortStatusesByOrder } from "@/lib/settings/servicesStatusesUtils";
 
 export const GET = createHandler(
@@ -27,6 +31,7 @@ export const GET = createHandler(
       officeCounts,
       zoneGroups,
       rateGroups,
+      serviceDeliveryTimesMap,
     ] = await Promise.all([
       prisma.deliveryStatus.findMany({ where: base, orderBy: [{ order: "asc" }, { name: "asc" }] }),
       prisma.serviceMode.findMany({ where: base, orderBy: { name: "asc" } }),
@@ -46,6 +51,7 @@ export const GET = createHandler(
       prisma.shipment.groupBy({ by: ["office"], where: base, _count: { _all: true } }),
       prisma.zone.groupBy({ by: ["service"], where: base, _count: { _all: true } }),
       prisma.rate.groupBy({ by: ["vendor", "service"], where: base, _count: { _all: true } }),
+      getServiceDeliveryTimesMap(session.organizationId),
     ]);
 
     const toCountMap = (rows: Array<Record<string, unknown>>, keyField: string) => {
@@ -104,8 +110,14 @@ export const GET = createHandler(
       }))
     );
 
+    const linkedServicesByDelTime = new Map<string, number>();
     const enrichedServices = services.map((sv) => {
       const key = sv.name.toLowerCase();
+      const deliveryTime = resolveServiceDeliveryTime(serviceDeliveryTimesMap, sv.name);
+      if (deliveryTime) {
+        const dtKey = deliveryTime.toLowerCase();
+        linkedServicesByDelTime.set(dtKey, (linkedServicesByDelTime.get(dtKey) ?? 0) + 1);
+      }
       return {
         id: sv.id,
         name: sv.name,
@@ -113,6 +125,7 @@ export const GET = createHandler(
         mode: sv.mode,
         currency: sv.currency,
         status: sv.status,
+        deliveryTime,
         shipmentCount: serviceCountMap.get(key) ?? 0,
         zoneCount: zoneCountMap.get(key) ?? 0,
         rateCount: rateCountBySvc.get(key) ?? 0,
@@ -162,6 +175,7 @@ export const GET = createHandler(
         id: d.id,
         name: d.name,
         shipmentCount: delTimeCountMap.get(d.name.toLowerCase()) ?? 0,
+        serviceCount: linkedServicesByDelTime.get(d.name.toLowerCase()) ?? 0,
       })),
       packagingTypes: packagingTypes.map((p) => ({
         id: p.id,

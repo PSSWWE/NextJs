@@ -6,6 +6,7 @@ import { createHandler, ok } from "@/lib/api/handler";
 import { money } from "@/lib/core/format";
 import { getPublicToolsFlags, resolvePublicCatalogOrgId } from "@/lib/publicToolsConfig";
 import { normalizeRateZoneKey } from "@/lib/rates/parser";
+import { getServiceDeliveryTimesMap } from "@/lib/rates/serviceDeliveryTimes";
 import { ensureZoneIsActiveColumn } from "@/lib/rates/zoneSchemaGuard";
 import {
   getCountrySearchAliases,
@@ -325,6 +326,7 @@ export const POST = createHandler(
       vendorServices,
       originRemoteCarriers,
       destinationRemoteCarriers,
+      deliveryTimesMap,
     ] = await Promise.all([
       prisma.fixedCharge.findFirst({
         where: { organizationId: orgId, weight: weightNumber },
@@ -348,6 +350,7 @@ export const POST = createHandler(
       checkDestRemote
         ? findRemoteCarriersForLocation(remoteOrgId, body.destination, body.destinationCity, body.destinationZip)
         : Promise.resolve([]),
+      getServiceDeliveryTimesMap(orgId),
     ]);
 
     if (zoneRows.length === 0) {
@@ -433,7 +436,12 @@ export const POST = createHandler(
     const originRemoteSet = new Set(originRemoteCarriers);
     const allRemoteCarriers = Array.from(new Set([...originRemoteCarriers, ...destinationRemoteCarriers]));
 
-    const quotes: PublicRateQuote[] = enrichPublicRateQuotes(rawMatched, destRemoteSet, originRemoteSet);
+    const quotes: PublicRateQuote[] = enrichPublicRateQuotes(
+      rawMatched,
+      destRemoteSet,
+      originRemoteSet,
+      deliveryTimesMap
+    );
     const publicQuotes = quotes.map(({ basePrice: _b, fixedCharge: _fc, vendor: _v, ...rest }) => {
       void _b;
       void _fc;

@@ -18,8 +18,8 @@ import {
 import { toast } from "sonner";
 import { asyncError, asyncIdle, asyncLoading, asyncSuccess, type AsyncState } from "@/lib/stateMachines";
 
-type RateEntry = { zone: number; weight: number; price: number; vendor: string; service: string; originalPrice: number };
-type TopRate = { rank: number; zone: number; country: string; service: string; bestRate: { weight: number; price: number; vendor: string; originalPrice: number } };
+type RateEntry = { zone: number; weight: number; price: number; vendor: string; service: string; deliveryTime?: string | null; originalPrice: number };
+type TopRate = { rank: number; zone: number; country: string; service: string; deliveryTime?: string | null; bestRate: { weight: number; price: number; vendor: string; originalPrice: number } };
 type RateResults = { profitPercentage: number; fixedCharge: { weight: number; amount: number } | null; top3Rates: TopRate[]; zones: Omit<TopRate, "rank">[]; bestOverallRate: Omit<TopRate, "rank">; allRates: RateEntry[] };
 type ServiceTier = "express" | "standard" | "economy" | "all";
 
@@ -294,7 +294,7 @@ export default function RateCalculatorContent({ publicView = false }: { publicVi
                     {[
                       { Icon: Plane, title: getServiceTypeLabel(rate.service), sub: `Origin: ${getOriginFromService(rate.service)}`, bold: true },
                       { Icon: Home, title: "Collection", sub: "Sender address" },
-                      { Icon: Clock, title: "Delivery", sub: `on average ${getDeliveryDays(rate.service, tierTab === "express")}` },
+                      { Icon: Clock, title: "Delivery", sub: `on average ${rate.deliveryTime || getDeliveryDays(rate.service, tierTab === "express")}` },
                     ].map(({ Icon, title, sub, bold }) => (
                       <div key={title} className="flex flex-col items-center gap-px shrink-0">
                         <Icon className="w-4 h-4 sm:w-[18px] sm:h-[18px] text-slate-700" />
@@ -336,6 +336,12 @@ export default function RateCalculatorContent({ publicView = false }: { publicVi
                         <span className="hidden sm:inline">Country: {rate.country} | Zone: {rate.zone} | Service: {rate.service}</span>
                         <span className="sm:hidden">{rate.country} | Z{rate.zone} | {rate.service}</span>
                       </p>
+                      {rate.deliveryTime && (
+                        <p className={`text-xs mb-1 flex items-center gap-1 font-medium ${tone.sub}`}>
+                          <Clock className="w-3 h-3 shrink-0" />
+                          <span>{rate.deliveryTime}</span>
+                        </p>
+                      )}
                       {results.profitPercentage > 0 && (
                         <p className={`text-xs mb-1 ${tone.meta}`}>
                           <span className="hidden sm:inline">Profit: +{results.profitPercentage}% | Original: Rs. {rate.bestRate.originalPrice}</span>
@@ -380,6 +386,7 @@ export default function RateCalculatorContent({ publicView = false }: { publicVi
                       <th className="text-left py-2 px-2 sm:px-4">Vendor</th>
                       <th className="text-left py-2 px-2 sm:px-4">Zone</th>
                       <th className="text-left py-2 px-2 sm:px-4">Service</th>
+                      <th className="text-left py-2 px-2 sm:px-4">Delivery</th>
                       <th className="text-left py-2 px-2 sm:px-4">Weight (kg)</th>
                       {results.fixedCharge && !showFixedCharges && <th className="text-left py-2 px-2 sm:px-4">Fixed Charge (Rs.)</th>}
                       <th className="text-left py-2 px-2 sm:px-4">Original Price (Rs.)</th>
@@ -397,6 +404,7 @@ export default function RateCalculatorContent({ publicView = false }: { publicVi
                           <td className="py-2 px-2 sm:px-4 font-medium">{rate.vendor}</td>
                           <td className="py-2 px-2 sm:px-4">{rate.zone}</td>
                           <td className="py-2 sm:px-4">{rate.service}</td>
+                          <td className="py-2 px-2 sm:px-4 whitespace-nowrap text-slate-600 dark:text-slate-300">{rate.deliveryTime || "—"}</td>
                           <td className="py-2 px-2 sm:px-4">{rate.weight}</td>
                           {results.fixedCharge && !showFixedCharges && <td className="py-2 px-2 sm:px-4 text-purple-600 dark:text-purple-400">{results.fixedCharge.amount}</td>}
                           <td className="py-2 px-2 sm:px-4 text-gray-600 dark:text-gray-400">{rate.originalPrice}</td>
