@@ -13,6 +13,7 @@ import {
   Printer,
   RotateCcw,
   Scale,
+  Search,
   Sparkles,
   Trash2,
 } from "lucide-react";
@@ -105,6 +106,7 @@ export default function VolumetricCalculatorContent() {
   const [packages, setPackages] = useState<PackageLineInput[]>([
     { id: "pkg-init-1", label: "Box 1", qty: 1, length: 40, width: 30, height: 30, actualWeight: 5 },
   ]);
+  const [hasSearched, setHasSearched] = useState(false);
   const [copied, setCopied] = useState(false);
 
   // Reverse ratio helper state
@@ -184,6 +186,19 @@ export default function VolumetricCalculatorContent() {
     toast.success(`Loaded "${tpl.name}" preset`);
   };
 
+  const handleSearch = () => {
+    const hasValidPackage = packages.some(
+      (p) =>
+        p.qty > 0 &&
+        (p.actualWeight > 0 || (p.length > 0 && p.width > 0 && p.height > 0))
+    );
+    if (!hasValidPackage) {
+      toast.error("Enter valid package dimensions or weight before searching.");
+      return;
+    }
+    setHasSearched(true);
+  };
+
   const handleReset = () => {
     setDimUnit("cm");
     setWeightUnit("kg");
@@ -196,6 +211,7 @@ export default function VolumetricCalculatorContent() {
     setRevW("");
     setRevH("");
     setRevVolWt("");
+    setHasSearched(false);
   };
 
   const handleCopySummary = async () => {
@@ -299,200 +315,188 @@ export default function VolumetricCalculatorContent() {
 
   return (
     <div className="space-y-4">
-      {/* Configuration Card */}
-      <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700/80 shadow-sm p-4 sm:p-5 space-y-4">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-blue-500/10 flex items-center justify-center text-[#0057FF] shrink-0">
-              <Calculator className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-base font-bold text-slate-900 dark:text-white leading-tight">
-                Ratio, Units &amp; Billing Rules
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Choose a carrier volumetric ratio, measurement units, and rounding step.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-1">
-              Quick Presets:
-            </span>
-            {QUICK_TEMPLATES.map((tpl) => (
-              <button
-                key={tpl.name}
-                type="button"
-                onClick={() => applyTemplate(tpl)}
-                className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 hover:bg-blue-50 hover:text-[#0057FF] text-slate-600 dark:bg-slate-800 dark:text-slate-300 transition-colors cursor-pointer"
-              >
-                {tpl.name}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Volumetric Ratio Preset Grid */}
-        <div className="grid grid-cols-2 lg:grid-cols-5 gap-2">
-          {RATIO_PRESETS.map((preset) => {
-            const active = presetId === preset.id;
-            return (
-              <button
-                key={preset.id}
-                type="button"
-                onClick={() => setPresetId(preset.id)}
-                className={`text-left p-2.5 rounded-xl border transition-all cursor-pointer ${
-                  active
-                    ? "bg-blue-50 border-[#0057FF] ring-1 ring-[#0057FF]/30 dark:bg-blue-950/30"
-                    : "bg-slate-50/70 border-slate-200 hover:border-blue-300 dark:bg-slate-800/40 dark:border-slate-700"
-                }`}
-              >
-                <p className="text-xs font-bold text-slate-900 dark:text-white leading-tight">
-                  {preset.shortLabel}
+      {/* Combined Ratio, Units, Billing Rules & Package Manifest Card */}
+      <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700/80 shadow-sm overflow-hidden">
+        <div className="p-4 sm:p-5 space-y-4">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-blue-500/10 flex items-center justify-center text-[#0057FF] shrink-0">
+                <Calculator className="w-5 h-5" />
+              </div>
+              <div>
+                <h2 className="text-base font-bold text-slate-900 dark:text-white leading-tight">
+                  Ratio, Units &amp; Billing Rules
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Choose a carrier volumetric ratio, measurement units, and rounding step.
                 </p>
-                <p className="text-[10px] text-slate-500 mt-0.5">{preset.imperialHint}</p>
-              </button>
-            );
-          })}
-          <button
-            type="button"
-            onClick={() => setPresetId("custom")}
-            className={`text-left p-2.5 rounded-xl border transition-all cursor-pointer ${
-              presetId === "custom"
-                ? "bg-indigo-50 border-indigo-600 ring-1 ring-indigo-600/30 dark:bg-indigo-950/30"
-                : "bg-slate-50/70 border-slate-200 hover:border-indigo-300 dark:bg-slate-800/40 dark:border-slate-700"
-            }`}
-          >
-            <p className="text-xs font-bold text-slate-900 dark:text-white leading-tight">
-              Custom Ratio
-            </p>
-            <p className="text-[10px] text-slate-500 mt-0.5">1 : {activeDivisor}</p>
-          </button>
-        </div>
-
-        {/* Controls row */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 items-end">
-          <div>
-            <Label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1 block">
-              Dimension Unit
-            </Label>
-            <Select value={dimUnit} onValueChange={(v) => setDimUnit(v as DimensionUnit)}>
-              <SelectTrigger className="h-9 text-xs rounded-lg">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="cm">Centimeters (cm)</SelectItem>
-                <SelectItem value="in">Inches (in)</SelectItem>
-                <SelectItem value="mm">Millimeters (mm)</SelectItem>
-                <SelectItem value="m">Meters (m)</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div>
-            <Label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1 block">
-              Weight Unit
-            </Label>
-            <Select value={weightUnit} onValueChange={(v) => setWeightUnit(v as WeightUnit)}>
-              <SelectTrigger className="h-9 text-xs rounded-lg">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="kg">Kilograms (kg)</SelectItem>
-                <SelectItem value="lb">Pounds (lb)</SelectItem>
-                <SelectItem value="g">Grams (g)</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div>
-            <Label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1 block">
-              Rounding Step
-            </Label>
-            <Select value={rounding} onValueChange={(v) => setRounding(v as RoundingMode)}>
-              <SelectTrigger className="h-9 text-xs rounded-lg">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="none">Exact (no rounding)</SelectItem>
-                <SelectItem value="half_kg">0.5 kg step (Express)</SelectItem>
-                <SelectItem value="one_kg">1.0 kg step (Air/Ceil)</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          {presetId === "custom" ? (
-            <div>
-              <Label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1 block">
-                Divisor (cm³/kg)
-              </Label>
-              <Input
-                type="number"
-                min="100"
-                step="100"
-                value={customDivisor}
-                onChange={(e) => setCustomDivisor(e.target.value)}
-                className="h-9 text-xs font-mono rounded-lg"
-              />
-            </div>
-          ) : (
-            <div>
-              <Label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1 block">
-                Active Divisor
-              </Label>
-              <div className="h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 flex items-center font-mono text-xs font-bold text-slate-700 dark:text-slate-200">
-                1 : {activeDivisor.toLocaleString()}
               </div>
             </div>
-          )}
 
-          <div>
-            <Label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1 block">
-              Rate / kg (optional)
-            </Label>
-            <div className="flex gap-1.5">
-              <Select value={currency} onValueChange={setCurrency}>
-                <SelectTrigger className="h-9 w-[72px] text-[11px] rounded-lg px-2 shrink-0">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-1">
+                Quick Presets:
+              </span>
+              {QUICK_TEMPLATES.map((tpl) => (
+                <button
+                  key={tpl.name}
+                  type="button"
+                  onClick={() => applyTemplate(tpl)}
+                  className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 hover:bg-blue-50 hover:text-[#0057FF] text-slate-600 dark:bg-slate-800 dark:text-slate-300 transition-colors cursor-pointer"
+                >
+                  {tpl.name}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Volumetric Ratio Preset Grid */}
+          <div className="grid grid-cols-2 lg:grid-cols-5 gap-2">
+            {RATIO_PRESETS.map((preset) => {
+              const active = presetId === preset.id;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => setPresetId(preset.id)}
+                  className={`text-left p-2.5 rounded-xl border transition-all cursor-pointer ${
+                    active
+                      ? "bg-blue-50 border-[#0057FF] ring-1 ring-[#0057FF]/30 dark:bg-blue-950/30"
+                      : "bg-slate-50/70 border-slate-200 hover:border-blue-300 dark:bg-slate-800/40 dark:border-slate-700"
+                  }`}
+                >
+                  <p className="text-xs font-bold text-slate-900 dark:text-white leading-tight">
+                    {preset.shortLabel}
+                  </p>
+                  <p className="text-[10px] text-slate-500 mt-0.5">{preset.imperialHint}</p>
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => setPresetId("custom")}
+              className={`text-left p-2.5 rounded-xl border transition-all cursor-pointer ${
+                presetId === "custom"
+                  ? "bg-indigo-50 border-indigo-600 ring-1 ring-indigo-600/30 dark:bg-indigo-950/30"
+                  : "bg-slate-50/70 border-slate-200 hover:border-indigo-300 dark:bg-slate-800/40 dark:border-slate-700"
+              }`}
+            >
+              <p className="text-xs font-bold text-slate-900 dark:text-white leading-tight">
+                Custom Ratio
+              </p>
+              <p className="text-[10px] text-slate-500 mt-0.5">1 : {activeDivisor}</p>
+            </button>
+          </div>
+
+          {/* Controls row */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 items-end">
+            <div>
+              <Label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1 block">
+                Dimension Unit
+              </Label>
+              <Select value={dimUnit} onValueChange={(v) => setDimUnit(v as DimensionUnit)}>
+                <SelectTrigger className="h-9 text-xs rounded-lg">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {CURRENCIES.map((c) => (
-                    <SelectItem key={c} value={c}>
-                      {c}
-                    </SelectItem>
-                  ))}
+                  <SelectItem value="cm">Centimeters (cm)</SelectItem>
+                  <SelectItem value="in">Inches (in)</SelectItem>
+                  <SelectItem value="mm">Millimeters (mm)</SelectItem>
+                  <SelectItem value="m">Meters (m)</SelectItem>
                 </SelectContent>
               </Select>
-              <Input
-                type="number"
-                min="0"
-                step="0.01"
-                placeholder="0.00"
-                value={ratePerKg}
-                onChange={(e) => setRatePerKg(e.target.value)}
-                className="h-9 text-xs rounded-lg"
-              />
+            </div>
+
+            <div>
+              <Label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1 block">
+                Weight Unit
+              </Label>
+              <Select value={weightUnit} onValueChange={(v) => setWeightUnit(v as WeightUnit)}>
+                <SelectTrigger className="h-9 text-xs rounded-lg">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="kg">Kilograms (kg)</SelectItem>
+                  <SelectItem value="lb">Pounds (lb)</SelectItem>
+                  <SelectItem value="g">Grams (g)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div>
+              <Label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1 block">
+                Rounding Step
+              </Label>
+              <Select value={rounding} onValueChange={(v) => setRounding(v as RoundingMode)}>
+                <SelectTrigger className="h-9 text-xs rounded-lg">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">Exact (no rounding)</SelectItem>
+                  <SelectItem value="half_kg">0.5 kg step (Express)</SelectItem>
+                  <SelectItem value="one_kg">1.0 kg step (Air/Ceil)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {presetId === "custom" ? (
+              <div>
+                <Label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1 block">
+                  Divisor (cm³/kg)
+                </Label>
+                <Input
+                  type="number"
+                  min="100"
+                  step="100"
+                  value={customDivisor}
+                  onChange={(e) => setCustomDivisor(e.target.value)}
+                  className="h-9 text-xs font-mono rounded-lg"
+                />
+              </div>
+            ) : (
+              <div>
+                <Label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1 block">
+                  Active Divisor
+                </Label>
+                <div className="h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 flex items-center font-mono text-xs font-bold text-slate-700 dark:text-slate-200">
+                  1 : {activeDivisor.toLocaleString()}
+                </div>
+              </div>
+            )}
+
+            <div>
+              <Label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1 block">
+                Rate / kg (optional)
+              </Label>
+              <div className="flex gap-1.5">
+                <Select value={currency} onValueChange={setCurrency}>
+                  <SelectTrigger className="h-9 w-[72px] text-[11px] rounded-lg px-2 shrink-0">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {CURRENCIES.map((c) => (
+                      <SelectItem key={c} value={c}>
+                        {c}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  placeholder="0.00"
+                  value={ratePerKg}
+                  onChange={(e) => setRatePerKg(e.target.value)}
+                  className="h-9 text-xs rounded-lg"
+                />
+              </div>
             </div>
           </div>
-
-          <div className="flex gap-1.5">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handleReset}
-              className="h-9 flex-1 text-xs font-semibold rounded-lg"
-            >
-              <RotateCcw className="w-3.5 h-3.5 mr-1" />
-              Reset
-            </Button>
-          </div>
         </div>
-      </div>
 
-      {/* Multi-Package Manifest */}
-      <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700/80 shadow-sm overflow-hidden">
-        <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+        {/* Multi-Package Manifest Section */}
+        <div className="px-4 py-3 border-t border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-50/40 dark:bg-slate-800/20">
           <div className="flex items-center gap-2">
             <Layers className="w-4 h-4 text-[#0057FF]" />
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">
@@ -637,8 +641,36 @@ export default function VolumetricCalculatorContent() {
             </tbody>
           </table>
         </div>
+
+        {/* Action Bar: Reset & Search */}
+        <div className="px-4 sm:px-5 py-3 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Configure ratio and package dimensions, then click <span className="font-semibold text-slate-700 dark:text-slate-200">Search</span> to view full weight breakdown and mode comparisons.
+          </p>
+          <div className="flex items-center justify-end gap-2 shrink-0">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleReset}
+              className="h-9 px-4 text-xs font-semibold rounded-lg cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5 mr-1.5" />
+              Reset
+            </Button>
+            <Button
+              type="button"
+              onClick={handleSearch}
+              className="h-9 px-5 text-xs font-semibold rounded-lg bg-[#0057FF] hover:bg-[#0046D5] text-white cursor-pointer"
+            >
+              <Search className="w-3.5 h-3.5 mr-1.5" />
+              Search
+            </Button>
+          </div>
+        </div>
       </div>
 
+      {hasSearched && (
+        <>
       {/* Live Alerts */}
       {result.totalAlerts.length > 0 && (
         <div className="rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50/80 dark:bg-amber-950/30 px-4 py-2.5 flex flex-wrap items-center gap-2 text-xs text-amber-800 dark:text-amber-300">
@@ -984,6 +1016,8 @@ export default function VolumetricCalculatorContent() {
           </p>
         </div>
       </div>
+        </>
+      )}
     </div>
   );
 }
