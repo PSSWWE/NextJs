@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Check, CheckCircle2, Edit3, Plus, Trash2, XCircle } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Check, CheckCircle2, Database, Download, Edit3, Globe2, Plus, Trash2, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,19 +12,57 @@ import { Field, SelectField } from "@/components/dashboard/settings";
 import { useApiMutation, useApiQuery, useTableState } from "@/hooks";
 
 interface HsCodeItem { id: number; code: string; description: string; category?: string | null; active: boolean }
+interface GlobalSyncStatus {
+  version: string;
+  totalGlobal: number;
+  sectionsCount: number;
+  chaptersCount: number;
+  existingCount: number;
+  syncedGlobal: number;
+  missingCount: number;
+}
 
-const DEFAULT_CATEGORIES = ["Food & Beverage", "Pharmaceuticals", "Cosmetics", "Packaging", "Apparel", "General"];
+const DEFAULT_CATEGORIES = [
+  "Live Animals & Animal Products",
+  "Vegetable & Food Products",
+  "Fats, Oils & Waxes",
+  "Food & Beverage",
+  "Mineral Products",
+  "Chemicals & Pharmaceuticals",
+  "Plastics & Rubber",
+  "Leather & Travel Goods",
+  "Wood, Cork & Straw",
+  "Paper & Printed Material",
+  "Textiles & Apparel",
+  "Footwear & Headgear",
+  "Stone, Ceramic & Glass",
+  "Pearls, Stones & Jewelry",
+  "Base Metals & Hardware",
+  "Machinery & Electronics",
+  "Vehicles & Transport",
+  "Precision, Medical & Optics",
+  "Arms & Ammunition",
+  "Furniture & Misc Goods",
+  "Art, Collectibles & Antiques",
+  "Pharmaceuticals",
+  "Cosmetics",
+  "Packaging",
+  "Apparel",
+  "General",
+];
 const EMPTY_FORM = { code: "", description: "", category: "General", active: true };
 
 export default function HsCodesPage() {
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [bulkBusy, setBulkBusy] = useState(false);
+  const [importingGlobal, setImportingGlobal] = useState(false);
+  const [syncStatus, setSyncStatus] = useState<GlobalSyncStatus | null>(null);
   const [openModal, setOpenModal] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [form, setForm] = useState(EMPTY_FORM);
 
-  const table = useTableState<string, number>({ initialPageSize: 10, debounceMs: 150 });
+  const table = useTableState<string, number>({ initialPageSize: 25, debounceMs: 150 });
   const { data: hscodes = [], loading, refetch } = useApiQuery<HsCodeItem[]>("/api/settings/hscodes", undefined, {
     staleTimeMs: 30_000,
     select: (d) => (Array.isArray(d) ? d : []),
@@ -33,6 +71,51 @@ export default function HsCodesPage() {
   const { mutate: requestHs, loading: saving } = useApiMutation<Record<string, unknown>>("/api/settings/hscodes", {
     toastError: true,
   });
+
+  const loadSyncStatus = useCallback(async () => {
+    try {
+      const res = await fetch("/api/settings/hscodes/import-global", { cache: "no-store" });
+      if (!res.ok) return;
+      const json = (await res.json()) as GlobalSyncStatus & { success?: boolean };
+      if (json.success) setSyncStatus(json);
+    } catch {
+      /* non-fatal */
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadSyncStatus();
+  }, [loadSyncStatus]);
+
+  const handleImportGlobal = async () => {
+    setImportingGlobal(true);
+    try {
+      const res = await fetch("/api/settings/hscodes/import-global", { method: "POST" });
+      const json = (await res.json().catch(() => ({}))) as {
+        success?: boolean;
+        error?: string;
+        inserted?: number;
+        alreadyPresent?: number;
+        totalGlobal?: number;
+        version?: string;
+      };
+      if (!res.ok || !json.success) {
+        toast.error(json.error || "Failed to import global HS codes");
+        return;
+      }
+      const inserted = Number(json.inserted ?? 0);
+      toast.success(
+        inserted > 0
+          ? `Imported ${inserted.toLocaleString("en-US")} new global ${json.version || "HS 2022"} codes!`
+          : `All ${(json.totalGlobal ?? 0).toLocaleString("en-US")} global HS codes are already loaded.`
+      );
+      await Promise.all([refetch(), loadSyncStatus()]);
+    } catch {
+      toast.error("Network error while importing global HS codes");
+    } finally {
+      setImportingGlobal(false);
+    }
+  };
 
   const categories = useMemo(() => {
     const set = new Set(DEFAULT_CATEGORIES);
@@ -124,7 +207,51 @@ export default function HsCodesPage() {
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 xl:p-10 w-full min-w-0 max-w-full overflow-x-hidden bg-gray-50 dark:bg-zinc-950 min-h-[calc(100vh-64px)]">
-      <PageHeader showBackButton backHref="/dashboard/settings" title="HS Codes Configuration" description="Manage HS codes for international shipments and customs clearance." />
+      <PageHeader showBackButton backHref="/dashboard/settings" title="HS Codes Configuration" description="Manage global WCO HS 2022 and custom HS codes for international shipments and customs clearance." />
+
+      <div className="mb-4 rounded-xl border border-slate-200/90 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+        <div className="flex items-start sm:items-center gap-3 min-w-0">
+          <div className="w-9 h-9 rounded-lg bg-[#0057FF]/10 text-[#0057FF] flex items-center justify-center shrink-0">
+            <Globe2 className="w-4 h-4" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white flex flex-wrap items-center gap-2">
+              <span>Global WCO {syncStatus?.version || "HS 2022"} Catalog</span>
+              {syncStatus && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200 dark:bg-sky-950/40 dark:text-sky-300 dark:border-sky-900 tabular-nums">
+                  <Database className="w-3 h-3" />
+                  {syncStatus.syncedGlobal.toLocaleString("en-US")} / {syncStatus.totalGlobal.toLocaleString("en-US")} synced
+                </span>
+              )}
+            </p>
+            <p className="text-[11px] text-muted-foreground">
+              {syncStatus
+                ? syncStatus.missingCount > 0
+                  ? `${syncStatus.missingCount.toLocaleString("en-US")} global 6-digit codes across ${syncStatus.chaptersCount} chapters are ready to import without overwriting custom codes.`
+                  : `Complete catalog synced across ${syncStatus.sectionsCount} sections and ${syncStatus.chaptersCount} chapters (${syncStatus.existingCount.toLocaleString("en-US")} total records).`
+                : "One-click import of all official global 6-digit HS codes (Chapters 01–97) into this organization."}
+            </p>
+          </div>
+        </div>
+        <Button
+          type="button"
+          variant={syncStatus && syncStatus.missingCount === 0 ? "outline" : "default"}
+          disabled={importingGlobal}
+          onClick={() => void handleImportGlobal()}
+          className={`h-9 px-4 text-xs font-semibold rounded-lg shrink-0 gap-1.5 cursor-pointer ${
+            syncStatus && syncStatus.missingCount === 0
+              ? ""
+              : "bg-[#0057FF] hover:bg-[#0046D5] text-white"
+          }`}
+        >
+          <Download className="w-3.5 h-3.5" />
+          {importingGlobal
+            ? "Importing Global Codes..."
+            : syncStatus && syncStatus.missingCount === 0
+              ? "Re-sync Global HS Codes"
+              : "Import Global HS Codes"}
+        </Button>
+      </div>
 
       <FilterBar
         search={table.searchTerm}
