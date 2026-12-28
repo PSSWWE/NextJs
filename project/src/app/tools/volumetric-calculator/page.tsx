@@ -9,11 +9,15 @@ export default function VolumetricCalculatorPage() {
     <PublicToolShell
       breadcrumbLabel="Volumetric & chargeable calculator"
       toolFlag="volumetric"
-      containerClassName="w-full max-w-6xl mx-auto"
-      wrapperClassName="min-h-screen bg-slate-50 py-8 sm:py-10 px-2 sm:px-3 lg:px-4"
-      breadcrumbClassName="mb-4 text-sm text-slate-500"
+      containerClassName="w-full max-w-7xl mx-auto"
+      wrapperClassName="min-h-screen bg-slate-50 py-8 sm:py-10 px-4"
+      breadcrumbClassName="mb-4 text-sm text-slate-500 text-left"
     >
-      <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }}>
+      <motion.div
+        initial={{ opacity: 0, y: 18 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="max-w-6xl mx-auto"
+      >
         <div className="text-center mb-7">
           <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold leading-tight">
             <span className="bg-linear-to-r from-[#0057FF] to-sky-500 bg-clip-text text-transparent">
