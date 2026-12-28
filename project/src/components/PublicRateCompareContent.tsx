@@ -169,7 +169,7 @@ export default function PublicRateCompareContent() {
     { id: "rc-init-1", label: "Box 1", qty: 1, length: 0, width: 0, height: 0, actualWeight: 0 },
   ]);
 
-  const [shippingAs, setShippingAs] = useState<"individual" | "business">("business");
+  const [shippingAs, setShippingAs] = useState<"individual" | "business">("individual");
   const [isImportShipment, setIsImportShipment] = useState(false);
   const [isBusinessAddress, setIsBusinessAddress] = useState(false);
   const [step2Open, setStep2Open] = useState(false);
@@ -365,8 +365,24 @@ export default function PublicRateCompareContent() {
     }
   };
 
+  const handleToggleImport = (checked: boolean) => {
+    setIsImportShipment(checked);
+    const prevOrigin = origin;
+    const prevOriginCity = originCity;
+    const prevOriginZip = originZip;
+    setOrigin(destination);
+    setOriginCity(destinationCity);
+    setOriginZip(destinationZip);
+    setDestination(prevOrigin);
+    setDestinationCity(prevOriginCity);
+    setDestinationZip(prevOriginZip);
+    setResult(null);
+    setError(null);
+    setCompareIds([]);
+  };
+
   const handleReset = () => {
-    setShippingAs("business");
+    setShippingAs("individual");
     setIsImportShipment(false);
     setIsBusinessAddress(false);
     setOrigin("Pakistan");
@@ -514,7 +530,7 @@ export default function PublicRateCompareContent() {
               <input
                 type="checkbox"
                 checked={isImportShipment}
-                onChange={(e) => setIsImportShipment(e.target.checked)}
+                onChange={(e) => handleToggleImport(e.target.checked)}
                 className="h-4 w-4 rounded border-slate-300 accent-[#0057FF] cursor-pointer"
               />
               <span>Create an import shipment</span>
@@ -581,6 +597,7 @@ export default function PublicRateCompareContent() {
                 country={origin}
                 city={originCity}
                 postalCode={originZip}
+                disableWhenNoCountry
                 onCountryChange={(v) => {
                   setOrigin(v);
                   setOriginCity("");
