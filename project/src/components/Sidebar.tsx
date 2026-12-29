@@ -6,7 +6,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import {
   Users, Package, Settings, BarChart2, ShoppingCart, LayoutGrid, Globe, Truck, Plus,
   DollarSign, ChevronDown, ChevronUp, User, Building2, Search, FileText, FileCode,
-  CreditCard, Book, BookOpen, ClipboardList, TrendingUp, Mail, Wallet,
+  CreditCard, Book, BookOpen, ClipboardList, TrendingUp, Mail, Wallet, Share2,
   ArrowDownCircle, ArrowUpCircle, UserCheck, Crown, Palette, PieChart, ShieldCheck, KeyRound, Sliders,
 } from "lucide-react";
 import { usePermissions } from "@/components/PermissionContext";
@@ -256,7 +256,7 @@ export default function Sidebar({ isOpen }: { isOpen: boolean }) {
 
           {isSuperAdmin && renderTopLink(
             "/dashboard/saas/organizations", "SaaS Admin", Crown,
-            pathname.startsWith("/dashboard/saas") && !pathname.startsWith("/dashboard/saas/pending-approvals") && !pathname.startsWith("/dashboard/saas/carriers"),
+            pathname.startsWith("/dashboard/saas") && !pathname.startsWith("/dashboard/saas/pending-approvals") && !pathname.startsWith("/dashboard/saas/carriers") && !pathname.startsWith("/dashboard/saas/social-media"),
             { count: expiredTrialsCount, color: "bg-rose-500", pulse: true, title: `${expiredTrialsCount} expired trial${expiredTrialsCount === 1 ? "" : "s"}` }
           )}
 
@@ -264,6 +264,11 @@ export default function Sidebar({ isOpen }: { isOpen: boolean }) {
             "/dashboard/saas/pending-approvals", "Approvals", UserCheck,
             pathname.startsWith("/dashboard/saas/pending-approvals"),
             { count: pendingApprovalsCount, color: "bg-amber-500" }
+          )}
+
+          {isSuperAdmin && renderTopLink(
+            "/dashboard/saas/social-media", "Social Media", Share2,
+            pathname.startsWith("/dashboard/saas/social-media")
           )}
 
           {hasPermission("view_shipments") && renderGroup(
