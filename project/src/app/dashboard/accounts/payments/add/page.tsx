@@ -272,7 +272,7 @@ export default function AddPaymentPage() {
                       }
                     }}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger className="w-full">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -291,7 +291,7 @@ export default function AddPaymentPage() {
                     value={formData.category}
                     onValueChange={(v) => setFormData((p) => ({ ...p, category: v }))}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger className="w-full">
                       <SelectValue placeholder="Select category" />
                     </SelectTrigger>
                     <SelectContent>
@@ -340,7 +340,7 @@ export default function AddPaymentPage() {
                       setFormData((p) => ({ ...p, paymentMethod: v }))
                     }
                   >
-                    <SelectTrigger>
+                    <SelectTrigger className="w-full">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -403,7 +403,7 @@ export default function AddPaymentPage() {
                       value={debitAccountId ? String(debitAccountId) : ""}
                       onValueChange={(v) => setDebitAccountId(parseInt(v, 10))}
                     >
-                      <SelectTrigger>
+                      <SelectTrigger className="w-full">
                         <SelectValue placeholder="Select debit account" />
                       </SelectTrigger>
                       <SelectContent>
@@ -422,7 +422,7 @@ export default function AddPaymentPage() {
                       value={creditAccountId ? String(creditAccountId) : ""}
                       onValueChange={(v) => setCreditAccountId(parseInt(v, 10))}
                     >
-                      <SelectTrigger>
+                      <SelectTrigger className="w-full">
                         <SelectValue placeholder="Select credit account" />
                       </SelectTrigger>
                       <SelectContent>
