@@ -261,24 +261,24 @@ function ShipmentsPageContent() {
           title={title}
           description={`Manage your ${typeParam ? `${typeParam} ` : ""}shipments and track delivery status — ${scopeDesc}`}
           icon={<Truck className="w-8 h-8 text-blue-600" />}
-          className="mb-0"
+          className="mb-0 min-w-0 flex-1"
         />
-        <div className="flex flex-wrap items-center gap-2 bg-gray-100 dark:bg-gray-800 rounded-lg p-1">
+        <div className="flex flex-wrap xl:flex-nowrap items-center gap-1.5 bg-gray-100 dark:bg-gray-800 rounded-lg p-1 shrink-0 max-w-full overflow-x-auto">
           {statusTabs.map((t) => (
             <button
               key={t.key}
               type="button"
               onClick={() => { setDeliveryStatusFilter(t.key); table.setPage(1); }}
-              className={`px-3.5 py-1.5 text-xs font-medium rounded-md flex flex-col items-center min-w-[96px] transition-all cursor-pointer ${
+              className={`px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-md flex flex-col items-center min-w-[72px] whitespace-nowrap shrink-0 transition-all cursor-pointer ${
                 deliveryStatusFilter === t.key ? t.active : "text-gray-600 dark:text-gray-300 hover:bg-white/50 dark:hover:bg-zinc-700/40"
               }`}
             >
-              <span className={`text-lg font-bold tabular-nums ${t.num}`}>{t.count}</span>
+              <span className={`text-lg font-bold tabular-nums leading-tight ${t.num}`}>{t.count}</span>
               <span className="text-[11px] text-muted-foreground">{t.label}</span>
             </button>
           ))}
-          <div className="px-3.5 py-1.5 text-xs font-medium rounded-md flex flex-col items-center min-w-[110px] bg-slate-200/50 dark:bg-slate-700/50 border border-slate-300/30 select-none">
-            <span className="text-lg font-bold font-mono tabular-nums">{Math.round(Number(shipmentsRes?.totalValue ?? 0)).toLocaleString()}</span>
+          <div className="px-3 py-1.5 text-xs font-medium rounded-md flex flex-col items-center min-w-[96px] whitespace-nowrap shrink-0 bg-slate-200/50 dark:bg-slate-700/50 border border-slate-300/30 select-none">
+            <span className="text-lg font-bold font-mono tabular-nums leading-tight">{Math.round(Number(shipmentsRes?.totalValue ?? 0)).toLocaleString()}</span>
             <span className="text-[11px] text-muted-foreground">Total Value</span>
           </div>
         </div>
