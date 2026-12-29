@@ -409,7 +409,7 @@ export function InvoiceSettlementView({ mode }: { mode: SettlementMode }) {
                   setPage(1);
                 }}
               >
-                <SelectTrigger>
+                <SelectTrigger className="w-full">
                   <SelectValue placeholder="Status" />
                 </SelectTrigger>
                 <SelectContent>
@@ -584,7 +584,7 @@ export function InvoiceSettlementView({ mode }: { mode: SettlementMode }) {
                 if (accountsInitialized) applyDefaultAccounts(accounts, v);
               }}
             >
-              <SelectTrigger>
+              <SelectTrigger className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -632,7 +632,7 @@ export function InvoiceSettlementView({ mode }: { mode: SettlementMode }) {
               value={debitAccountId ? String(debitAccountId) : ""}
               onValueChange={(v) => setDebitAccountId(parseInt(v, 10))}
             >
-              <SelectTrigger>
+              <SelectTrigger className="w-full">
                 <SelectValue placeholder="Select debit account" />
               </SelectTrigger>
               <SelectContent>
@@ -654,7 +654,7 @@ export function InvoiceSettlementView({ mode }: { mode: SettlementMode }) {
               value={creditAccountId ? String(creditAccountId) : ""}
               onValueChange={(v) => setCreditAccountId(parseInt(v, 10))}
             >
-              <SelectTrigger>
+              <SelectTrigger className="w-full">
                 <SelectValue placeholder="Select credit account" />
               </SelectTrigger>
               <SelectContent>
