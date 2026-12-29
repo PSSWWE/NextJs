@@ -1,9 +1,15 @@
 import { prisma } from "@/lib/prisma";
+import type { MetaCredentials } from "@/lib/saas/metaGraphClient";
 import {
   buildSeoSameAsValue,
   DEFAULT_30_DAY_ROADMAP,
   DEFAULT_SOCIAL_PAGES,
   SOCIAL_PLATFORM_IDS,
+  STARTER_AD_CAMPAIGNS,
+  type AdCampaignObjective,
+  type AdCampaignStatus,
+  type MetaConnectionPublic,
+  type SocialAdCampaign,
   type SocialContentFormat,
   type SocialMediaPayload,
   type SocialPageConfig,
@@ -15,6 +21,8 @@ import {
 const SOCIAL_PREFIX = "social:";
 const PAGE_PREFIX = "social:page:";
 const POST_PREFIX = "social:post:";
+const CAMPAIGN_PREFIX = "social:campaign:";
+const META_PREFIX = "social:meta:";
 const CHUNK_LEN = 180;
 const MAX_KEY_LEN = 190;
 
@@ -72,6 +80,81 @@ export function sanitizeId(raw: string): string {
     .slice(0, 48);
 }
 
+export function maskSecretToken(token: string): string {
+  const trimmed = token.trim();
+  if (!trimmed) return "";
+  if (trimmed.length <= 8) return "••••••••";
+  return `${trimmed.slice(0, 4)}••••${trimmed.slice(-4)}`;
+}
+
+function extractMetaPublic(kv: Map<string, string>): MetaConnectionPublic {
+  const rawToken = readChunkedField(kv, `${META_PREFIX}accessToken`);
+  return {
+    graphVersion: kv.get(`${META_PREFIX}graphVersion`) || "v21.0",
+    fbPageId: kv.get(`${META_PREFIX}fbPageId`) || "",
+    fbPageName: kv.get(`${META_PREFIX}fbPageName`) || "",
+    igBusinessId: kv.get(`${META_PREFIX}igBusinessId`) || "",
+    igUsername: kv.get(`${META_PREFIX}igUsername`) || "",
+    adAccountId: kv.get(`${META_PREFIX}adAccountId`) || "",
+    hasAccessToken: Boolean(rawToken),
+    maskedToken: maskSecretToken(rawToken),
+    lastCheckedAt: kv.get(`${META_PREFIX}lastCheckedAt`) || "",
+    lastSyncAt: kv.get(`${META_PREFIX}lastSyncAt`) || "",
+  };
+}
+
+export async function getMetaCredentialsInternal(): Promise<MetaCredentials> {
+  const rows = await prisma.appSetting.findMany({
+    where: { key: { startsWith: META_PREFIX } },
+  });
+  const kv = new Map<string, string>(rows.map((r) => [r.key, r.value]));
+  return {
+    graphVersion: kv.get(`${META_PREFIX}graphVersion`) || "v21.0",
+    fbPageId: kv.get(`${META_PREFIX}fbPageId`) || "",
+    igBusinessId: kv.get(`${META_PREFIX}igBusinessId`) || "",
+    adAccountId: kv.get(`${META_PREFIX}adAccountId`) || "",
+    accessToken: readChunkedField(kv, `${META_PREFIX}accessToken`),
+  };
+}
+
+export async function saveMetaConfig(input: {
+  graphVersion?: string;
+  fbPageId?: string;
+  fbPageName?: string;
+  igBusinessId?: string;
+  igUsername?: string;
+  adAccountId?: string;
+  accessToken?: string;
+  clearToken?: boolean;
+  lastCheckedAt?: string;
+  lastSyncAt?: string;
+}): Promise<void> {
+  const rows = await prisma.appSetting.findMany({
+    where: { key: { startsWith: META_PREFIX } },
+  });
+  const kv = new Map<string, string>(rows.map((r) => [r.key, r.value]));
+  const existingToken = readChunkedField(kv, `${META_PREFIX}accessToken`);
+
+  const nextToken = input.clearToken
+    ? ""
+    : input.accessToken?.trim()
+      ? input.accessToken.trim()
+      : existingToken;
+
+  const entries: Array<{ key: string; value: string }> = [
+    ...buildChunkedPairs(`${META_PREFIX}graphVersion`, (input.graphVersion ?? kv.get(`${META_PREFIX}graphVersion`) ?? "v21.0").trim() || "v21.0"),
+    ...buildChunkedPairs(`${META_PREFIX}fbPageId`, (input.fbPageId ?? kv.get(`${META_PREFIX}fbPageId`) ?? "").trim()),
+    ...buildChunkedPairs(`${META_PREFIX}fbPageName`, (input.fbPageName ?? kv.get(`${META_PREFIX}fbPageName`) ?? "").trim()),
+    ...buildChunkedPairs(`${META_PREFIX}igBusinessId`, (input.igBusinessId ?? kv.get(`${META_PREFIX}igBusinessId`) ?? "").trim()),
+    ...buildChunkedPairs(`${META_PREFIX}igUsername`, (input.igUsername ?? kv.get(`${META_PREFIX}igUsername`) ?? "").trim()),
+    ...buildChunkedPairs(`${META_PREFIX}adAccountId`, (input.adAccountId ?? kv.get(`${META_PREFIX}adAccountId`) ?? "").trim()),
+    ...buildChunkedPairs(`${META_PREFIX}accessToken`, nextToken),
+    ...buildChunkedPairs(`${META_PREFIX}lastCheckedAt`, input.lastCheckedAt ?? kv.get(`${META_PREFIX}lastCheckedAt`) ?? ""),
+    ...buildChunkedPairs(`${META_PREFIX}lastSyncAt`, input.lastSyncAt ?? kv.get(`${META_PREFIX}lastSyncAt`) ?? ""),
+  ];
+  await replacePrefixRows(META_PREFIX, entries);
+}
+
 export async function getSocialMediaState(): Promise<SocialMediaPayload> {
   const rows = await prisma.appSetting.findMany({
     where: { key: { startsWith: SOCIAL_PREFIX } },
@@ -100,11 +183,17 @@ export async function getSocialMediaState(): Promise<SocialMediaPayload> {
   });
 
   const postIds = new Set<string>();
+  const campaignIds = new Set<string>();
   for (const r of rows) {
-    if (!r.key.startsWith(POST_PREFIX)) continue;
-    const rest = r.key.slice(POST_PREFIX.length);
-    const colonIdx = rest.indexOf(":");
-    if (colonIdx > 0) postIds.add(rest.slice(0, colonIdx));
+    if (r.key.startsWith(POST_PREFIX)) {
+      const rest = r.key.slice(POST_PREFIX.length);
+      const colonIdx = rest.indexOf(":");
+      if (colonIdx > 0) postIds.add(rest.slice(0, colonIdx));
+    } else if (r.key.startsWith(CAMPAIGN_PREFIX)) {
+      const rest = r.key.slice(CAMPAIGN_PREFIX.length);
+      const colonIdx = rest.indexOf(":");
+      if (colonIdx > 0) campaignIds.add(rest.slice(0, colonIdx));
+    }
   }
 
   const posts: SocialPostItem[] = [];
@@ -131,18 +220,58 @@ export async function getSocialMediaState(): Promise<SocialMediaPayload> {
       caption: readChunkedField(kv, `${base}caption`),
       hashtags: readChunkedField(kv, `${base}hashtags`),
       ctaUrl: readChunkedField(kv, `${base}ctaUrl`),
+      imageUrl: readChunkedField(kv, `${base}imageUrl`),
+      externalPostId: readChunkedField(kv, `${base}externalPostId`),
+      publishedAt: kv.get(`${base}publishedAt`) || "",
       postTimePkt: kv.get(`${base}postTimePkt`) || "8:00 PM PKT",
       status: validStatus,
       notes: readChunkedField(kv, `${base}notes`),
       updatedAt: kv.get(`${base}updatedAt`) || "",
     });
   }
-
   posts.sort((a, b) => a.day - b.day || a.id.localeCompare(b.id));
+
+  const campaigns: SocialAdCampaign[] = [];
+  for (const id of campaignIds) {
+    const base = `${CAMPAIGN_PREFIX}${id}:`;
+    const name = readChunkedField(kv, `${base}name`);
+    if (!name) continue;
+    const platRaw = (kv.get(`${base}platform`) || "meta_both") as SocialPlatformId | "meta_both";
+    const objRaw = (kv.get(`${base}objective`) || "traffic") as AdCampaignObjective;
+    const statusRaw = (kv.get(`${base}status`) || "draft") as AdCampaignStatus;
+    const srcRaw = kv.get(`${base}source`) === "meta" ? "meta" : "manual";
+
+    campaigns.push({
+      id,
+      name,
+      platform: platRaw,
+      objective: objRaw,
+      status: statusRaw,
+      currency: kv.get(`${base}currency`) || "PKR",
+      dailyBudget: Number(kv.get(`${base}dailyBudget`) ?? 0) || 0,
+      spend: Number(kv.get(`${base}spend`) ?? 0) || 0,
+      impressions: parseInt(kv.get(`${base}impressions`) || "0", 10) || 0,
+      clicks: parseInt(kv.get(`${base}clicks`) || "0", 10) || 0,
+      leads: parseInt(kv.get(`${base}leads`) || "0", 10) || 0,
+      signups: parseInt(kv.get(`${base}signups`) || "0", 10) || 0,
+      audience: readChunkedField(kv, `${base}audience`),
+      landingUrl: readChunkedField(kv, `${base}landingUrl`),
+      adCopy: readChunkedField(kv, `${base}adCopy`),
+      startDate: kv.get(`${base}startDate`) || "",
+      endDate: kv.get(`${base}endDate`) || "",
+      source: srcRaw,
+      externalId: kv.get(`${base}externalId`) || "",
+      notes: readChunkedField(kv, `${base}notes`),
+      updatedAt: kv.get(`${base}updatedAt`) || "",
+    });
+  }
+  campaigns.sort((a, b) => (a.status === "active" ? -1 : 1) - (b.status === "active" ? -1 : 1) || b.updatedAt.localeCompare(a.updatedAt));
 
   return {
     pages,
     posts,
+    campaigns,
+    metaConfig: extractMetaPublic(kv),
     seoSameAsValue: buildSeoSameAsValue(pages),
   };
 }
@@ -179,6 +308,9 @@ export async function saveSocialPost(post: SocialPostItem): Promise<void> {
     ...buildChunkedPairs(`${base}caption`, post.caption.trim()),
     ...buildChunkedPairs(`${base}hashtags`, post.hashtags.trim()),
     ...buildChunkedPairs(`${base}ctaUrl`, post.ctaUrl.trim()),
+    ...buildChunkedPairs(`${base}imageUrl`, (post.imageUrl || "").trim()),
+    ...buildChunkedPairs(`${base}externalPostId`, (post.externalPostId || "").trim()),
+    ...buildChunkedPairs(`${base}publishedAt`, (post.publishedAt || "").trim()),
     { key: `${base}postTimePkt`, value: post.postTimePkt.trim().slice(0, 60) || "8:00 PM PKT" },
     { key: `${base}status`, value: post.status },
     ...buildChunkedPairs(`${base}notes`, post.notes.trim()),
@@ -192,6 +324,43 @@ export async function deleteSocialPost(id: string): Promise<void> {
   if (!safeId) return;
   await prisma.appSetting.deleteMany({
     where: { key: { startsWith: `${POST_PREFIX}${safeId}:` } },
+  });
+}
+
+export async function saveSocialCampaign(campaign: SocialAdCampaign): Promise<void> {
+  const id = sanitizeId(campaign.id) || `camp-${Date.now()}`;
+  const base = `${CAMPAIGN_PREFIX}${id}:`;
+  const updatedAt = new Date().toISOString();
+  const entries: Array<{ key: string; value: string }> = [
+    ...buildChunkedPairs(`${base}name`, campaign.name.trim()),
+    { key: `${base}platform`, value: campaign.platform },
+    { key: `${base}objective`, value: campaign.objective },
+    { key: `${base}status`, value: campaign.status },
+    { key: `${base}currency`, value: (campaign.currency || "PKR").trim().slice(0, 10) },
+    { key: `${base}dailyBudget`, value: String(Math.max(0, Number(campaign.dailyBudget) || 0)) },
+    { key: `${base}spend`, value: String(Math.max(0, Number(campaign.spend) || 0)) },
+    { key: `${base}impressions`, value: String(Math.max(0, Math.round(campaign.impressions || 0))) },
+    { key: `${base}clicks`, value: String(Math.max(0, Math.round(campaign.clicks || 0))) },
+    { key: `${base}leads`, value: String(Math.max(0, Math.round(campaign.leads || 0))) },
+    { key: `${base}signups`, value: String(Math.max(0, Math.round(campaign.signups || 0))) },
+    ...buildChunkedPairs(`${base}audience`, campaign.audience.trim()),
+    ...buildChunkedPairs(`${base}landingUrl`, campaign.landingUrl.trim()),
+    ...buildChunkedPairs(`${base}adCopy`, campaign.adCopy.trim()),
+    ...buildChunkedPairs(`${base}startDate`, campaign.startDate.trim()),
+    ...buildChunkedPairs(`${base}endDate`, campaign.endDate.trim()),
+    { key: `${base}source`, value: campaign.source },
+    ...buildChunkedPairs(`${base}externalId`, (campaign.externalId || "").trim()),
+    ...buildChunkedPairs(`${base}notes`, campaign.notes.trim()),
+    { key: `${base}updatedAt`, value: updatedAt },
+  ];
+  await replacePrefixRows(base, entries);
+}
+
+export async function deleteSocialCampaign(id: string): Promise<void> {
+  const safeId = sanitizeId(id);
+  if (!safeId) return;
+  await prisma.appSetting.deleteMany({
+    where: { key: { startsWith: `${CAMPAIGN_PREFIX}${safeId}:` } },
   });
 }
 
@@ -210,5 +379,22 @@ export async function seedDefault30DayRoadmap(): Promise<{ inserted: number; ski
     inserted++;
   }
 
+  return { inserted, skipped };
+}
+
+export async function seedStarterAdCampaigns(): Promise<{ inserted: number; skipped: number }> {
+  const existing = await getSocialMediaState();
+  const existingIds = new Set(existing.campaigns.map((c) => c.id));
+  let inserted = 0;
+  let skipped = 0;
+
+  for (const template of STARTER_AD_CAMPAIGNS) {
+    if (existingIds.has(template.id)) {
+      skipped++;
+      continue;
+    }
+    await saveSocialCampaign({ ...template, updatedAt: new Date().toISOString() });
+    inserted++;
+  }
   return { inserted, skipped };
 }

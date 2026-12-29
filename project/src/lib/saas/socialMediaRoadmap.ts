@@ -39,15 +39,60 @@ export interface SocialPostItem {
   caption: string;
   hashtags: string;
   ctaUrl: string;
+  imageUrl?: string;
+  externalPostId?: string;
+  publishedAt?: string;
   postTimePkt: string;
   status: SocialPostStatus;
   notes: string;
   updatedAt: string;
 }
 
+export type AdCampaignObjective = "traffic" | "whatsapp_leads" | "conversions" | "awareness";
+export type AdCampaignStatus = "draft" | "active" | "paused" | "completed";
+
+export interface SocialAdCampaign {
+  id: string;
+  name: string;
+  platform: SocialPlatformId | "meta_both";
+  objective: AdCampaignObjective;
+  status: AdCampaignStatus;
+  currency: string;
+  dailyBudget: number;
+  spend: number;
+  impressions: number;
+  clicks: number;
+  leads: number;
+  signups: number;
+  audience: string;
+  landingUrl: string;
+  adCopy: string;
+  startDate: string;
+  endDate: string;
+  source: "manual" | "meta";
+  externalId?: string;
+  notes: string;
+  updatedAt: string;
+}
+
+export interface MetaConnectionPublic {
+  graphVersion: string;
+  fbPageId: string;
+  fbPageName: string;
+  igBusinessId: string;
+  igUsername: string;
+  adAccountId: string;
+  hasAccessToken: boolean;
+  maskedToken: string;
+  lastCheckedAt: string;
+  lastSyncAt: string;
+}
+
 export interface SocialMediaPayload {
   pages: SocialPageConfig[];
   posts: SocialPostItem[];
+  campaigns: SocialAdCampaign[];
+  metaConfig: MetaConnectionPublic;
   seoSameAsValue: string;
 }
 
@@ -673,3 +718,95 @@ export function buildSeoSameAsValue(pages: SocialPageConfig[]): string {
   }
   return urls.join(",");
 }
+
+export function buildUtmUrl(input: {
+  baseUrl: string;
+  source: string;
+  medium: string;
+  campaign: string;
+  content?: string;
+}): string {
+  const raw = input.baseUrl.trim();
+  if (!raw || !isSafeHttpUrl(raw)) return "";
+  try {
+    const parsed = new URL(raw);
+    if (input.source.trim()) parsed.searchParams.set("utm_source", input.source.trim());
+    if (input.medium.trim()) parsed.searchParams.set("utm_medium", input.medium.trim());
+    if (input.campaign.trim()) {
+      parsed.searchParams.set(
+        "utm_campaign",
+        input.campaign.trim().toLowerCase().replace(/\s+/g, "_")
+      );
+    }
+    if (input.content?.trim()) {
+      parsed.searchParams.set(
+        "utm_content",
+        input.content.trim().toLowerCase().replace(/\s+/g, "_")
+      );
+    }
+    return parsed.toString();
+  } catch {
+    return "";
+  }
+}
+
+export function computeCampaignMetrics(c: Pick<
+  SocialAdCampaign,
+  "impressions" | "clicks" | "spend" | "leads" | "signups"
+>): {
+  ctrPct: number;
+  cpc: number;
+  cpl: number;
+  conversionPct: number;
+} {
+  const ctrPct = c.impressions > 0 ? Number(((c.clicks / c.impressions) * 100).toFixed(2)) : 0;
+  const cpc = c.clicks > 0 ? Number((c.spend / c.clicks).toFixed(2)) : 0;
+  const cpl = c.leads > 0 ? Number((c.spend / c.leads).toFixed(2)) : 0;
+  const conversionPct = c.leads > 0 ? Number(((c.signups / c.leads) * 100).toFixed(1)) : 0;
+  return { ctrPct, cpc, cpl, conversionPct };
+}
+
+export const STARTER_AD_CAMPAIGNS: Omit<SocialAdCampaign, "updatedAt">[] = [
+  {
+    id: "camp-tools-traffic",
+    name: "Free Shipping Tools — Cold Traffic (PK)",
+    platform: "meta_both",
+    objective: "traffic",
+    status: "draft",
+    currency: "PKR",
+    dailyBudget: 1500,
+    spend: 0,
+    impressions: 0,
+    clicks: 0,
+    leads: 0,
+    signups: 0,
+    audience: "Lahore, Karachi, Islamabad, Faisalabad, Sialkot · Age 23–55 · Courier, DHL, FedEx, UPS, Logistics, Export",
+    landingUrl: "https://psswwe.com/tools/rate-calculator?utm_source=meta&utm_medium=paid&utm_campaign=tools_launch",
+    adCopy: "Stop checking shipping rates, remote areas & 8-digit HS codes on 4 different websites. Use all 4 PSS shipping tools 100% free today.",
+    startDate: "",
+    endDate: "",
+    source: "manual",
+    notes: "70% of test budget. Pause creative if CTR < 1% after 5 days.",
+  },
+  {
+    id: "camp-whatsapp-demo",
+    name: "Courier ERP — WhatsApp Live Demo Leads",
+    platform: "meta_both",
+    objective: "whatsapp_leads",
+    status: "draft",
+    currency: "PKR",
+    dailyBudget: 1000,
+    spend: 0,
+    impressions: 0,
+    clicks: 0,
+    leads: 0,
+    signups: 0,
+    audience: "Pakistan logistics owners, cargo agencies, freight forwarders · Age 25–55",
+    landingUrl: "https://psswwe.com/auth/signup?utm_source=meta&utm_medium=paid&utm_campaign=erp_demo",
+    adCopy: "Outgrowing Excel & WhatsApp? Manage bookings, vendor rate cards, live branded tracking & double-entry accounting in one cloud workspace. Message us 'DEMO' for a free 10-min setup.",
+    startDate: "",
+    endDate: "",
+    source: "manual",
+    notes: "30% of test budget. Reply within 15 minutes during business hours.",
+  },
+];

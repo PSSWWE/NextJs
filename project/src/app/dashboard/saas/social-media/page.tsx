@@ -12,8 +12,10 @@ import {
   ExternalLink,
   Globe2,
   Link2,
+  Megaphone,
   Plus,
   Search,
+  Send,
   Share2,
   Sparkles,
   Target,
@@ -22,6 +24,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { KpiGrid, PageHeader, SuperAdminGuard } from "@/components/dashboard";
+import { SocialAdsTab } from "@/components/dashboard/saas/SocialAdsTab";
+import { SocialAutoPostTab } from "@/components/dashboard/saas/SocialAutoPostTab";
 import { SaasIconBadge } from "@/components/dashboard/saas/useSaasOrgs";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -101,6 +105,7 @@ const EMPTY_POST_FORM = {
   caption: "",
   hashtags: "",
   ctaUrl: "https://psswwe.com/tools",
+  imageUrl: "",
   postTimePkt: "8:00 PM PKT",
   status: "idea" as SocialPostStatus,
   notes: "",
@@ -126,6 +131,17 @@ function SocialMediaManagerContent() {
   const [postDialogOpen, setPostDialogOpen] = useState(false);
   const [postForm, setPostForm] = useState(EMPTY_POST_FORM);
   const [postSaving, setPostSaving] = useState(false);
+  const [publishingKey, setPublishingKey] = useState<string | null>(null);
+
+  const applyPayload = useCallback((json: SocialMediaPayload) => {
+    setData({
+      pages: json.pages,
+      posts: json.posts,
+      campaigns: json.campaigns ?? [],
+      metaConfig: json.metaConfig,
+      seoSameAsValue: json.seoSameAsValue,
+    });
+  }, []);
 
   const loadData = useCallback(async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
@@ -140,18 +156,14 @@ function SocialMediaManagerContent() {
         toast.error(json.error || "Failed to load social media workspace");
         return;
       }
-      setData({
-        pages: json.pages,
-        posts: json.posts,
-        seoSameAsValue: json.seoSameAsValue,
-      });
+      applyPayload(json);
     } catch {
       toast.error("Network error while loading social media panel");
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [applyPayload]);
 
   useEffect(() => {
     void loadData();
@@ -186,7 +198,7 @@ function SocialMediaManagerContent() {
         toast.error(json.error || "Failed to save page");
         return;
       }
-      setData({ pages: json.pages, posts: json.posts, seoSameAsValue: json.seoSameAsValue });
+      applyPayload(json);
       setEditingPage(null);
       toast.success(`${editingPage.name} updated`);
     } finally {
@@ -209,7 +221,7 @@ function SocialMediaManagerContent() {
         toast.error(json.error || "Failed to update page status");
         return;
       }
-      setData({ pages: json.pages, posts: json.posts, seoSameAsValue: json.seoSameAsValue });
+      applyPayload(json);
       toast.success(`${page.name} ${enabled ? "enabled" : "paused"}`);
     } catch {
       toast.error("Network error updating page");
@@ -234,7 +246,7 @@ function SocialMediaManagerContent() {
         toast.error(json.error || "Failed to load 30-day roadmap");
         return;
       }
-      setData({ pages: json.pages, posts: json.posts, seoSameAsValue: json.seoSameAsValue });
+      applyPayload(json);
       const ins = json.inserted ?? 0;
       toast.success(
         ins > 0
@@ -264,6 +276,7 @@ function SocialMediaManagerContent() {
           caption: postForm.caption,
           hashtags: postForm.hashtags,
           ctaUrl: postForm.ctaUrl,
+          imageUrl: postForm.imageUrl,
           postTimePkt: postForm.postTimePkt,
           status: postForm.status,
           notes: postForm.notes,
@@ -277,11 +290,40 @@ function SocialMediaManagerContent() {
         toast.error(json.error || "Failed to save post");
         return;
       }
-      setData({ pages: json.pages, posts: json.posts, seoSameAsValue: json.seoSameAsValue });
+      applyPayload(json);
       setPostDialogOpen(false);
       toast.success(postForm.id ? "Post updated" : "Post added to calendar");
     } finally {
       setPostSaving(false);
+    }
+  };
+
+  const handlePublishPost = async (post: SocialPostItem, target: "facebook" | "instagram") => {
+    const key = `${post.id}:${target}`;
+    setPublishingKey(key);
+    try {
+      const res = await fetch("/api/saas/social-media", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "publish_post", id: post.id, target }),
+      });
+      const json = (await res.json().catch(() => ({}))) as SocialMediaPayload & {
+        success?: boolean;
+        error?: string;
+        externalPostId?: string;
+      };
+      if (!res.ok || !json.success) {
+        toast.error(json.error || `Failed to publish to ${target}`);
+        return;
+      }
+      applyPayload(json);
+      toast.success(
+        `Published Day ${post.day} to ${target === "facebook" ? "Facebook Page" : "Instagram"}${json.externalPostId ? ` (${json.externalPostId})` : ""}!`
+      );
+    } catch {
+      toast.error(`Network error publishing to ${target}`);
+    } finally {
+      setPublishingKey(null);
     }
   };
 
@@ -300,7 +342,7 @@ function SocialMediaManagerContent() {
         toast.error(json.error || "Failed to update status");
         return;
       }
-      setData({ pages: json.pages, posts: json.posts, seoSameAsValue: json.seoSameAsValue });
+      applyPayload(json);
       toast.success(`Marked as ${STATUS_META[status].label}`);
     } catch {
       toast.error("Failed to update post status");
@@ -321,7 +363,7 @@ function SocialMediaManagerContent() {
         toast.error(json.error || "Failed to delete post");
         return;
       }
-      setData({ pages: json.pages, posts: json.posts, seoSameAsValue: json.seoSameAsValue });
+      applyPayload(json);
       toast.success("Post deleted");
     } catch {
       toast.error("Failed to delete post");
@@ -478,15 +520,21 @@ function SocialMediaManagerContent() {
       />
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-        <TabsList className="grid w-full sm:w-auto sm:inline-grid grid-cols-3 h-10 rounded-xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 p-1">
+        <TabsList className="grid w-full sm:w-auto sm:inline-grid grid-cols-2 sm:grid-cols-5 h-auto sm:h-10 rounded-xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 p-1 gap-1">
           <TabsTrigger value="pages" className="text-xs font-semibold rounded-lg cursor-pointer">
-            Pages &amp; Profiles ({activePages})
+            Pages ({activePages})
           </TabsTrigger>
           <TabsTrigger value="calendar" className="text-xs font-semibold rounded-lg cursor-pointer">
-            30-Day Calendar ({posts.length})
+            Calendar ({posts.length})
+          </TabsTrigger>
+          <TabsTrigger value="ads" className="text-xs font-semibold rounded-lg cursor-pointer gap-1">
+            <Megaphone className="h-3.5 w-3.5" /> Ad Campaigns ({data?.campaigns?.length ?? 0})
+          </TabsTrigger>
+          <TabsTrigger value="autopost" className="text-xs font-semibold rounded-lg cursor-pointer gap-1">
+            <Send className="h-3.5 w-3.5" /> Auto-Poster API
           </TabsTrigger>
           <TabsTrigger value="playbook" className="text-xs font-semibold rounded-lg cursor-pointer">
-            1-Month Playbook
+            Playbook
           </TabsTrigger>
         </TabsList>
 
@@ -789,23 +837,53 @@ function SocialMediaManagerContent() {
                         )}
                       </div>
 
-                      <div className="flex items-center justify-between gap-2 pt-2 border-t">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() =>
-                            void copyText(`post-${post.id}`, fullCopy, `Copied Day ${post.day} caption`)
-                          }
-                          className="h-7 px-2.5 text-[11px] gap-1 cursor-pointer"
-                        >
-                          {copiedKey === `post-${post.id}` ? (
-                            <Check className="h-3 w-3 text-emerald-600" />
-                          ) : (
-                            <Copy className="h-3 w-3" />
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() =>
+                              void copyText(`post-${post.id}`, fullCopy, `Copied Day ${post.day} caption`)
+                            }
+                            className="h-7 px-2.5 text-[11px] gap-1 cursor-pointer"
+                          >
+                            {copiedKey === `post-${post.id}` ? (
+                              <Check className="h-3 w-3 text-emerald-600" />
+                            ) : (
+                              <Copy className="h-3 w-3" />
+                            )}
+                            Copy
+                          </Button>
+                          {(post.platform === "facebook" || post.platform === "all") && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={!data?.metaConfig?.hasAccessToken || publishingKey === `${post.id}:facebook`}
+                              onClick={() => void handlePublishPost(post, "facebook")}
+                              title={data?.metaConfig?.hasAccessToken ? "Publish directly to Facebook Page via Meta Graph API" : "Connect Meta token in Auto-Poster API tab first"}
+                              className="h-7 px-2.5 text-[11px] gap-1 text-blue-700 border-blue-200 hover:bg-blue-50 cursor-pointer"
+                            >
+                              <Send className="h-3 w-3" />
+                              {publishingKey === `${post.id}:facebook` ? "Posting..." : "Post FB"}
+                            </Button>
                           )}
-                          Copy Caption
-                        </Button>
+                          {(post.platform === "instagram" || post.platform === "all") && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={!data?.metaConfig?.hasAccessToken || publishingKey === `${post.id}:instagram`}
+                              onClick={() => void handlePublishPost(post, "instagram")}
+                              title={data?.metaConfig?.hasAccessToken ? "Publish directly to Instagram Business via Meta Graph API (requires public Image URL)" : "Connect Meta token in Auto-Poster API tab first"}
+                              className="h-7 px-2.5 text-[11px] gap-1 text-pink-700 border-pink-200 hover:bg-pink-50 cursor-pointer"
+                            >
+                              <Send className="h-3 w-3" />
+                              {publishingKey === `${post.id}:instagram` ? "Posting..." : "Post IG"}
+                            </Button>
+                          )}
+                        </div>
                         <div className="flex items-center gap-1">
                           <Button
                             type="button"
@@ -821,6 +899,7 @@ function SocialMediaManagerContent() {
                                 caption: post.caption,
                                 hashtags: post.hashtags,
                                 ctaUrl: post.ctaUrl,
+                                imageUrl: post.imageUrl || "",
                                 postTimePkt: post.postTimePkt,
                                 status: post.status,
                                 notes: post.notes,
@@ -844,6 +923,11 @@ function SocialMediaManagerContent() {
                           </Button>
                         </div>
                       </div>
+                      {post.externalPostId && (
+                        <p className="text-[10px] font-mono text-emerald-700 dark:text-emerald-400">
+                          Published via Meta API · ID: {post.externalPostId}
+                        </p>
+                      )}
                     </CardContent>
                   </Card>
                 );
@@ -852,7 +936,25 @@ function SocialMediaManagerContent() {
           )}
         </TabsContent>
 
-        {/* TAB 3: 1-MONTH PLAYBOOK */}
+        {/* TAB 3: AD CAMPAIGNS & UTM BUILDER */}
+        <TabsContent value="ads" className="mt-0">
+          {data?.metaConfig && (
+            <SocialAdsTab
+              campaigns={data.campaigns ?? []}
+              metaConfig={data.metaConfig}
+              onStateChange={applyPayload}
+            />
+          )}
+        </TabsContent>
+
+        {/* TAB 4: META AUTO-POSTER API */}
+        <TabsContent value="autopost" className="mt-0">
+          {data?.metaConfig && (
+            <SocialAutoPostTab metaConfig={data.metaConfig} onStateChange={applyPayload} />
+          )}
+        </TabsContent>
+
+        {/* TAB 5: 1-MONTH PLAYBOOK */}
         <TabsContent value="playbook" className="space-y-4 mt-0">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {WEEKLY_STRATEGY.map((w) => (
@@ -1096,6 +1198,16 @@ function SocialMediaManagerContent() {
                   onChange={(e) => setPostForm({ ...postForm, postTimePkt: e.target.value })}
                 />
               </div>
+            </div>
+            <div>
+              <Label className="text-xs mb-1 block">
+                Public Image URL <span className="text-muted-foreground font-normal">(required for Instagram auto-post, optional for Facebook photo post)</span>
+              </Label>
+              <Input
+                value={postForm.imageUrl}
+                onChange={(e) => setPostForm({ ...postForm, imageUrl: e.target.value })}
+                placeholder="https://psswwe.com/images/rate-calculator-1080x1080.png"
+              />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
