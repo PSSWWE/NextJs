@@ -296,7 +296,7 @@ export default function MidCodeGeneratorContent() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Mode Switcher */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div
@@ -359,13 +359,13 @@ export default function MidCodeGeneratorContent() {
       </div>
 
       {mode === "single" ? (
-        <div className="space-y-5">
+        <div className="space-y-4">
           {/* Input Card */}
           <form
             onSubmit={handleGenerate}
             className="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden"
           >
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-linear-to-r from-blue-50/70 via-white to-sky-50/50 px-5 sm:px-6 py-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-linear-to-r from-blue-50/70 via-white to-sky-50/50 px-4 sm:px-5 py-3">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0057FF]/10 text-[#0057FF]">
                   <Building2 className="h-5 w-5" />
@@ -408,10 +408,10 @@ export default function MidCodeGeneratorContent() {
               </div>
             </div>
 
-            <div className="p-5 sm:p-6 space-y-5">
+            <div className="p-4 sm:p-5 space-y-4">
               {/* Row 1: Country, optional Canada Province, City */}
-              <div className={`grid grid-cols-1 gap-4 ${isCanada ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
-                <div className="space-y-1.5">
+              <div className={`grid grid-cols-1 gap-3.5 ${isCanada ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
+                <div className="space-y-1">
                   <Label className="text-xs font-bold uppercase tracking-wider text-slate-600">
                     Country / Territory <span className="text-rose-500">*</span>
                   </Label>
@@ -420,7 +420,7 @@ export default function MidCodeGeneratorContent() {
                     valueType="isoCode"
                     onValueChange={handleCountryChange}
                     placeholder="Select country"
-                    triggerClassName="h-11 rounded-xl border-slate-300 bg-white text-sm font-medium text-slate-900 hover:border-blue-400"
+                    triggerClassName="h-10 rounded-xl border-slate-300 bg-white text-sm font-medium text-slate-900 hover:border-blue-400"
                   />
                   <p className="text-[11px] text-slate-500">
                     {isCanada
@@ -430,7 +430,7 @@ export default function MidCodeGeneratorContent() {
                 </div>
 
                 {isCanada && (
-                  <div className="space-y-1.5">
+                  <div className="space-y-1">
                     <Label
                       htmlFor="mid-canada-province"
                       className="text-xs font-bold uppercase tracking-wider text-slate-600"
@@ -441,7 +441,7 @@ export default function MidCodeGeneratorContent() {
                       id="mid-canada-province"
                       value={provinceCode}
                       onChange={(e) => handleProvinceChange(e.target.value)}
-                      className="h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-medium text-slate-900 focus:border-[#0057FF] focus:outline-none focus:ring-2 focus:ring-[#0057FF]/20"
+                      className="h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-medium text-slate-900 focus:border-[#0057FF] focus:outline-none focus:ring-2 focus:ring-[#0057FF]/20"
                     >
                       <option value="">Select province / territory...</option>
                       {CANADA_CBP_PROVINCES.map((prov) => (
@@ -456,7 +456,7 @@ export default function MidCodeGeneratorContent() {
                   </div>
                 )}
 
-                <div className="space-y-1.5">
+                <div className="space-y-1">
                   <Label className="text-xs font-bold uppercase tracking-wider text-slate-600">
                     City <span className="text-rose-500">*</span>
                   </Label>
@@ -467,7 +467,7 @@ export default function MidCodeGeneratorContent() {
                     onValueChange={handleCityChange}
                     allowCustom
                     placeholder={countryCode ? "Search or type city..." : "Select country first"}
-                    triggerClassName="h-11 rounded-xl border-slate-300 bg-white text-sm font-medium text-slate-900 hover:border-blue-400"
+                    triggerClassName="h-10 rounded-xl border-slate-300 bg-white text-sm font-medium text-slate-900 hover:border-blue-400"
                   />
                   <p className="text-[11px] text-slate-500">
                     Pick from directory or type a custom city name (first 3 letters used).
@@ -476,8 +476,8 @@ export default function MidCodeGeneratorContent() {
               </div>
 
               {/* Row 2: Company Name & Street Address */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                <div className="space-y-1">
                   <Label
                     htmlFor="mid-company"
                     className="text-xs font-bold uppercase tracking-wider text-slate-600"
@@ -489,14 +489,14 @@ export default function MidCodeGeneratorContent() {
                     value={companyName}
                     onChange={(e) => handleCompanyChange(e.target.value)}
                     placeholder="e.g. GERRY'S INTERNATIONAL."
-                    className="h-11 rounded-xl border-slate-300 text-sm focus-visible:ring-[#0057FF]/30"
+                    className="h-10 rounded-xl border-slate-300 text-sm focus-visible:ring-[#0057FF]/30"
                   />
                   <p className="text-[11px] text-slate-500">
                     Full business name — up to 6 characters extracted from the first 2 qualifying words.
                   </p>
                 </div>
 
-                <div className="space-y-1.5">
+                <div className="space-y-1">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <Label
                       htmlFor="mid-address"
@@ -514,7 +514,7 @@ export default function MidCodeGeneratorContent() {
                     value={streetAddress}
                     onChange={(e) => handleAddressChange(e.target.value)}
                     placeholder="e.g. Plot No. 43 Razi Road"
-                    className={`h-11 rounded-xl text-sm focus-visible:ring-[#0057FF]/30 ${
+                    className={`h-10 rounded-xl text-sm focus-visible:ring-[#0057FF]/30 ${
                       hasPostalWarning ? "border-amber-400 bg-amber-50/30" : "border-slate-300"
                     }`}
                   />
@@ -592,7 +592,7 @@ export default function MidCodeGeneratorContent() {
               )}
 
               {/* Actions */}
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
                 <p className="text-xs text-slate-500">
                   Enter manufacturer details, then click{" "}
                   <span className="font-semibold text-slate-700">Generate MID Code</span> to reveal the code.
@@ -602,7 +602,7 @@ export default function MidCodeGeneratorContent() {
                     type="button"
                     variant="outline"
                     onClick={handleReset}
-                    className="h-10 rounded-xl border-slate-300 text-slate-700 gap-1.5"
+                    className="h-9 rounded-xl border-slate-300 text-slate-700 gap-1.5"
                   >
                     <RotateCcw className="h-4 w-4" />
                     Reset
@@ -611,14 +611,14 @@ export default function MidCodeGeneratorContent() {
                     type="button"
                     variant="outline"
                     onClick={handleAddToBatch}
-                    className="h-10 rounded-xl border-blue-200 text-[#0057FF] hover:bg-blue-50 gap-1.5"
+                    className="h-9 rounded-xl border-blue-200 text-[#0057FF] hover:bg-blue-50 gap-1.5"
                   >
                     <ListPlus className="h-4 w-4" />
                     Add to Batch
                   </Button>
                   <Button
                     type="submit"
-                    className="h-10 rounded-xl bg-[#0057FF] hover:bg-[#0046D5] px-5 text-white font-semibold shadow-sm shadow-[#0057FF]/20 gap-1.5"
+                    className="h-9 rounded-xl bg-[#0057FF] hover:bg-[#0046D5] px-4 text-white font-semibold shadow-sm shadow-[#0057FF]/20 gap-1.5"
                   >
                     <Sparkles className="h-4 w-4" />
                     Generate MID Code
@@ -634,7 +634,7 @@ export default function MidCodeGeneratorContent() {
               ref={resultsRef}
               className="rounded-2xl border border-blue-200 bg-white shadow-sm overflow-hidden scroll-mt-20"
             >
-              <div className="bg-linear-to-r from-slate-900 via-[#0B1F3A] to-[#0057FF] px-5 sm:px-6 py-5 text-white">
+              <div className="bg-linear-to-r from-slate-900 via-[#0B1F3A] to-[#0057FF] px-4 sm:px-5 py-4 text-white">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-widest text-blue-200 flex items-center gap-1.5">
@@ -675,7 +675,7 @@ export default function MidCodeGeneratorContent() {
               </div>
 
               {/* 4-Segment Breakdown */}
-              <div className="p-5 sm:p-6 space-y-4">
+              <div className="p-4 sm:p-5 space-y-3">
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                   <div className="rounded-xl border border-violet-200 bg-violet-50/70 p-3.5">
                     <p className="text-[11px] font-bold uppercase tracking-wider text-violet-700">
@@ -746,8 +746,8 @@ export default function MidCodeGeneratorContent() {
         </div>
       ) : (
         /* Batch / CSV Mode */
-        <div className="space-y-5">
-          <div className="rounded-2xl border border-slate-200 bg-white shadow-sm p-5 sm:p-6 space-y-4">
+        <div className="space-y-4">
+          <div className="rounded-2xl border border-slate-200 bg-white shadow-sm p-4 sm:p-5 space-y-3">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h2 className="text-base font-bold text-slate-900">
