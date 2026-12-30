@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { createHandler, ok } from "@/lib/api/handler";
 import { orgWhere } from "@/lib/core/tenant";
@@ -8,6 +9,11 @@ import {
   REMOTE_AREA_SELECT_BASE,
   REMOTE_AREA_SELECT_WITH_SURCHARGES,
 } from "@/lib/remoteAreas/remoteAreaSchemaGuard";
+import {
+  buildRemoteAreaRangeSearchWhere,
+  buildRemoteAreaSortSql,
+  parsePostalRangeSearch,
+} from "@/lib/remoteAreas/remoteAreaSearchSql";
 
 export const maxDuration = 60;
 
@@ -157,6 +163,81 @@ export const GET = createHandler({ errorMessage: "Failed to fetch remote areas" 
     searchParams.get("paginated") === "true" ||
     searchParams.has("page") ||
     searchParams.has("limit");
+
+  const rangeQuery = search ? parsePostalRangeSearch(search) : null;
+  if (rangeQuery) {
+    const whereSql = buildRemoteAreaRangeSearchWhere({
+      organizationId: session.organizationId,
+      company: company || undefined,
+      country: country || undefined,
+      entryType,
+      search,
+      hasSurchargeCols,
+      rangeQuery,
+    });
+    const selectColsSql = hasSurchargeCols
+      ? Prisma.sql`id, organizationId, company, country, iataCode, \`low\`, \`high\`, city, originSurcharge, destinationSurcharge, filename, uploadedAt`
+      : Prisma.sql`id, organizationId, company, country, iataCode, \`low\`, \`high\`, city, filename, uploadedAt`;
+
+    type RawRow = {
+      id: number;
+      organizationId: number;
+      company: string;
+      country: string;
+      iataCode: string;
+      low: string;
+      high: string;
+      city: string | null;
+      originSurcharge?: string | null;
+      destinationSurcharge?: string | null;
+      filename: string | null;
+      uploadedAt: Date;
+    };
+
+    if (paginated) {
+      const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10) || 1);
+      const rawLimit = parseInt(searchParams.get("limit") || "25", 10) || 25;
+      const limit = Math.min(200, Math.max(1, rawLimit));
+      const skip = (page - 1) * limit;
+
+      const requestedSort = searchParams.get("sortField") || "uploadedAt";
+      const sortOrder: "asc" | "desc" = searchParams.get("sortOrder") === "asc" ? "asc" : "desc";
+      const orderBySql = buildRemoteAreaSortSql(requestedSort, sortOrder, hasSurchargeCols);
+
+      const [rows, countRows] = await Promise.all([
+        prisma.$queryRaw<RawRow[]>(Prisma.sql`
+          SELECT ${selectColsSql}
+          FROM \`RemoteArea\`
+          WHERE ${whereSql}
+          ORDER BY ${orderBySql}
+          LIMIT ${limit} OFFSET ${skip}
+        `),
+        prisma.$queryRaw<Array<{ cnt: bigint | number }>>(Prisma.sql`
+          SELECT COUNT(*) AS cnt
+          FROM \`RemoteArea\`
+          WHERE ${whereSql}
+        `),
+      ]);
+      const total = Number(countRows?.[0]?.cnt ?? 0);
+
+      return ok({
+        success: true,
+        data: rows.map(normalizeRemoteAreaSurcharges),
+        total,
+        page,
+        limit,
+        totalPages: Math.max(1, Math.ceil(total / limit)),
+      });
+    }
+
+    const rows = await prisma.$queryRaw<RawRow[]>(Prisma.sql`
+      SELECT ${selectColsSql}
+      FROM \`RemoteArea\`
+      WHERE ${whereSql}
+      ORDER BY uploadedAt DESC
+    `);
+    return ok({ success: true, data: rows.map(normalizeRemoteAreaSurcharges) });
+  }
 
   const where: any = orgWhere(session, {});
   const andClauses: any[] = [];

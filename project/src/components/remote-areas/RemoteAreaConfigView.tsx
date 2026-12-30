@@ -681,7 +681,7 @@ export default function RemoteAreaConfigView() {
                   <Input
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Search carrier, country, IATA, zip, city..."
+                    placeholder="Search carrier, country, IATA, zip (incl. range), city..."
                     className="h-8 pl-8 text-xs rounded-lg"
                   />
                 </div>
