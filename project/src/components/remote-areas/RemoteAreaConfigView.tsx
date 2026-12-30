@@ -60,6 +60,7 @@ import {
   formatCompactSurchargeValue,
   formatSurchargeSummaryText,
   formatSurchargeTooltipText,
+  formatTileSurchargeValue,
   resolveDirectionSurchargeTiers,
   type CarrierRemoteMatchStatus,
 } from "@/lib/remoteAreas/remoteAreaUtils";
@@ -1360,13 +1361,13 @@ export default function RemoteAreaConfigView() {
                       const tags: string[] = [];
                       const tooltipParts: string[] = [];
                       if (ec.hasOriginSurcharge) {
-                        tags.push(`Origin: ${formatCompactSurchargeValue(ec.originSurcharge)}`);
+                        tags.push(`Origin: ${formatTileSurchargeValue(ec.originSurcharge)}`);
                         tooltipParts.push(
                           formatSurchargeTooltipText("Origin Surcharge (Pickup)", ec.originSurcharge)
                         );
                       }
                       if (ec.hasDestinationSurcharge) {
-                        tags.push(`Dest: ${formatCompactSurchargeValue(ec.destinationSurcharge)}`);
+                        tags.push(`Dest: ${formatTileSurchargeValue(ec.destinationSurcharge)}`);
                         tooltipParts.push(
                           formatSurchargeTooltipText(
                             "Destination Surcharge (Delivery)",

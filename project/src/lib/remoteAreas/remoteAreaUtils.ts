@@ -594,45 +594,100 @@ export function formatCompactSurchargeValue(value: string | null | undefined): s
   return domesticOnly ? `${shortened}**` : shortened;
 }
 
+const CURRENCY_TOKEN =
+  "(?:(?:US|CA|AU|NZ|HK|SG)?\\$|€|£|¥|₹|Rs\\.?|USD|EUR|GBP|PKR|CAD|AUD|AED|SAR|INR|CHF|JPY|CNY|RMB)";
+
+const PAREN_AMOUNT_RE = new RegExp(
+  `\\s*\\(${CURRENCY_TOKEN}\\s*[\\d,]+(?:\\.\\d+)?(?:\\s*/\\s*[a-zA-Z]+)?\\)`,
+  "gi"
+);
+const PREFIX_AMOUNT_RE = new RegExp(
+  `(?:^|[\\s\\-–—:,|/])${CURRENCY_TOKEN}\\s*[\\d,]+(?:\\.\\d+)?(?:\\s*/\\s*[a-zA-Z]+)?`,
+  "gi"
+);
+const SUFFIX_AMOUNT_RE = new RegExp(
+  `(?:^|[\\s\\-–—:,|/])[\\d,]+(?:\\.\\d+)?\\s*(?:USD|EUR|GBP|PKR|CAD|AUD|AED|SAR|INR|CHF|JPY|CNY|RMB)(?:\\s*/\\s*[a-zA-Z]+)?`,
+  "gi"
+);
+const PURE_NUMERIC_AMOUNT_RE = /^[\d,]+(?:\.\d+)?(?:\s*\/\s*[a-zA-Z]+)?$/;
+
+/**
+ * Strips monetary or pure numeric surcharge amounts (e.g. "$25.00", "USD 35/kg", "Rs. 1,200", "45.00")
+ * from carrier surcharge labels while preserving tier/region tags such as "Tier A", "(US48)", and "(AK)".
+ */
+export function stripSurchargeAmount(value: string | null | undefined): string {
+  const norm = normalizeSurchargeValue(value);
+  if (!norm) return "";
+  if (PURE_NUMERIC_AMOUNT_RE.test(norm)) return "";
+  return norm
+    .replace(PAREN_AMOUNT_RE, "")
+    .replace(PREFIX_AMOUNT_RE, "")
+    .replace(SUFFIX_AMOUNT_RE, "")
+    .replace(/\(\s*\)/g, "")
+    .replace(/^[\s\-–—:,|]+|[\s\-–—:,|]+$/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** Formats a single non-empty surcharge or tier value for display on result tiles with any amount hidden. */
+export function formatTileSurchargeLabel(value: string | null | undefined): string | null {
+  const norm = normalizeSurchargeValue(value);
+  if (!norm) return null;
+  if (GENERIC_YES_TOKENS.has(norm.toLowerCase())) return "Applies";
+  const stripped = stripSurchargeAmount(norm);
+  if (!stripped) return "Applies";
+  if (GENERIC_YES_TOKENS.has(stripped.toLowerCase())) return "Applies";
+  return stripped;
+}
+
 /**
  * Formats full-width carrier result tile labels for Origin / Destination rows.
- * Keeps descriptive names readable (e.g. "Pickup Area Surcharge-Ext", "Delivery Area Surcharge-Ext")
- * while preserving "**" domestic-only markers.
+ * Keeps descriptive names readable (e.g. "Pickup Area Surcharge-Ext", "Delivery Area Surcharge-Ext"),
+ * preserves "**" domestic-only markers, and never displays surcharge amounts.
  */
 export function formatTileSurchargeValue(value: string | null | undefined): string {
   const tiered = parseServiceTierSurcharge(value);
   if (tiered.hasServiceTiers) {
-    return formatCompactSurchargeValue(value);
+    const parcel = formatTileSurchargeLabel(tiered.parcel);
+    const freight = formatTileSurchargeLabel(tiered.freight);
+    if (parcel && freight) {
+      return parcel.toLowerCase() === freight.toLowerCase()
+        ? `P/F: ${parcel}`
+        : `P: ${parcel} · F: ${freight}`;
+    }
+    if (parcel) return `P: ${parcel}`;
+    if (freight) return `F: ${freight}`;
+    return "—";
   }
-  const badge = formatSurchargeBadgeValue(value);
-  if (badge === "None") return "—";
-  if (badge === "Applies") return "Applies";
-  return badge
+  const label = formatTileSurchargeLabel(value);
+  if (!label) return "—";
+  if (label === "Applies") return "Applies";
+  return label
     .replace(/\s*-\s*Extended\b/gi, "-Ext")
     .replace(/\s+/g, " ")
     .trim();
 }
 
-/** Formats full hover tooltip copy for Origin (Pickup) and Destination (Delivery) surcharge pills. */
+/** Formats full hover tooltip copy for Origin (Pickup) and Destination (Delivery) surcharge pills without amounts. */
 export function formatSurchargeTooltipText(
   directionLabel: string,
   value: string | null | undefined
 ): string {
   const tiered = parseServiceTierSurcharge(value);
   if (tiered.hasServiceTiers) {
-    const parcelText = tiered.parcel ?? "None";
-    const freightText = tiered.freight ?? "None";
+    const parcelText = formatTileSurchargeLabel(tiered.parcel) ?? "None";
+    const freightText = formatTileSurchargeLabel(tiered.freight) ?? "None";
     return `${directionLabel} — Parcel Services: ${parcelText} | Freight Services: ${freightText}`;
   }
   const kind = classifySurchargeKind(value);
-  const badge = formatSurchargeBadgeValue(value);
-  const domesticSuffix = isDomesticOnlySurcharge(badge)
+  const label = formatTileSurchargeLabel(value) ?? "None";
+  const domesticSuffix = isDomesticOnlySurcharge(value)
     ? " [Domestic shipments only — not applicable to international shipments]"
     : "";
   if (kind === "area_surcharge") {
-    return `${directionLabel}: ${badge} (standard area surcharge — no Remote/Extended Area charge)${domesticSuffix}`;
+    return `${directionLabel}: ${label} (standard area surcharge — no Remote/Extended Area charge)${domesticSuffix}`;
   }
-  return `${directionLabel}: ${badge}${domesticSuffix}`;
+  return `${directionLabel}: ${label}${domesticSuffix}`;
 }
 
 export type RemoteAreaEntryType = "postal_range" | "single_postal" | "city_only" | "combined";

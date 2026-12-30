@@ -9,8 +9,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useTopLoader } from "@/hooks/useTopLoader";
 import {
   formatCompactSurchargeSummary,
-  formatCompactSurchargeValue,
   formatSurchargeSummaryText,
+  formatTileSurchargeValue,
   resolveDirectionSurchargeTiers,
   type CarrierRemoteMatchStatus,
 } from "@/lib/remoteAreas/remoteAreaUtils";
@@ -557,10 +557,10 @@ export default function RemoteAreaLookupContent({ publicView = false, onBack }: 
                   .map((m) => {
                     const tags: string[] = [];
                     if (m.hasOriginSurcharge) {
-                      tags.push(`Origin: ${formatCompactSurchargeValue(m.originSurcharge)}`);
+                      tags.push(`Origin: ${formatTileSurchargeValue(m.originSurcharge)}`);
                     }
                     if (m.hasDestinationSurcharge) {
-                      tags.push(`Dest: ${formatCompactSurchargeValue(m.destinationSurcharge)}`);
+                      tags.push(`Dest: ${formatTileSurchargeValue(m.destinationSurcharge)}`);
                     }
                     return tags.length > 0 ? `${m.company} (${tags.join(", ")})` : m.company;
                   })

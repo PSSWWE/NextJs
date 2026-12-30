@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Info } from "lucide-react";
 import {
   classifySurchargeKind,
-  formatSurchargeBadgeValue,
+  formatTileSurchargeLabel,
   isDomesticOnlySurcharge,
   parseServiceTierSurcharge,
   type CarrierRemoteMatchStatus,
@@ -33,7 +33,7 @@ function SurchargeDetailRow({
   const tiered = parseServiceTierSurcharge(value);
   const kind = classifySurchargeKind(value);
   const domesticOnly = isDomesticOnlySurcharge(value);
-  const displayValue = formatSurchargeBadgeValue(value);
+  const displayValue = formatTileSurchargeLabel(value) ?? "None";
 
   const badgeTone =
     kind === "remote"
@@ -62,10 +62,12 @@ function SurchargeDetailRow({
       {tiered.hasServiceTiers ? (
         <div className="text-[11px] text-slate-700 dark:text-slate-200 space-y-0.5 leading-snug">
           <p>
-            <span className="font-semibold">Parcel (P):</span> {tiered.parcel ?? "None"}
+            <span className="font-semibold">Parcel (P):</span>{" "}
+            {formatTileSurchargeLabel(tiered.parcel) ?? "None"}
           </p>
           <p>
-            <span className="font-semibold">Freight (F):</span> {tiered.freight ?? "None"}
+            <span className="font-semibold">Freight (F):</span>{" "}
+            {formatTileSurchargeLabel(tiered.freight) ?? "None"}
           </p>
         </div>
       ) : (

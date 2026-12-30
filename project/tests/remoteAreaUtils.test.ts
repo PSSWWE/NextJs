@@ -11,6 +11,7 @@ import {
   formatSurchargeBadgeValue,
   formatSurchargeSummaryText,
   formatSurchargeTooltipText,
+  formatTileSurchargeLabel,
   formatTileSurchargeValue,
   getCountrySearchAliases,
   isCityMatch,
@@ -21,6 +22,7 @@ import {
   parseServiceTierSurcharge,
   pickPreferredSampleMatch,
   resolveDirectionSurchargeTiers,
+  stripSurchargeAmount,
   summarizeCarrierSurcharges,
   validateRemoteAreaInput,
 } from "../src/lib/remoteAreas/remoteAreaUtils";
@@ -345,6 +347,36 @@ describe("formatSurchargeBadgeValue & formatSurchargeSummaryText", () => {
     );
     expect(formatTileSurchargeValue("Remote Area Surcharge - Extended (AK)")).toBe(
       "Remote Area Surcharge-Ext (AK)"
+    );
+
+    // Strip monetary/numeric surcharge amounts on result tiles while keeping labels & region codes
+    expect(stripSurchargeAmount("$25.00")).toBe("");
+    expect(stripSurchargeAmount("USD 45.50/kg")).toBe("");
+    expect(stripSurchargeAmount("Rs. 1,200")).toBe("");
+    expect(stripSurchargeAmount("35.00")).toBe("");
+    expect(stripSurchargeAmount("45.00 EUR")).toBe("");
+    expect(stripSurchargeAmount("Extended ($25.00)")).toBe("Extended");
+    expect(stripSurchargeAmount("Remote Area Surcharge - $35/kg")).toBe("Remote Area Surcharge");
+    expect(stripSurchargeAmount("Tier B ($42.50)")).toBe("Tier B");
+    expect(stripSurchargeAmount("Remote Pickup Area Surcharge** (US48)")).toBe(
+      "Remote Pickup Area Surcharge** (US48)"
+    );
+
+    expect(formatTileSurchargeLabel("$25.00")).toBe("Applies");
+    expect(formatTileSurchargeLabel("35.00")).toBe("Applies");
+    expect(formatTileSurchargeLabel("Tier B ($42.50)")).toBe("Tier B");
+    expect(formatTileSurchargeValue("$25.00")).toBe("Applies");
+    expect(formatTileSurchargeValue("Extended ($25.00)")).toBe("Extended");
+    expect(formatTileSurchargeValue("Parcel: Tier B ($42.50) · Freight: $95.00")).toBe(
+      "P: Tier B · F: Applies"
+    );
+    expect(
+      formatSurchargeTooltipText("Origin Surcharge (Pickup)", "Parcel: Tier B ($42.50) · Freight: $95.00")
+    ).toBe("Origin Surcharge (Pickup) — Parcel Services: Tier B | Freight Services: Applies");
+    expect(
+      formatSurchargeTooltipText("Destination Surcharge (Delivery)", "Remote Area Surcharge** (US48) - USD 30")
+    ).toBe(
+      "Destination Surcharge (Delivery): Remote Area Surcharge** (US48) [Domestic shipments only — not applicable to international shipments]"
     );
   });
 

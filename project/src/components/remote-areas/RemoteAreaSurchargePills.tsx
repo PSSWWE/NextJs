@@ -2,8 +2,8 @@
 
 import {
   classifySurchargeKind,
-  formatCompactSurchargeValue,
   formatSurchargeTooltipText,
+  formatTileSurchargeLabel,
   formatTileSurchargeValue,
   resolveDirectionSurchargeTiers,
 } from "@/lib/remoteAreas/remoteAreaUtils";
@@ -33,7 +33,8 @@ function TierChip({
   value: string | null;
   activeTone: "amber" | "rose";
 }) {
-  const active = Boolean(value);
+  const displayValue = formatTileSurchargeLabel(value);
+  const active = Boolean(displayValue);
   const activeClass =
     activeTone === "amber"
       ? "border-amber-300/90 bg-white/85 text-amber-900 dark:border-amber-500/50 dark:bg-amber-900/40 dark:text-amber-100"
@@ -43,13 +44,13 @@ function TierChip({
 
   return (
     <span
-      title={`${directionLabel} — ${serviceName}: ${value ?? "None"}`}
+      title={`${directionLabel} — ${serviceName}: ${displayValue ?? "None"}`}
       className={`inline-flex items-center gap-0.5 rounded border px-1 py-0 text-[10px] leading-4 whitespace-nowrap shrink-0 ${
         active ? activeClass : inactiveClass
       }`}
     >
       <span className="font-semibold opacity-75">{serviceCode}:</span>
-      <span className={active ? "font-bold" : "font-medium"}>{value ?? "—"}</span>
+      <span className={active ? "font-bold" : "font-medium"}>{displayValue ?? "—"}</span>
     </span>
   );
 }
@@ -140,7 +141,7 @@ export function RemoteAreaSurchargePills({
               </>
             ) : (
               <span className="font-bold truncate">
-                {formatCompactSurchargeValue(originSurcharge)}
+                {formatTileSurchargeValue(originSurcharge)}
               </span>
             )}
           </div>
@@ -171,7 +172,7 @@ export function RemoteAreaSurchargePills({
               </>
             ) : (
               <span className="font-bold truncate">
-                {formatCompactSurchargeValue(destinationSurcharge)}
+                {formatTileSurchargeValue(destinationSurcharge)}
               </span>
             )}
           </div>
