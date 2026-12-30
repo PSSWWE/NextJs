@@ -21,6 +21,13 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CitySelect, CountryFlagSelect } from "@/components/ui/location-pickers";
@@ -114,6 +121,7 @@ export default function MidCodeGeneratorContent() {
   const [generatedResult, setGeneratedResult] = useState<MidGeneratorResult | null>(null);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [showCanadaTable, setShowCanadaTable] = useState(false);
+  const [rulesOpen, setRulesOpen] = useState(false);
   const resultsRef = useRef<HTMLDivElement | null>(null);
 
   // Batch generator state
@@ -371,10 +379,33 @@ export default function MidCodeGeneratorContent() {
                   </p>
                 </div>
               </div>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-[#0057FF]">
-                <Sparkles className="h-3.5 w-3.5" />
-                Max {MID_MAX_LENGTH} characters
-              </span>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  aria-expanded={showCanadaTable}
+                  onClick={() => setShowCanadaTable((v) => !v)}
+                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                    showCanadaTable
+                      ? "border-violet-300 bg-violet-100 text-violet-800"
+                      : "border-violet-200 bg-violet-50 text-violet-700 hover:bg-violet-100"
+                  }`}
+                >
+                  {showCanadaTable ? "Hide Canada Codes" : "13 Canada CBP Codes (XA–XY)"}
+                </button>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-[#0057FF]">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  Max {MID_MAX_LENGTH} characters
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setRulesOpen(true)}
+                  aria-label="MID construction rules and guidelines"
+                  title="MID Construction Rules & Guidelines"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 hover:border-blue-300 hover:bg-blue-50 hover:text-[#0057FF] focus:outline-none focus:ring-2 focus:ring-[#0057FF]/30 transition-colors cursor-pointer"
+                >
+                  <Info className="h-4 w-4" />
+                </button>
+              </div>
             </div>
 
             <div className="p-5 sm:p-6 space-y-5">
@@ -513,6 +544,50 @@ export default function MidCodeGeneratorContent() {
                       <span>{warn}</span>
                     </p>
                   ))}
+                </div>
+              )}
+
+              {/* Gated 13 Canada CBP Codes panel (inside upper card, revealed on click) */}
+              {showCanadaTable && (
+                <div className="rounded-xl border border-violet-200 bg-violet-50/30 overflow-hidden">
+                  <div className="flex flex-wrap items-center justify-between gap-2 bg-violet-50/80 px-3.5 py-2 text-xs border-b border-violet-200/80">
+                    <span className="font-bold text-violet-900">
+                      Official Canadian Province / Territory CBP Codes (replaces &ldquo;CA&rdquo;)
+                    </span>
+                    <span className="text-[11px] text-violet-700">
+                      Click any province to pre-select it (result remains gated)
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 divide-y sm:divide-x divide-violet-100 text-xs bg-white">
+                    {CANADA_CBP_PROVINCES.map((prov) => {
+                      const active = isCanada && provinceCode === prov.isoCode;
+                      return (
+                        <button
+                          key={prov.isoCode}
+                          type="button"
+                          onClick={() => {
+                            setCountryCode("CA");
+                            setProvinceCode(prov.isoCode);
+                            setCity("");
+                            clearGenerated();
+                            toast.info(
+                              `Selected ${prov.name} (${prov.isoCode} → ${prov.cbpCode}) — click Generate MID Code after entering details.`
+                            );
+                          }}
+                          className={`flex items-center justify-between gap-2 px-3 py-2 text-left transition-colors cursor-pointer ${
+                            active ? "bg-violet-50 font-semibold" : "hover:bg-violet-50/60"
+                          }`}
+                        >
+                          <span className="text-slate-700 truncate" title={prov.name}>
+                            {prov.name}
+                          </span>
+                          <span className="font-mono font-bold text-violet-700 shrink-0">
+                            {prov.isoCode}→{prov.cbpCode}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
 
@@ -914,23 +989,19 @@ export default function MidCodeGeneratorContent() {
         </div>
       )}
 
-      {/* MID Construction Rules & Guidelines */}
-      <div className="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/70 px-5 sm:px-6 py-3.5">
-          <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-            <Info className="h-4 w-4 text-[#0057FF]" />
-            MID Construction Rules &amp; Guidelines (U.S. CBP — 19 CFR Part 102 Appendix)
-          </h2>
-          <button
-            type="button"
-            onClick={() => setShowCanadaTable((v) => !v)}
-            className="text-xs font-semibold text-[#0057FF] hover:underline cursor-pointer"
-          >
-            {showCanadaTable ? "Hide Canada CBP Codes" : "View 13 Canada CBP Codes (XA–XY)"}
-          </button>
-        </div>
+      {/* Rules & Guidelines Dialog (opened via the i button in upper card) */}
+      <Dialog open={rulesOpen} onOpenChange={setRulesOpen}>
+        <DialogContent size="3xl" className="max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-base font-bold text-slate-900">
+              <Info className="h-4 w-4 text-[#0057FF]" />
+              MID Construction Rules &amp; Guidelines
+            </DialogTitle>
+            <DialogDescription className="text-xs text-slate-500">
+              Official U.S. CBP guidelines under 19 CFR Part 102 Appendix (maximum 15 characters).
+            </DialogDescription>
+          </DialogHeader>
 
-        <div className="p-5 sm:p-6 space-y-5">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-sm text-slate-700">
             <div className="rounded-xl border border-blue-100 bg-blue-50/40 p-4 space-y-1.5">
               <h3 className="text-xs font-bold uppercase tracking-wider text-[#0057FF]">
@@ -960,28 +1031,8 @@ export default function MidCodeGeneratorContent() {
               </ul>
             </div>
           </div>
-
-          {showCanadaTable && (
-            <div className="rounded-xl border border-slate-200 overflow-hidden">
-              <div className="bg-slate-50 px-4 py-2 text-xs font-bold text-slate-700 border-b border-slate-200">
-                Official Canadian Province / Territory CBP Codes (replaces &ldquo;CA&rdquo;)
-              </div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 divide-y sm:divide-x divide-slate-100 text-xs">
-                {CANADA_CBP_PROVINCES.map((prov) => (
-                  <div key={prov.isoCode} className="flex items-center justify-between gap-2 px-3 py-2">
-                    <span className="text-slate-700 truncate" title={prov.name}>
-                      {prov.name}
-                    </span>
-                    <span className="font-mono font-bold text-violet-700 shrink-0">
-                      {prov.isoCode}→{prov.cbpCode}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
