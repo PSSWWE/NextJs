@@ -11,6 +11,12 @@ import {
   normalizePostal,
   summarizeCarrierSurcharges,
 } from "@/lib/remoteAreas/remoteAreaUtils";
+import {
+  ensureRemoteAreaSurchargeColumns,
+  normalizeRemoteAreaSurcharges,
+  REMOTE_AREA_CHECK_SELECT_BASE,
+  REMOTE_AREA_CHECK_SELECT_WITH_SURCHARGES,
+} from "@/lib/remoteAreas/remoteAreaSchemaGuard";
 
 const CORE_CARRIERS = [
   { key: "DHL", name: "DHL Express", logo: "/logo/DHL.png" },
@@ -111,6 +117,7 @@ export async function GET(req: NextRequest) {
 
     const isPureNumericPostal =
       Boolean(postalParam) && /^\d+(\.\d+)?$/.test(postalParam.trim());
+    const hasSurchargeCols = await ensureRemoteAreaSurchargeColumns();
 
     let candidateRows: CandidateRow[];
     let scannedRows: number;
@@ -146,17 +153,31 @@ export async function GET(req: NextRequest) {
             )
           )`;
 
-      const rawCandidatesPromise = prisma.$queryRaw<CandidateRow[]>(Prisma.sql`
-        SELECT id, company, country, iataCode, low, high, city, originSurcharge, destinationSurcharge, filename
-        FROM \`RemoteArea\`
-        WHERE organizationId = ${organizationId}
-          AND (
-            country IN (${Prisma.join(aliases)})
-            OR country LIKE ${likeName}
-            OR iataCode IN (${Prisma.join(aliases)})
-          )
-          AND ${matchCond}
-      `);
+      const rawCandidatesPromise = (
+        hasSurchargeCols
+          ? prisma.$queryRaw<CandidateRow[]>(Prisma.sql`
+              SELECT id, company, country, iataCode, low, high, city, originSurcharge, destinationSurcharge, filename
+              FROM \`RemoteArea\`
+              WHERE organizationId = ${organizationId}
+                AND (
+                  country IN (${Prisma.join(aliases)})
+                  OR country LIKE ${likeName}
+                  OR iataCode IN (${Prisma.join(aliases)})
+                )
+                AND ${matchCond}
+            `)
+          : prisma.$queryRaw<Omit<CandidateRow, "originSurcharge" | "destinationSurcharge">[]>(Prisma.sql`
+              SELECT id, company, country, iataCode, low, high, city, filename
+              FROM \`RemoteArea\`
+              WHERE organizationId = ${organizationId}
+                AND (
+                  country IN (${Prisma.join(aliases)})
+                  OR country LIKE ${likeName}
+                  OR iataCode IN (${Prisma.join(aliases)})
+                )
+                AND ${matchCond}
+            `)
+      ).then((rows) => rows.map(normalizeRemoteAreaSurcharges));
 
       if (includeCount) {
         const [totalForCountry, rawCandidates] = await Promise.all([
@@ -175,21 +196,12 @@ export async function GET(req: NextRequest) {
           ...countryWhere,
           ...(!cityParam ? { NOT: { AND: [{ low: "0" }, { high: "0" }] } } : {}),
         },
-        select: {
-          id: true,
-          company: true,
-          country: true,
-          iataCode: true,
-          low: true,
-          high: true,
-          city: true,
-          originSurcharge: true,
-          destinationSurcharge: true,
-          filename: true,
-        },
+        select: hasSurchargeCols
+          ? REMOTE_AREA_CHECK_SELECT_WITH_SURCHARGES
+          : REMOTE_AREA_CHECK_SELECT_BASE,
       });
       scannedRows = rows.length;
-      candidateRows = rows;
+      candidateRows = rows.map(normalizeRemoteAreaSurcharges);
     }
 
     const matches = candidateRows.filter((area) => {

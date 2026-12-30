@@ -99,6 +99,170 @@ describe("parseRemoteAreaFile (UPS Origin & Destination Surcharge)", () => {
     });
   });
 
+  it("parses the UPS EAS Definitions Excel layout with frozen header, autoFilter, text/zero-padded postal codes, Brunei city-only rows, and 7,141+ rows", async () => {
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet("EAS Definitions", {
+      views: [{ state: "frozen", ySplit: 1 }],
+    });
+    ws.addRow([
+      "Country",
+      "IATA Code",
+      "Low",
+      "High",
+      "City",
+      "Origin Surcharge",
+      "Destination Surcharge",
+    ]);
+
+    const angolaRow = ws.addRow([
+      "Angola",
+      "AO",
+      "000000",
+      "999999",
+      "",
+      "No",
+      "Extended Area Surcharge",
+    ]);
+    angolaRow.getCell(3).numFmt = "@";
+    angolaRow.getCell(4).numFmt = "@";
+
+    ws.addRow([
+      "Argentina",
+      "AR",
+      1917,
+      1917,
+      "",
+      "No",
+      "Extended Area Surcharge",
+    ]);
+    ws.addRow([
+      "Austria",
+      "AT",
+      1010,
+      1020,
+      "",
+      "Extended Area Surcharge",
+      "Extended Area Surcharge",
+    ]);
+    const au4 = ws.addRow([
+      "Australia",
+      "AU",
+      800,
+      899,
+      "",
+      "Extended Area Surcharge",
+      "Extended Area Surcharge",
+    ]);
+    au4.getCell(3).numFmt = "0000";
+    au4.getCell(4).numFmt = "0000";
+    const au5 = ws.addRow([
+      "Australia",
+      "AU",
+      1000,
+      1050,
+      "",
+      "Remote Area Surcharge",
+      "Remote Area Surcharge",
+    ]);
+    au5.getCell(3).numFmt = "00000";
+    au5.getCell(4).numFmt = "00000";
+    ws.addRow([
+      "Brunei",
+      "BN",
+      0,
+      0,
+      "Kuala Belait",
+      "No",
+      "Extended Area Surcharge",
+    ]);
+    ws.addRow([
+      "Brazil",
+      "BR",
+      7500,
+      7995,
+      "",
+      "Pickup Area Surcharge",
+      "Remote Area Surcharge",
+    ]);
+    ws.addRow([
+      "Brazil",
+      "BR",
+      42505,
+      42600,
+      "",
+      "Pickup Area Surcharge - Extended",
+      "Remote Area Surcharge - Extended",
+    ]);
+    ws.addRow([
+      "United States",
+      "US",
+      99501,
+      99599,
+      "",
+      "Remote Pickup Area Surcharge** (US48)",
+      "Remote Area Surcharge** (US48)",
+    ]);
+
+    const TARGET_DATA_ROWS = 7141;
+    for (let r = ws.rowCount; r <= TARGET_DATA_ROWS; r++) {
+      ws.addRow([
+        "South Africa",
+        "ZA",
+        9000 + (r % 990),
+        9000 + (r % 990),
+        "",
+        "Extended Area Surcharge",
+        "Extended Area Surcharge",
+      ]);
+    }
+    ws.autoFilter = `E1:E${ws.rowCount}`;
+
+    const buffer = Buffer.from(await wb.xlsx.writeBuffer());
+    const parsed = await parseRemoteAreaFile(buffer, "EAS_20DEC26.xlsx", {
+      isPdf: false,
+      isCsv: false,
+      companyOverride: "UPS",
+    });
+
+    expect(parsed.company).toBe("UPS");
+    expect(parsed.entries).toHaveLength(TARGET_DATA_ROWS);
+    expect(parsed.entries[0]).toMatchObject({
+      company: "UPS",
+      country: "Angola",
+      iataCode: "AO",
+      low: "000000",
+      high: "999999",
+      city: null,
+      originSurcharge: null,
+      destinationSurcharge: "Extended Area Surcharge",
+    });
+    expect(parsed.entries[5]).toMatchObject({
+      country: "Brunei",
+      iataCode: "BN",
+      low: "0",
+      high: "0",
+      city: "Kuala Belait",
+      originSurcharge: null,
+      destinationSurcharge: "Extended Area Surcharge",
+    });
+    expect(parsed.entries[6]).toMatchObject({
+      country: "Brazil",
+      iataCode: "BR",
+      originSurcharge: "Pickup Area Surcharge",
+      destinationSurcharge: "Remote Area Surcharge",
+    });
+    expect(parsed.entries[7]).toMatchObject({
+      country: "Brazil",
+      originSurcharge: "Pickup Area Surcharge - Extended",
+      destinationSurcharge: "Remote Area Surcharge - Extended",
+    });
+    expect(parsed.entries[8]).toMatchObject({
+      country: "United States",
+      originSurcharge: "Remote Pickup Area Surcharge** (US48)",
+      destinationSurcharge: "Remote Area Surcharge** (US48)",
+    });
+  });
+
   it("preserves non-UPS rows with blank surcharge columns in mixed-carrier CSV templates", async () => {
     const csv = [
       "Company,Country,IATA Code,Low,High,City,Origin Surcharge,Destination Surcharge",

@@ -8,6 +8,12 @@ import {
 } from "@/lib/core/format";
 import { parseDateInputAsLocalDate } from "@/lib/noteFormats";
 import { appliesForDelivery } from "@/lib/remoteAreas/remoteAreaUtils";
+import {
+  ensureRemoteAreaSurchargeColumns,
+  normalizeRemoteAreaSurcharges,
+  REMOTE_AREA_RECALC_SELECT_BASE,
+  REMOTE_AREA_RECALC_SELECT_WITH_SURCHARGES,
+} from "@/lib/remoteAreas/remoteAreaSchemaGuard";
 
 export { generateVendorInvoiceNumber, buildShipmentDebitTransactionLineDescription };
 
@@ -540,10 +546,15 @@ export async function checkRemoteArea(
 ): Promise<{ isRemote: boolean; companies: string[] }> {
   try {
     if (!country) return { isRemote: false, companies: [] };
-    const remoteAreas = await prisma.remoteArea.findMany({
+    const hasSurchargeCols = await ensureRemoteAreaSurchargeColumns();
+    const rawRemoteAreas = await prisma.remoteArea.findMany({
       where: organizationId != null ? { organizationId } : undefined,
+      select: hasSurchargeCols
+        ? REMOTE_AREA_RECALC_SELECT_WITH_SURCHARGES
+        : REMOTE_AREA_RECALC_SELECT_BASE,
       orderBy: { uploadedAt: "desc" },
     });
+    const remoteAreas = rawRemoteAreas.map(normalizeRemoteAreaSurcharges);
     if (!remoteAreas?.length) return { isRemote: false, companies: [] };
 
     const searchName = (Country.getCountryByCode(country)?.name || country).toLowerCase();

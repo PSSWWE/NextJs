@@ -3,17 +3,12 @@ import { prisma } from "@/lib/prisma";
 import { createHandler, ok } from "@/lib/api/handler";
 import { orgWhere } from "@/lib/core/tenant";
 import { computeRemoteAreaStatus, formatRemoteCompanies, type RemoteAreaRecord } from "@/lib/rates/parser";
-
-const REMOTE_AREA_SELECT = {
-  company: true,
-  country: true,
-  iataCode: true,
-  low: true,
-  high: true,
-  city: true,
-  originSurcharge: true,
-  destinationSurcharge: true,
-} as const;
+import {
+  ensureRemoteAreaSurchargeColumns,
+  normalizeRemoteAreaSurcharges,
+  REMOTE_AREA_RECALC_SELECT_BASE,
+  REMOTE_AREA_RECALC_SELECT_WITH_SURCHARGES,
+} from "@/lib/remoteAreas/remoteAreaSchemaGuard";
 
 export const POST = createHandler({ errorMessage: "Failed to recalculate remote areas" }, async ({ session }) => {
   const recipients = await prisma.recipients.findMany({
@@ -38,11 +33,15 @@ export const POST = createHandler({ errorMessage: "Failed to recalculate remote 
     });
   }
 
-  const remoteAreas = await prisma.remoteArea.findMany({
+  const hasSurchargeCols = await ensureRemoteAreaSurchargeColumns();
+  const rawRemoteAreas = await prisma.remoteArea.findMany({
     where: orgWhere(session),
-    select: REMOTE_AREA_SELECT,
+    select: hasSurchargeCols
+      ? REMOTE_AREA_RECALC_SELECT_WITH_SURCHARGES
+      : REMOTE_AREA_RECALC_SELECT_BASE,
     orderBy: { uploadedAt: "desc" },
   });
+  const remoteAreas = rawRemoteAreas.map(normalizeRemoteAreaSurcharges);
 
   // Pre-bucket remote areas by normalized country/iata prefix to avoid O(R * A) full scans
   // while preserving computeRemoteAreaStatus exact substring/code matching semantics.

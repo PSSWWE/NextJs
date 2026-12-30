@@ -3,6 +3,12 @@ import { prisma } from "@/lib/prisma";
 import { requireApiSession } from "@/lib/auth/requireApiSession";
 import { orgWhere } from "@/lib/tenant/prismaScope";
 import { escapeCsvCell } from "@/lib/remoteAreas/remoteAreaUtils";
+import {
+  ensureRemoteAreaSurchargeColumns,
+  normalizeRemoteAreaSurcharges,
+  REMOTE_AREA_EXPORT_SELECT_BASE,
+  REMOTE_AREA_EXPORT_SELECT_WITH_SURCHARGES,
+} from "@/lib/remoteAreas/remoteAreaSchemaGuard";
 
 const MAX_EXPORT_ROWS = 50_000;
 
@@ -11,6 +17,7 @@ export async function GET(req: NextRequest) {
     const auth = await requireApiSession(req);
     if (auth.error) return auth.error;
     const session = auth.session;
+    const hasSurchargeCols = await ensureRemoteAreaSurchargeColumns();
 
     const { searchParams } = new URL(req.url);
     const company = (searchParams.get("company") || "").trim();
@@ -37,30 +44,26 @@ export async function GET(req: NextRequest) {
           { city: { contains: search } },
           { low: { contains: search } },
           { high: { contains: search } },
-          { originSurcharge: { contains: search } },
-          { destinationSurcharge: { contains: search } },
+          ...(hasSurchargeCols
+            ? [
+                { originSurcharge: { contains: search } },
+                { destinationSurcharge: { contains: search } },
+              ]
+            : []),
         ],
       });
     }
     if (andClauses.length > 0) where.AND = andClauses;
 
-    const rows = await prisma.remoteArea.findMany({
+    const rawRows = await prisma.remoteArea.findMany({
       where,
-      select: {
-        company: true,
-        country: true,
-        iataCode: true,
-        low: true,
-        high: true,
-        city: true,
-        originSurcharge: true,
-        destinationSurcharge: true,
-        filename: true,
-        uploadedAt: true,
-      },
+      select: hasSurchargeCols
+        ? REMOTE_AREA_EXPORT_SELECT_WITH_SURCHARGES
+        : REMOTE_AREA_EXPORT_SELECT_BASE,
       orderBy: [{ company: "asc" }, { country: "asc" }, { low: "asc" }],
       take: MAX_EXPORT_ROWS,
     });
+    const rows = rawRows.map(normalizeRemoteAreaSurcharges);
 
     const header = [
       "Company",

@@ -163,6 +163,7 @@ export default function RemoteAreaConfigView() {
     filename: string;
     companies: string[];
   } | null>(null);
+  const [lastImportError, setLastImportError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
 
   // Live tester state
@@ -433,6 +434,7 @@ export default function RemoteAreaConfigView() {
       return;
     }
     setUploading(true);
+    setLastImportError(null);
     try {
       const fd = new FormData();
       fd.append("file", selectedFile);
@@ -440,12 +442,22 @@ export default function RemoteAreaConfigView() {
       fd.append("mode", uploadMode);
 
       const res = await fetch("/api/remote-areas", { method: "POST", body: fd });
-      const json = await res.json();
-      if (!res.ok || !json.success) {
-        toast.error(json.message || "Upload failed");
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.success) {
+        const msg =
+          json?.message ||
+          json?.error ||
+          (res.status === 413
+            ? "Upload file is too large for the server limit. Try exporting as CSV or splitting the workbook."
+            : res.status === 504
+            ? "Import timed out on the server. Try uploading a CSV or smaller batches."
+            : `Upload failed (HTTP ${res.status})`);
+        setLastImportError(msg);
+        toast.error(msg);
         return;
       }
       toast.success(json.message || "Remote area catalog updated");
+      setLastImportError(null);
       setLastImportResult({
         message: json.message,
         count: Number(json.count || 0),
@@ -456,8 +468,13 @@ export default function RemoteAreaConfigView() {
       setCompanyOverride("");
       if (fileInputRef.current) fileInputRef.current.value = "";
       handleRefreshAll();
-    } catch {
-      toast.error("Upload failed");
+    } catch (err) {
+      const msg =
+        err instanceof Error && err.message
+          ? `Upload failed: ${err.message}`
+          : "Upload failed. Please check your connection and try again.";
+      setLastImportError(msg);
+      toast.error(msg);
     } finally {
       setUploading(false);
     }
@@ -1225,7 +1242,7 @@ export default function RemoteAreaConfigView() {
                       Bulk Import Remote Areas
                     </h4>
                     <p className="text-xs text-slate-500">
-                      Upload Excel (.xlsx / .xls), CSV (.csv), or DHL-style PDF lists.
+                      Upload Excel (.xlsx), CSV (.csv), or DHL-style PDF lists.
                     </p>
                   </div>
                   <Button variant="outline" size="sm" onClick={handleDownloadTemplate} className="h-8 text-xs font-semibold">
@@ -1272,7 +1289,10 @@ export default function RemoteAreaConfigView() {
                     e.preventDefault();
                     setDragging(false);
                     const file = e.dataTransfer.files?.[0];
-                    if (file) setSelectedFile(file);
+                    if (file) {
+                      setSelectedFile(file);
+                      setLastImportError(null);
+                    }
                   }}
                   onClick={() => fileInputRef.current?.click()}
                   className={`border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-colors ${
@@ -1288,7 +1308,10 @@ export default function RemoteAreaConfigView() {
                     className="hidden"
                     onChange={(e) => {
                       const f = e.target.files?.[0];
-                      if (f) setSelectedFile(f);
+                      if (f) {
+                        setSelectedFile(f);
+                        setLastImportError(null);
+                      }
                     }}
                   />
                   <Download className="w-8 h-8 mx-auto text-indigo-500 mb-2" />
@@ -1298,7 +1321,7 @@ export default function RemoteAreaConfigView() {
                       : "Click to choose or drag & drop your file here"}
                   </p>
                   <p className="text-[11px] text-slate-500 mt-0.5">
-                    Supports .xlsx, .xls, .csv, and DHL-style .pdf
+                    Supports .xlsx, .csv, and DHL-style .pdf (re-save legacy binary .xls as .xlsx or .csv)
                   </p>
                 </div>
 
@@ -1309,6 +1332,7 @@ export default function RemoteAreaConfigView() {
                       size="sm"
                       onClick={() => {
                         setSelectedFile(null);
+                        setLastImportError(null);
                         if (fileInputRef.current) fileInputRef.current.value = "";
                       }}
                       className="h-9 text-xs"
@@ -1325,6 +1349,19 @@ export default function RemoteAreaConfigView() {
                     {uploading ? "Importing..." : "Start Import"}
                   </Button>
                 </div>
+
+                {lastImportError && (
+                  <div
+                    role="alert"
+                    className="rounded-lg border border-rose-200 dark:border-rose-800 bg-rose-50/80 dark:bg-rose-950/30 p-2.5 text-xs text-rose-800 dark:text-rose-200 flex items-start gap-2"
+                  >
+                    <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                    <div className="min-w-0">
+                      <p className="font-bold">Import failed</p>
+                      <p className="text-[11px] break-words opacity-95">{lastImportError}</p>
+                    </div>
+                  </div>
+                )}
 
                 {lastImportResult && (
                   <div className="rounded-lg border border-emerald-200 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/25 p-2.5 text-xs text-emerald-800 dark:text-emerald-200 flex items-start gap-2">

@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireApiSession } from "@/lib/auth/requireApiSession";
 import { validateRemoteAreaInput } from "@/lib/remoteAreas/remoteAreaUtils";
+import {
+  ensureRemoteAreaSurchargeColumns,
+  normalizeRemoteAreaSurcharges,
+} from "@/lib/remoteAreas/remoteAreaSchemaGuard";
 
 export async function POST(req: NextRequest) {
   try {
@@ -18,25 +22,60 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const hasSurchargeCols = await ensureRemoteAreaSurchargeColumns();
+    if (
+      !hasSurchargeCols &&
+      (checked.normalized.originSurcharge || checked.normalized.destinationSurcharge)
+    ) {
+      return NextResponse.json(
+        {
+          success: false,
+          message:
+            "Database migration required: RemoteArea surcharge columns are missing and could not be added automatically. Run `prisma migrate deploy` to save Origin/Destination Surcharge values.",
+        },
+        { status: 500 }
+      );
+    }
+
+    const baseData = {
+      organizationId: session.organizationId,
+      company: checked.normalized.company,
+      country: checked.normalized.country,
+      iataCode: checked.normalized.iataCode,
+      low: checked.normalized.low,
+      high: checked.normalized.high,
+      city: checked.normalized.city,
+      filename: "Manual Entry",
+    };
+
     const created = await prisma.remoteArea.create({
-      data: {
-        organizationId: session.organizationId,
-        company: checked.normalized.company,
-        country: checked.normalized.country,
-        iataCode: checked.normalized.iataCode,
-        low: checked.normalized.low,
-        high: checked.normalized.high,
-        city: checked.normalized.city,
-        originSurcharge: checked.normalized.originSurcharge,
-        destinationSurcharge: checked.normalized.destinationSurcharge,
-        filename: "Manual Entry",
-      },
+      data: hasSurchargeCols
+        ? {
+            ...baseData,
+            originSurcharge: checked.normalized.originSurcharge,
+            destinationSurcharge: checked.normalized.destinationSurcharge,
+          }
+        : baseData,
+      select: hasSurchargeCols
+        ? undefined
+        : {
+            id: true,
+            organizationId: true,
+            company: true,
+            country: true,
+            iataCode: true,
+            low: true,
+            high: true,
+            city: true,
+            filename: true,
+            uploadedAt: true,
+          },
     });
 
     return NextResponse.json({
       success: true,
       message: "Remote area rule added successfully.",
-      entry: created,
+      entry: normalizeRemoteAreaSurcharges(created),
     });
   } catch (error) {
     console.error("Error creating remote area rule:", error);
