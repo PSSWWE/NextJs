@@ -53,6 +53,7 @@ import { findCountryByName } from "@/components/ui/location-pickers";
 import { useDebouncedValue } from "@/lib/DebounceSearch";
 import {
   classifyEntryType,
+  classifySurchargeKind,
   entryTypeLabel,
   escapeCsvCell,
   formatCompactSurchargeSummary,
@@ -60,8 +61,10 @@ import {
   formatSurchargeSummaryText,
   formatSurchargeTooltipText,
   resolveDirectionSurchargeTiers,
+  type CarrierRemoteMatchStatus,
 } from "@/lib/remoteAreas/remoteAreaUtils";
 import { RemoteAreaSurchargePills } from "./RemoteAreaSurchargePills";
+import { RemoteAreaInfoTip } from "./RemoteAreaInfoTip";
 import {
   type RemoteAreaCheckResult,
   type RemoteAreaEntry,
@@ -864,7 +867,11 @@ export default function RemoteAreaConfigView() {
                                   "Origin Surcharge (Pickup)",
                                   row.originSurcharge
                                 )}
-                                className="text-[10px] font-semibold border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-600/60 dark:bg-amber-950/40 dark:text-amber-200"
+                                className={`text-[10px] font-semibold ${
+                                  classifySurchargeKind(row.originSurcharge) === "area_surcharge"
+                                    ? "border-sky-300 bg-sky-50 text-sky-800 dark:border-sky-600/60 dark:bg-sky-950/40 dark:text-sky-200"
+                                    : "border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-600/60 dark:bg-amber-950/40 dark:text-amber-200"
+                                }`}
                               >
                                 {formatCompactSurchargeValue(row.originSurcharge)}
                               </Badge>
@@ -880,7 +887,11 @@ export default function RemoteAreaConfigView() {
                                   "Destination Surcharge (Delivery)",
                                   row.destinationSurcharge
                                 )}
-                                className="text-[10px] font-semibold border-rose-300 bg-rose-50 text-rose-800 dark:border-rose-600/60 dark:bg-rose-950/40 dark:text-rose-200"
+                                className={`text-[10px] font-semibold ${
+                                  classifySurchargeKind(row.destinationSurcharge) === "area_surcharge"
+                                    ? "border-sky-300 bg-sky-50 text-sky-800 dark:border-sky-600/60 dark:bg-sky-950/40 dark:text-sky-200"
+                                    : "border-rose-300 bg-rose-50 text-rose-800 dark:border-rose-600/60 dark:bg-rose-950/40 dark:text-rose-200"
+                                }`}
                               >
                                 {formatCompactSurchargeValue(row.destinationSurcharge)}
                               </Badge>
@@ -1121,10 +1132,14 @@ export default function RemoteAreaConfigView() {
           {testResult && (
             <div className="space-y-2.5">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 items-stretch">
-                {testResult.carriers.map((c) => {
+                {testResult.carriers.map((c, idx) => {
                   const keyUpper = c.key.toUpperCase();
                   const isUps = keyUpper.includes("UPS");
                   const isFedEx = keyUpper.includes("FEDEX");
+                  const matchStatus: CarrierRemoteMatchStatus =
+                    c.matchStatus ?? (c.isRemote ? "remote" : "none");
+                  const isAreaSurchargeOnly = matchStatus === "area_surcharge";
+                  const hasMatch = matchStatus === "remote" || isAreaSurchargeOnly;
                   const hasDirectionData = Boolean(
                     c.hasOriginSurcharge ||
                       c.hasDestinationSurcharge ||
@@ -1138,14 +1153,20 @@ export default function RemoteAreaConfigView() {
                     isFedEx,
                     hasOriginSurcharge: c.hasOriginSurcharge,
                     hasDestinationSurcharge: c.hasDestinationSurcharge,
+                    hasOriginRemoteSurcharge: c.hasOriginRemoteSurcharge,
+                    hasDestinationRemoteSurcharge: c.hasDestinationRemoteSurcharge,
                     surchargeUnspecified: c.surchargeUnspecified,
+                    matchStatus,
                   });
                   const compactSummary = formatCompactSurchargeSummary({
                     isUps,
                     isFedEx,
                     hasOriginSurcharge: c.hasOriginSurcharge,
                     hasDestinationSurcharge: c.hasDestinationSurcharge,
+                    hasOriginRemoteSurcharge: c.hasOriginRemoteSurcharge,
+                    hasDestinationRemoteSurcharge: c.hasDestinationRemoteSurcharge,
                     surchargeUnspecified: c.surchargeUnspecified,
+                    matchStatus,
                   });
                   const matchMeta = c.sampleMatch
                     ? c.sampleMatch.city
@@ -1158,29 +1179,55 @@ export default function RemoteAreaConfigView() {
                       className={`py-0 gap-0 rounded-xl border shadow-xs h-full ${
                         c.isRemote
                           ? "border-amber-400 bg-amber-50/40 dark:bg-amber-950/20"
-                          : "border-emerald-300 bg-emerald-50/30 dark:bg-emerald-950/15"
+                          : isAreaSurchargeOnly
+                            ? "border-sky-300 bg-sky-50/35 dark:bg-sky-950/20"
+                            : "border-emerald-300 bg-emerald-50/30 dark:bg-emerald-950/15"
                       }`}
                     >
                       <CardContent className="p-3 flex flex-col justify-between gap-2 h-full min-w-0">
-                        <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center justify-between gap-1.5">
                           <div className="h-8 px-2 rounded-md border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 flex items-center shrink-0">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img src={c.logo} alt={c.name} className="h-4 w-auto object-contain" />
                           </div>
-                          {c.isRemote ? (
-                            <Badge className="bg-amber-100 text-amber-800 border-amber-300 text-[10px] font-bold">
-                              <AlertTriangle className="w-3 h-3 mr-1" /> Remote Area
-                            </Badge>
-                          ) : (
-                            <Badge className="bg-emerald-100 text-emerald-800 border-emerald-300 text-[10px] font-bold">
-                              <CheckCircle2 className="w-3 h-3 mr-1" /> Standard
-                            </Badge>
-                          )}
+                          <div className="flex items-center gap-1 shrink-0">
+                            {c.isRemote ? (
+                              <Badge className="bg-amber-100 text-amber-800 border-amber-300 text-[10px] font-bold">
+                                <AlertTriangle className="w-3 h-3 mr-1" /> Remote Area
+                              </Badge>
+                            ) : isAreaSurchargeOnly ? (
+                              <Badge className="bg-sky-100 text-sky-800 border-sky-300 text-[10px] font-bold">
+                                <CheckCircle2 className="w-3 h-3 mr-1" /> Area Surcharge
+                              </Badge>
+                            ) : (
+                              <Badge className="bg-emerald-100 text-emerald-800 border-emerald-300 text-[10px] font-bold">
+                                <CheckCircle2 className="w-3 h-3 mr-1" /> Standard
+                              </Badge>
+                            )}
+                            <RemoteAreaInfoTip
+                              carrierName={c.name}
+                              matchStatus={matchStatus}
+                              matchCount={c.matchCount}
+                              rangeOrCity={
+                                c.sampleMatch
+                                  ? c.sampleMatch.city
+                                    ? c.sampleMatch.city
+                                    : `${c.sampleMatch.low}–${c.sampleMatch.high}`
+                                  : null
+                              }
+                              originSurcharge={c.originSurcharge}
+                              destinationSurcharge={c.destinationSurcharge}
+                              surchargeUnspecified={c.surchargeUnspecified}
+                              isUps={isUps}
+                              isFedEx={isFedEx}
+                              align={idx === 0 ? "left" : "right"}
+                            />
+                          </div>
                         </div>
                         <div className="text-xs space-y-1 min-w-0">
                           <div className="flex items-baseline justify-between gap-2 min-w-0">
                             <p className="font-bold text-slate-900 dark:text-white shrink-0">{c.name}</p>
-                            {c.isRemote && matchMeta && (
+                            {hasMatch && matchMeta && (
                               <span
                                 className="text-[10px] text-slate-500 dark:text-slate-400 truncate tabular-nums"
                                 title={
@@ -1204,13 +1251,20 @@ export default function RemoteAreaConfigView() {
                             >
                               {compactSummary}
                             </p>
+                          ) : isAreaSurchargeOnly ? (
+                            <p
+                              className="text-[11px] text-sky-800 dark:text-sky-300 font-medium truncate"
+                              title={fullSummary}
+                            >
+                              {compactSummary}
+                            </p>
                           ) : (
                             <p className="text-[11px] text-emerald-700 dark:text-emerald-400 truncate">
                               No surcharge matched.
                             </p>
                           )}
 
-                          {c.isRemote && hasDirectionData && (
+                          {hasMatch && hasDirectionData && (
                             <RemoteAreaSurchargePills
                               compact
                               hasOriginSurcharge={c.hasOriginSurcharge}
@@ -1246,15 +1300,21 @@ export default function RemoteAreaConfigView() {
               </div>
 
               {(() => {
-                const hasDirectionRemote = testResult.carriers.some(
+                const hasDirectionMatch = testResult.carriers.some(
                   (c) =>
-                    c.isRemote &&
+                    (c.isRemote || c.matchStatus === "area_surcharge") &&
                     (c.hasOriginSurcharge ||
                       c.hasDestinationSurcharge ||
                       c.originParcelSurcharge ||
                       c.originFreightSurcharge ||
                       c.destinationParcelSurcharge ||
                       c.destinationFreightSurcharge)
+                );
+                const hasStdAreaOnly = testResult.carriers.some(
+                  (c) =>
+                    c.matchStatus === "area_surcharge" ||
+                    (c.hasOriginSurcharge && c.hasOriginRemoteSurcharge === false) ||
+                    (c.hasDestinationSurcharge && c.hasDestinationRemoteSurcharge === false)
                 );
                 const hasTieredRemote = testResult.carriers.some(
                   (c) =>
@@ -1270,12 +1330,16 @@ export default function RemoteAreaConfigView() {
                         freight: c.destinationFreightSurcharge,
                       }).hasServiceTiers)
                 );
-                if (!hasDirectionRemote) return null;
+                if (!hasDirectionMatch) return null;
                 return (
                   <p className="text-[11px] text-slate-500 dark:text-slate-400 px-0.5 truncate">
                     <span className="font-semibold text-slate-700 dark:text-slate-300">Legend:</span>{" "}
                     Origin = pickup · Dest = delivery
-                    {hasTieredRemote ? " · P = Parcel Services · F = Freight Services" : ""}.
+                    {hasStdAreaOnly ? " · Std = Area Surcharge (no Remote charge)" : ""}
+                    {hasTieredRemote ? " · P = Parcel Services · F = Freight Services" : ""}
+                    {" · Hover/click "}
+                    <span className="font-semibold text-slate-700 dark:text-slate-300">i</span>
+                    {" for details."}
                   </p>
                 );
               })()}

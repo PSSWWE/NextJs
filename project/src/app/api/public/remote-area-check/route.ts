@@ -9,6 +9,7 @@ import {
   isCityMatch,
   isPostalMatch,
   normalizePostal,
+  pickPreferredSampleMatch,
   summarizeCarrierSurcharges,
 } from "@/lib/remoteAreas/remoteAreaUtils";
 import {
@@ -166,13 +167,14 @@ export const GET = createHandler(
       const carrierMatches = matches.filter((m) =>
         (m.company || "").toUpperCase().includes(carrier.key)
       );
-      const sample = carrierMatches[0];
+      const sample = pickPreferredSampleMatch(carrierMatches);
       const surchargeSummary = summarizeCarrierSurcharges(carrierMatches);
       return {
         key: carrier.key,
         name: carrier.name,
         logo: carrier.logo,
-        isRemote: carrierMatches.length > 0,
+        isRemote: surchargeSummary.isRemoteChargeApplicable,
+        matchCount: carrierMatches.length,
         area: sample
           ? {
               company: sample.company,
@@ -197,19 +199,24 @@ export const GET = createHandler(
       else extraGroups.set(m.company, [m]);
     }
 
-    const extraMatches = Array.from(extraGroups.entries()).map(([company, group]) => ({
-      company,
-      logo: getCarrierLogo(company),
-      area: {
-        low: group[0].low,
-        high: group[0].high,
-        city: group[0].city,
-        originSurcharge: group[0].originSurcharge,
-        destinationSurcharge: group[0].destinationSurcharge,
-      },
-      ...summarizeCarrierSurcharges(group),
-    }));
-    const isRemote = carriers.some((c) => c.isRemote) || extraMatches.length > 0;
+    const extraMatches = Array.from(extraGroups.entries()).map(([company, group]) => {
+      const sample = pickPreferredSampleMatch(group) ?? group[0];
+      return {
+        company,
+        logo: getCarrierLogo(company),
+        area: {
+          low: sample.low,
+          high: sample.high,
+          city: sample.city,
+          originSurcharge: sample.originSurcharge,
+          destinationSurcharge: sample.destinationSurcharge,
+        },
+        ...summarizeCarrierSurcharges(group),
+      };
+    });
+    const isRemote =
+      carriers.some((c) => c.isRemote) ||
+      extraMatches.some((e) => e.isRemoteChargeApplicable);
 
     return ok({
       success: true,

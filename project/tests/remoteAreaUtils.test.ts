@@ -3,6 +3,7 @@ import {
   appliesForDelivery,
   appliesForPickup,
   classifyEntryType,
+  classifySurchargeKind,
   escapeCsvCell,
   formatCompactSurchargeSummary,
   formatCompactSurchargeValue,
@@ -16,6 +17,7 @@ import {
   mergeSurchargeValues,
   normalizeSurchargeValue,
   parseServiceTierSurcharge,
+  pickPreferredSampleMatch,
   resolveDirectionSurchargeTiers,
   summarizeCarrierSurcharges,
   validateRemoteAreaInput,
@@ -117,7 +119,109 @@ describe("summarizeCarrierSurcharges", () => {
     ]);
     expect(summary.hasOriginSurcharge).toBe(false);
     expect(summary.hasDestinationSurcharge).toBe(false);
+    expect(summary.hasOriginRemoteSurcharge).toBe(false);
+    expect(summary.hasDestinationRemoteSurcharge).toBe(false);
+    expect(summary.isRemoteChargeApplicable).toBe(true);
+    expect(summary.matchStatus).toBe("remote");
     expect(summary.surchargeUnspecified).toBe(true);
+  });
+
+  it("distinguishes UPS Remote/Extended conditions from standard Pickup/Delivery Area Surcharges", () => {
+    // All real labels from EAS_20DEC26.xlsx
+    expect(classifySurchargeKind("Pickup Area Surcharge - Extended")).toBe("remote");
+    expect(classifySurchargeKind("Delivery Area Surcharge - Extended")).toBe("remote");
+    expect(classifySurchargeKind("Remote Pickup Area Surcharge** (US48)")).toBe("remote");
+    expect(classifySurchargeKind("Remote Area Surcharge** (US48)")).toBe("remote");
+    expect(classifySurchargeKind("Remote Area Surcharge")).toBe("remote");
+    expect(classifySurchargeKind("Remote Area Surcharge - Extended (AK)")).toBe("remote");
+    expect(classifySurchargeKind("Remote Area Surcharge (HI)")).toBe("remote");
+    expect(classifySurchargeKind("Extended Area Surcharge")).toBe("remote");
+    expect(classifySurchargeKind("Pickup Area Surcharge")).toBe("area_surcharge");
+    expect(classifySurchargeKind("Delivery Area Surcharge")).toBe("area_surcharge");
+    expect(classifySurchargeKind("No")).toBe("none");
+
+    // 47995: Extended pickup & extended delivery → Remote Area applies
+    const zip47995 = summarizeCarrierSurcharges([
+      {
+        originSurcharge: "Pickup Area Surcharge - Extended",
+        destinationSurcharge: "Delivery Area Surcharge - Extended",
+      },
+    ]);
+    expect(zip47995.matchStatus).toBe("remote");
+    expect(zip47995.isRemoteChargeApplicable).toBe(true);
+    expect(zip47995.hasOriginRemoteSurcharge).toBe(true);
+    expect(zip47995.hasDestinationRemoteSurcharge).toBe(true);
+
+    // 47997: Standard Pickup & Delivery Area Surcharge → NOT Remote Area charge
+    const zip47997 = summarizeCarrierSurcharges([
+      {
+        originSurcharge: "Pickup Area Surcharge",
+        destinationSurcharge: "Delivery Area Surcharge",
+      },
+    ]);
+    expect(zip47997.matchStatus).toBe("area_surcharge");
+    expect(zip47997.isRemoteChargeApplicable).toBe(false);
+    expect(zip47997.hasOriginSurcharge).toBe(true);
+    expect(zip47997.hasDestinationSurcharge).toBe(true);
+    expect(zip47997.hasOriginRemoteSurcharge).toBe(false);
+    expect(zip47997.hasDestinationRemoteSurcharge).toBe(false);
+    expect(
+      formatCompactSurchargeSummary({ isUps: true, matchStatus: zip47997.matchStatus })
+    ).toBe("No Remote charge · Area surcharge");
+    expect(formatCompactSurchargeValue("Pickup Area Surcharge")).toBe("Pickup Std");
+    expect(formatCompactSurchargeValue("Delivery Area Surcharge")).toBe("Delivery Std");
+    expect(formatSurchargeTooltipText("Origin Surcharge (Pickup)", "Pickup Area Surcharge")).toBe(
+      "Origin Surcharge (Pickup): Pickup Area Surcharge (standard area surcharge — no Remote/Extended Area charge)"
+    );
+
+    // 48001: Remote US48 → Remote Area applies
+    const zip48001 = summarizeCarrierSurcharges([
+      {
+        originSurcharge: "Remote Pickup Area Surcharge** (US48)",
+        destinationSurcharge: "Remote Area Surcharge** (US48)",
+      },
+    ]);
+    expect(zip48001.matchStatus).toBe("remote");
+    expect(zip48001.isRemoteChargeApplicable).toBe(true);
+
+    // Mixed row: Standard Pickup + Remote Delivery → Remote applies on delivery only
+    const mixed = summarizeCarrierSurcharges([
+      {
+        originSurcharge: "Pickup Area Surcharge",
+        destinationSurcharge: "Remote Area Surcharge",
+      },
+    ]);
+    expect(mixed.matchStatus).toBe("remote");
+    expect(mixed.isRemoteChargeApplicable).toBe(true);
+    expect(mixed.hasOriginRemoteSurcharge).toBe(false);
+    expect(mixed.hasDestinationRemoteSurcharge).toBe(true);
+    expect(
+      formatCompactSurchargeSummary({
+        isUps: true,
+        hasOriginSurcharge: mixed.hasOriginSurcharge,
+        hasDestinationSurcharge: mixed.hasDestinationSurcharge,
+        hasOriginRemoteSurcharge: mixed.hasOriginRemoteSurcharge,
+        hasDestinationRemoteSurcharge: mixed.hasDestinationRemoteSurcharge,
+        matchStatus: mixed.matchStatus,
+      })
+    ).toBe("Delivery surcharge applies");
+    expect(
+      formatSurchargeSummaryText({
+        isUps: true,
+        hasOriginSurcharge: mixed.hasOriginSurcharge,
+        hasDestinationSurcharge: mixed.hasDestinationSurcharge,
+        hasOriginRemoteSurcharge: mixed.hasOriginRemoteSurcharge,
+        hasDestinationRemoteSurcharge: mixed.hasDestinationRemoteSurcharge,
+        matchStatus: mixed.matchStatus,
+      })
+    ).toBe("Remote charge applies on delivery only (standard Pickup Area Surcharge on origin)");
+
+    // pickPreferredSampleMatch prioritizes remote row over standard area surcharge row
+    const picked = pickPreferredSampleMatch([
+      { id: 1, originSurcharge: "Pickup Area Surcharge", destinationSurcharge: "Delivery Area Surcharge" },
+      { id: 2, originSurcharge: "Pickup Area Surcharge - Extended", destinationSurcharge: "Remote Area Surcharge" },
+    ]);
+    expect(picked?.id).toBe(2);
   });
 });
 

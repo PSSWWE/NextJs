@@ -13,9 +13,20 @@ export interface RemoteAreaRow {
   uploadedAt: Date | string;
 }
 
+export type SurchargeKind = "none" | "area_surcharge" | "remote";
+export type CarrierRemoteMatchStatus = "none" | "area_surcharge" | "remote";
+
 export interface RemoteAreaSurchargeSummary {
   hasOriginSurcharge: boolean;
   hasDestinationSurcharge: boolean;
+  /** True when origin surcharge triggers a Remote/Extended Area charge (not standard Pickup Area Surcharge). */
+  hasOriginRemoteSurcharge: boolean;
+  /** True when destination surcharge triggers a Remote/Extended Area charge (not standard Delivery Area Surcharge). */
+  hasDestinationRemoteSurcharge: boolean;
+  /** True when a Remote/Extended Area charge applies (or legacy match has unspecified columns). */
+  isRemoteChargeApplicable: boolean;
+  /** Overall tile classification: none (not listed), area_surcharge (non-remote UPS PAS/DAS only), or remote. */
+  matchStatus: CarrierRemoteMatchStatus;
   originSurcharge: string | null;
   destinationSurcharge: string | null;
   originParcelSurcharge: string | null;
@@ -176,9 +187,42 @@ export function mergeSurchargeValues(
   return out.length > 0 ? out.join("; ") : null;
 }
 
+const REMOTE_SURCHARGE_PATTERN = /\b(remote|extended|eas|ras)\b/i;
+
+/**
+ * Classifies a surcharge label into:
+ * - "none": empty / "No" / placeholder
+ * - "remote": triggers a Remote or Extended Area charge (e.g. UPS Extended / Remote Area Surcharge,
+ *   FedEx Parcel/Freight tiers, or generic truthy markers like "Yes" / "X")
+ * - "area_surcharge": listed area surcharge that is NOT Remote/Extended (e.g. UPS standard
+ *   "Pickup Area Surcharge" or "Delivery Area Surcharge")
+ */
+export function classifySurchargeKind(value: string | null | undefined): SurchargeKind {
+  const norm = normalizeSurchargeValue(value);
+  if (!norm) return "none";
+  if (parseServiceTierSurcharge(norm).hasServiceTiers) return "remote";
+  if (GENERIC_YES_TOKENS.has(norm.toLowerCase())) return "remote";
+  if (REMOTE_SURCHARGE_PATTERN.test(norm)) return "remote";
+  return "area_surcharge";
+}
+
+/** Picks the highest-severity match (remote charge first) as the representative sample row. */
+export function pickPreferredSampleMatch<
+  T extends { originSurcharge?: string | null; destinationSurcharge?: string | null },
+>(matches: T[]): T | null {
+  if (matches.length === 0) return null;
+  const remoteHit = matches.find(
+    (m) =>
+      classifySurchargeKind(m.originSurcharge) === "remote" ||
+      classifySurchargeKind(m.destinationSurcharge) === "remote"
+  );
+  return remoteHit ?? matches[0] ?? null;
+}
+
 /**
  * Aggregates origin (pickup) and destination (delivery) surcharge statuses
- * across all matching rules for a carrier, deduplicating FedEx Parcel & Freight tiers.
+ * across all matching rules for a carrier, deduplicating FedEx Parcel & Freight tiers
+ * and distinguishing UPS Remote/Extended charges from standard Pickup/Delivery Area Surcharges.
  */
 export function summarizeCarrierSurcharges(
   matches: Array<{
@@ -194,6 +238,8 @@ export function summarizeCarrierSurcharges(
   const destFreightSet = new Set<string>();
   let originHasTiers = false;
   let destHasTiers = false;
+  let hasOriginRemoteSurcharge = false;
+  let hasDestinationRemoteSurcharge = false;
 
   const pushTokens = (target: Set<string>, val: string | null) => {
     if (!val) return;
@@ -207,19 +253,27 @@ export function summarizeCarrierSurcharges(
     const originParsed = parseServiceTierSurcharge(m.originSurcharge);
     if (originParsed.hasServiceTiers) {
       originHasTiers = true;
+      hasOriginRemoteSurcharge = true;
       pushTokens(originParcelSet, originParsed.parcel);
       pushTokens(originFreightSet, originParsed.freight);
     } else if (originParsed.raw) {
       originSet.add(originParsed.raw);
+      if (classifySurchargeKind(originParsed.raw) === "remote") {
+        hasOriginRemoteSurcharge = true;
+      }
     }
 
     const destParsed = parseServiceTierSurcharge(m.destinationSurcharge);
     if (destParsed.hasServiceTiers) {
       destHasTiers = true;
+      hasDestinationRemoteSurcharge = true;
       pushTokens(destParcelSet, destParsed.parcel);
       pushTokens(destFreightSet, destParsed.freight);
     } else if (destParsed.raw) {
       destSet.add(destParsed.raw);
+      if (classifySurchargeKind(destParsed.raw) === "remote") {
+        hasDestinationRemoteSurcharge = true;
+      }
     }
   }
 
@@ -251,10 +305,25 @@ export function summarizeCarrierSurcharges(
 
   const hasOriginSurcharge = originSurcharges.length > 0;
   const hasDestinationSurcharge = destinationSurcharges.length > 0;
+  const surchargeUnspecified =
+    matches.length > 0 && !hasOriginSurcharge && !hasDestinationSurcharge;
+  const isRemoteChargeApplicable =
+    matches.length > 0 &&
+    (surchargeUnspecified || hasOriginRemoteSurcharge || hasDestinationRemoteSurcharge);
+  const matchStatus: CarrierRemoteMatchStatus =
+    matches.length === 0
+      ? "none"
+      : isRemoteChargeApplicable
+        ? "remote"
+        : "area_surcharge";
 
   return {
     hasOriginSurcharge,
     hasDestinationSurcharge,
+    hasOriginRemoteSurcharge,
+    hasDestinationRemoteSurcharge,
+    isRemoteChargeApplicable,
+    matchStatus,
     originSurcharge: hasOriginSurcharge
       ? originSurcharges.join(originHasTiers ? "; " : ", ")
       : null,
@@ -267,7 +336,7 @@ export function summarizeCarrierSurcharges(
     destinationFreightSurcharge,
     originSurcharges,
     destinationSurcharges,
-    surchargeUnspecified: matches.length > 0 && !hasOriginSurcharge && !hasDestinationSurcharge,
+    surchargeUnspecified,
   };
 }
 
@@ -350,17 +419,39 @@ export function formatSurchargeSummaryText(opts: {
   isFedEx?: boolean;
   hasOriginSurcharge?: boolean;
   hasDestinationSurcharge?: boolean;
+  hasOriginRemoteSurcharge?: boolean;
+  hasDestinationRemoteSurcharge?: boolean;
   surchargeUnspecified?: boolean;
+  matchStatus?: CarrierRemoteMatchStatus;
 }): string {
-  const { isUps, isFedEx, hasOriginSurcharge, hasDestinationSurcharge, surchargeUnspecified } = opts;
-  if (hasOriginSurcharge && hasDestinationSurcharge) {
+  const {
+    isUps,
+    isFedEx,
+    hasOriginSurcharge,
+    hasDestinationSurcharge,
+    hasOriginRemoteSurcharge,
+    hasDestinationRemoteSurcharge,
+    surchargeUnspecified,
+    matchStatus,
+  } = opts;
+  const originRemote = hasOriginRemoteSurcharge ?? hasOriginSurcharge;
+  const destRemote = hasDestinationRemoteSurcharge ?? hasDestinationSurcharge;
+
+  if (matchStatus === "area_surcharge") {
+    return "Standard area surcharge listed (no Remote/Extended Area charge applies)";
+  }
+  if (originRemote && destRemote) {
     return "Origin (pickup) & destination (delivery) surcharges apply";
   }
-  if (hasDestinationSurcharge) {
-    return "Destination surcharge applies (delivery only)";
+  if (destRemote) {
+    return hasOriginSurcharge && !originRemote
+      ? "Remote charge applies on delivery only (standard Pickup Area Surcharge on origin)"
+      : "Destination surcharge applies (delivery only)";
   }
-  if (hasOriginSurcharge) {
-    return "Origin surcharge applies (pickup only)";
+  if (originRemote) {
+    return hasDestinationSurcharge && !destRemote
+      ? "Remote charge applies on pickup only (standard Delivery Area Surcharge on destination)"
+      : "Origin surcharge applies (pickup only)";
   }
   if (isFedEx && surchargeUnspecified) {
     return "Remote area match (service tiers unspecified)";
@@ -377,16 +468,34 @@ export function formatCompactSurchargeSummary(opts: {
   isFedEx?: boolean;
   hasOriginSurcharge?: boolean;
   hasDestinationSurcharge?: boolean;
+  hasOriginRemoteSurcharge?: boolean;
+  hasDestinationRemoteSurcharge?: boolean;
   surchargeUnspecified?: boolean;
+  matchStatus?: CarrierRemoteMatchStatus;
 }): string {
-  const { isUps, isFedEx, hasOriginSurcharge, hasDestinationSurcharge, surchargeUnspecified } = opts;
-  if (hasOriginSurcharge && hasDestinationSurcharge) {
+  const {
+    isUps,
+    isFedEx,
+    hasOriginSurcharge,
+    hasDestinationSurcharge,
+    hasOriginRemoteSurcharge,
+    hasDestinationRemoteSurcharge,
+    surchargeUnspecified,
+    matchStatus,
+  } = opts;
+  const originRemote = hasOriginRemoteSurcharge ?? hasOriginSurcharge;
+  const destRemote = hasDestinationRemoteSurcharge ?? hasDestinationSurcharge;
+
+  if (matchStatus === "area_surcharge") {
+    return "No Remote charge · Area surcharge";
+  }
+  if (originRemote && destRemote) {
     return "Pickup & delivery surcharges apply";
   }
-  if (hasDestinationSurcharge) {
+  if (destRemote) {
     return "Delivery surcharge applies";
   }
-  if (hasOriginSurcharge) {
+  if (originRemote) {
     return "Pickup surcharge applies";
   }
   if (isFedEx && surchargeUnspecified) {
@@ -414,8 +523,10 @@ export function formatCompactSurchargeValue(value: string | null | undefined): s
   const badge = formatSurchargeBadgeValue(value);
   if (badge === "None") return "—";
   if (badge === "Applies") return "Applies";
-  return badge
-    .replace(/\*\*+/g, "")
+  const cleaned = badge.replace(/\*\*+/g, "").replace(/\s+/g, " ").trim();
+  if (/^pickup area surcharge$/i.test(cleaned)) return "Pickup Std";
+  if (/^delivery area surcharge$/i.test(cleaned)) return "Delivery Std";
+  return cleaned
     .replace(/\bExtended Area Surcharge\b/gi, "Extended")
     .replace(/\bRemote Pickup Area Surcharge\b/gi, "Remote")
     .replace(/\bRemote Area Surcharge\b/gi, "Remote")
@@ -437,7 +548,12 @@ export function formatSurchargeTooltipText(
     const freightText = tiered.freight ?? "None";
     return `${directionLabel} — Parcel Services: ${parcelText} | Freight Services: ${freightText}`;
   }
-  return `${directionLabel}: ${formatSurchargeBadgeValue(value)}`;
+  const kind = classifySurchargeKind(value);
+  const badge = formatSurchargeBadgeValue(value);
+  if (kind === "area_surcharge") {
+    return `${directionLabel}: ${badge} (standard area surcharge — no Remote/Extended Area charge)`;
+  }
+  return `${directionLabel}: ${badge}`;
 }
 
 export type RemoteAreaEntryType = "postal_range" | "single_postal" | "city_only" | "combined";

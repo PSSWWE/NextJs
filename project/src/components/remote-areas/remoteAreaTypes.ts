@@ -1,3 +1,5 @@
+import type { CarrierRemoteMatchStatus } from "@/lib/remoteAreas/remoteAreaUtils";
+
 export interface RemoteAreaEntry {
   id: number;
   organizationId: number;
@@ -65,6 +67,10 @@ export interface RemoteAreaCheckResult {
     sampleMatch: RemoteAreaEntry | null;
     hasOriginSurcharge?: boolean;
     hasDestinationSurcharge?: boolean;
+    hasOriginRemoteSurcharge?: boolean;
+    hasDestinationRemoteSurcharge?: boolean;
+    isRemoteChargeApplicable?: boolean;
+    matchStatus?: CarrierRemoteMatchStatus;
     originSurcharge?: string | null;
     destinationSurcharge?: string | null;
     originParcelSurcharge?: string | null;
@@ -82,6 +88,10 @@ export interface RemoteAreaCheckResult {
     sampleMatch: RemoteAreaEntry;
     hasOriginSurcharge?: boolean;
     hasDestinationSurcharge?: boolean;
+    hasOriginRemoteSurcharge?: boolean;
+    hasDestinationRemoteSurcharge?: boolean;
+    isRemoteChargeApplicable?: boolean;
+    matchStatus?: CarrierRemoteMatchStatus;
     originSurcharge?: string | null;
     destinationSurcharge?: string | null;
     originParcelSurcharge?: string | null;

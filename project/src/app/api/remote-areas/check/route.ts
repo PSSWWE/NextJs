@@ -9,6 +9,7 @@ import {
   isCityMatch,
   isPostalMatch,
   normalizePostal,
+  pickPreferredSampleMatch,
   summarizeCarrierSurcharges,
 } from "@/lib/remoteAreas/remoteAreaUtils";
 import {
@@ -220,9 +221,9 @@ export async function GET(req: NextRequest) {
         key: carrier.key,
         name: carrier.name,
         logo: carrier.logo,
-        isRemote: carrierMatches.length > 0,
+        isRemote: surchargeSummary.isRemoteChargeApplicable,
         matchCount: carrierMatches.length,
-        sampleMatch: carrierMatches[0] ?? null,
+        sampleMatch: pickPreferredSampleMatch(carrierMatches),
         ...surchargeSummary,
       };
     });
@@ -240,7 +241,7 @@ export async function GET(req: NextRequest) {
       company,
       logo: getCarrierLogo(company),
       count: group.length,
-      sampleMatch: group[0],
+      sampleMatch: pickPreferredSampleMatch(group),
       ...summarizeCarrierSurcharges(group),
     }));
 
@@ -253,7 +254,9 @@ export async function GET(req: NextRequest) {
         postalCode: postalParam,
       },
       scannedRows,
-      isRemote: carriers.some((c) => c.isRemote) || extraCarriers.length > 0,
+      isRemote:
+        carriers.some((c) => c.isRemote) ||
+        extraCarriers.some((c) => c.isRemoteChargeApplicable),
       matchCount: matches.length,
       carriers,
       extraCarriers,

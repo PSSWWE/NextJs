@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  classifySurchargeKind,
   formatCompactSurchargeValue,
   formatSurchargeTooltipText,
   resolveDirectionSurchargeTiers,
@@ -91,13 +92,21 @@ export function RemoteAreaSurchargePills({
 
   const originActive = Boolean(hasOriginSurcharge || originHasActiveTier);
   const destActive = Boolean(hasDestinationSurcharge || destHasActiveTier);
+  const originKind = originHasActiveTier ? "remote" : classifySurchargeKind(originSurcharge);
+  const destKind = destHasActiveTier ? "remote" : classifySurchargeKind(destinationSurcharge);
 
-  const originRowClass = originActive
-    ? "border-amber-300 bg-amber-50/90 text-amber-900 dark:border-amber-600/60 dark:bg-amber-950/40 dark:text-amber-200"
-    : "border-slate-200/80 bg-slate-50/70 text-slate-400 dark:border-slate-700/70 dark:bg-slate-800/40 dark:text-slate-500";
-  const destRowClass = destActive
-    ? "border-rose-300 bg-rose-50/90 text-rose-900 dark:border-rose-600/60 dark:bg-rose-950/40 dark:text-rose-200"
-    : "border-slate-200/80 bg-slate-50/70 text-slate-400 dark:border-slate-700/70 dark:bg-slate-800/40 dark:text-slate-500";
+  const originRowClass =
+    originKind === "remote" || (originActive && originKind !== "area_surcharge")
+      ? "border-amber-300 bg-amber-50/90 text-amber-900 dark:border-amber-600/60 dark:bg-amber-950/40 dark:text-amber-200"
+      : originKind === "area_surcharge"
+        ? "border-sky-300/90 bg-sky-50/90 text-sky-900 dark:border-sky-600/60 dark:bg-sky-950/40 dark:text-sky-200"
+        : "border-slate-200/80 bg-slate-50/70 text-slate-400 dark:border-slate-700/70 dark:bg-slate-800/40 dark:text-slate-500";
+  const destRowClass =
+    destKind === "remote" || (destActive && destKind !== "area_surcharge")
+      ? "border-rose-300 bg-rose-50/90 text-rose-900 dark:border-rose-600/60 dark:bg-rose-950/40 dark:text-rose-200"
+      : destKind === "area_surcharge"
+        ? "border-sky-300/90 bg-sky-50/90 text-sky-900 dark:border-sky-600/60 dark:bg-sky-950/40 dark:text-sky-200"
+        : "border-slate-200/80 bg-slate-50/70 text-slate-400 dark:border-slate-700/70 dark:bg-slate-800/40 dark:text-slate-500";
 
   if (isTiered) {
     const rowPad = compact ? "px-1.5 py-0.5" : "px-2 py-0.5";
