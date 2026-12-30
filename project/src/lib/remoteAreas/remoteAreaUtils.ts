@@ -124,6 +124,59 @@ export function parseServiceTierSurcharge(
 }
 
 /**
+ * Merges two surcharge values for the same (carrier, country, iata, low, high, city) rule,
+ * combining split Parcel Services and Freight Services rows (as in FedEx ODA workbooks).
+ */
+export function mergeSurchargeValues(
+  existing: string | null | undefined,
+  incoming: string | null | undefined
+): string | null {
+  const a = parseServiceTierSurcharge(existing);
+  const b = parseServiceTierSurcharge(incoming);
+  if (!a.raw) return b.raw;
+  if (!b.raw) return a.raw;
+  if (a.raw.toLowerCase() === b.raw.toLowerCase()) return a.raw;
+
+  if (!a.hasServiceTiers && !b.hasServiceTiers) {
+    const merged = new Set<string>();
+    for (const part of [...a.raw.split(/\s*,\s*/), ...b.raw.split(/\s*,\s*/)]) {
+      const norm = normalizeSurchargeValue(part);
+      if (norm) merged.add(norm);
+    }
+    return merged.size > 0 ? Array.from(merged).join(", ") : null;
+  }
+
+  const parcels = new Set<string>();
+  const freights = new Set<string>();
+  const extras = new Set<string>();
+  const pushCsv = (target: Set<string>, val: string | null) => {
+    if (!val) return;
+    for (const token of val.split(/\s*,\s*/)) {
+      const norm = normalizeSurchargeValue(token);
+      if (norm) target.add(norm);
+    }
+  };
+
+  for (const parsed of [a, b]) {
+    if (parsed.hasServiceTiers) {
+      pushCsv(parcels, parsed.parcel);
+      pushCsv(freights, parsed.freight);
+    } else if (parsed.raw) {
+      extras.add(parsed.raw);
+    }
+  }
+
+  const out: string[] = [];
+  const tiered = formatServiceTierSurcharge(
+    parcels.size > 0 ? Array.from(parcels).join(", ") : null,
+    freights.size > 0 ? Array.from(freights).join(", ") : null
+  );
+  if (tiered) out.push(tiered);
+  for (const extra of extras) out.push(extra);
+  return out.length > 0 ? out.join("; ") : null;
+}
+
+/**
  * Aggregates origin (pickup) and destination (delivery) surcharge statuses
  * across all matching rules for a carrier, deduplicating FedEx Parcel & Freight tiers.
  */

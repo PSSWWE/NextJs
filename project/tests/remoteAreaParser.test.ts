@@ -208,8 +208,8 @@ describe("parseRemoteAreaFile (UPS Origin & Destination Surcharge)", () => {
       ws.addRow([
         "South Africa",
         "ZA",
-        9000 + (r % 990),
-        9000 + (r % 990),
+        10000 + r,
+        10000 + r,
         "",
         "Extended Area Surcharge",
         "Extended Area Surcharge",
@@ -347,6 +347,46 @@ describe("parseRemoteAreaFile (UPS Origin & Destination Surcharge)", () => {
       low: "350114",
       originSurcharge: "Freight: Tier B",
       destinationSurcharge: "Parcel: Tier B · Freight: Tier B",
+    });
+  });
+
+  it("merges duplicate FedEx rows (e.g. US 54651–54662 split across Parcel and Freight tiers) into a single rule", async () => {
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet("Postal Codes and Tiers ");
+    ws.addRow(["", "", "", "", "", "Origin Surcharge", "", "Destination Surcharge", ""]);
+    ws.mergeCells("F1:G1");
+    ws.mergeCells("H1:I1");
+    ws.addRow([
+      "Country ",
+      "IATA Code",
+      "Low",
+      "High",
+      "City",
+      "Parcel Services",
+      "Freight Services",
+      "Parcel Services",
+      "Freight Services",
+    ]);
+    ws.addRow(["United States", "US", 54651, 54662, "", "No", "Tier B", "No", "Tier B"]);
+    ws.addRow(["United States", "US", 54651, 54662, "", "No", "No", "Tier A", "No"]);
+
+    const buffer = Buffer.from(await wb.xlsx.writeBuffer());
+    const parsed = await parseRemoteAreaFile(buffer, "ODA_12JUL2026.xlsx", {
+      isPdf: false,
+      isCsv: false,
+      companyOverride: "FedEx",
+    });
+
+    expect(parsed.entries).toHaveLength(1);
+    expect(parsed.entries[0]).toMatchObject({
+      company: "FedEx",
+      country: "United States",
+      iataCode: "US",
+      low: "54651",
+      high: "54662",
+      city: null,
+      originSurcharge: "Freight: Tier B",
+      destinationSurcharge: "Parcel: Tier A · Freight: Tier B",
     });
   });
 

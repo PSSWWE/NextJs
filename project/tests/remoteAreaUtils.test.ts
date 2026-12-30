@@ -13,6 +13,7 @@ import {
   getCountrySearchAliases,
   isCityMatch,
   isPostalMatch,
+  mergeSurchargeValues,
   normalizeSurchargeValue,
   parseServiceTierSurcharge,
   summarizeCarrierSurcharges,
@@ -245,6 +246,21 @@ describe("formatSurchargeBadgeValue & formatSurchargeSummaryText", () => {
     expect(appliesForDelivery({ originSurcharge: "Freight: Tier B", destinationSurcharge: null })).toBe(false);
     expect(appliesForDelivery({ originSurcharge: null, destinationSurcharge: "Parcel: Tier B" })).toBe(true);
     expect(appliesForPickup({ originSurcharge: null, destinationSurcharge: "Parcel: Tier B" })).toBe(false);
+  });
+
+  it("merges split surcharge values for duplicate postal ranges without losing tiers", () => {
+    expect(mergeSurchargeValues("Freight: Tier B", null)).toBe("Freight: Tier B");
+    expect(mergeSurchargeValues("Freight: Tier B", "Parcel: Tier A")).toBe(
+      "Parcel: Tier A · Freight: Tier B"
+    );
+    expect(
+      mergeSurchargeValues("Parcel: Tier B · Freight: Tier B", "Parcel: Tier B · Freight: Tier B")
+    ).toBe("Parcel: Tier B · Freight: Tier B");
+    expect(mergeSurchargeValues("Parcel: Tier A", "Parcel: Tier B")).toBe(
+      "Parcel: Tier A, Tier B"
+    );
+    expect(mergeSurchargeValues("Extended", "Remote")).toBe("Extended, Remote");
+    expect(mergeSurchargeValues("Extended", "Extended")).toBe("Extended");
   });
 });
 

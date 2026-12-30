@@ -22,6 +22,7 @@ import {
   appliesForDelivery,
   appliesForPickup,
   formatServiceTierSurcharge,
+  mergeSurchargeValues,
   normalizeSurchargeValue,
 } from "@/lib/remoteAreas/remoteAreaUtils";
 import { lookupVendorRate } from "@/lib/server/ledger";
@@ -429,6 +430,54 @@ function resolveCountryCode(country: string): string {
   return match?.isoCode || trimmed.slice(0, 3).toUpperCase();
 }
 
+function buildRemoteAreaDedupKey(entry: {
+  company: string;
+  country: string;
+  iataCode: string;
+  low: string;
+  high: string;
+  city: string | null;
+}): string {
+  const normPostalKey = (v: string) => {
+    const t = v.trim().toUpperCase().replace(/\s+/g, " ");
+    return /^\d+$/.test(t) ? t.replace(/^0+(\d)/, "$1") : t;
+  };
+  return [
+    entry.company.trim().toLowerCase(),
+    entry.country.trim().toLowerCase(),
+    entry.iataCode.trim().toLowerCase(),
+    normPostalKey(entry.low),
+    normPostalKey(entry.high),
+    (entry.city ?? "").trim().toLowerCase(),
+  ].join("|");
+}
+
+function appendOrMergeRemoteAreaEntry(
+  entries: RemoteAreaEntry[],
+  indexByKey: Map<string, number>,
+  entry: RemoteAreaEntry
+): void {
+  const key = buildRemoteAreaDedupKey(entry);
+  const existingIdx = indexByKey.get(key);
+  if (existingIdx === undefined) {
+    indexByKey.set(key, entries.length);
+    entries.push(entry);
+    return;
+  }
+  const existing = entries[existingIdx];
+  existing.originSurcharge = mergeSurchargeValues(
+    existing.originSurcharge,
+    entry.originSurcharge
+  );
+  existing.destinationSurcharge = mergeSurchargeValues(
+    existing.destinationSurcharge,
+    entry.destinationSurcharge
+  );
+  // Prefer zero-padded display form when merging e.g. "2539" with "02539".
+  if (entry.low.length > existing.low.length) existing.low = entry.low;
+  if (entry.high.length > existing.high.length) existing.high = entry.high;
+}
+
 export async function parseRemoteAreaFile(
   buffer: Buffer,
   filename: string,
@@ -439,6 +488,7 @@ export async function parseRemoteAreaFile(
 
   const workbook = opts.isCsv ? await parseCsvWorkbook(buffer) : await parseWorkbook(buffer);
   const entries: RemoteAreaEntry[] = [];
+  const entryIndexByKey = new Map<string, number>();
   let standardCount = 0;
 
   for (const sheet of workbook.worksheets) {
@@ -557,7 +607,7 @@ export async function parseRemoteAreaFile(
       const rawIata = iataIdx !== -1 ? String(row[iataIdx] ?? "").trim() : "";
       const iataCode = rawIata || resolveCountryCode(country);
 
-      entries.push({
+      appendOrMergeRemoteAreaEntry(entries, entryIndexByKey, {
         company: rowCompany,
         country,
         iataCode,
