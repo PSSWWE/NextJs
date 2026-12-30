@@ -8,6 +8,8 @@ import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTopLoader } from "@/hooks/useTopLoader";
 import {
+  formatCompactSurchargeSummary,
+  formatCompactSurchargeValue,
   formatSurchargeBadgeValue,
   formatSurchargeSummaryText,
 } from "@/lib/remoteAreas/remoteAreaUtils";
@@ -56,6 +58,13 @@ function hasPostalRange(area?: RemoteAreaRow | null): boolean {
   const low = String(area?.low ?? "").trim();
   const high = String(area?.high ?? "").trim();
   return Boolean((low && low !== "0") || (high && high !== "0"));
+}
+
+function formatCompactMatchMeta(area?: RemoteAreaRow | null): string | null {
+  const parts: string[] = [];
+  if (hasPostalRange(area)) parts.push(`${area?.low}–${area?.high}`);
+  if (area?.city) parts.push(area.city);
+  return parts.length > 0 ? parts.join(" · ") : null;
 }
 
 export default function RemoteAreaLookupContent({ publicView = false, onBack }: { publicView?: boolean; onBack?: () => void }) {
@@ -295,7 +304,7 @@ export default function RemoteAreaLookupContent({ publicView = false, onBack }: 
             exit={{ opacity: 0, y: -8 }}
             className="space-y-4"
           >
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
               {result.carriers.map((carrier) => {
                 const imgClass =
                   CARRIER_IMG_CLASSES.get(carrier.key.toUpperCase())?.cardImgClass ?? "h-9 w-auto";
@@ -303,17 +312,32 @@ export default function RemoteAreaLookupContent({ publicView = false, onBack }: 
                 const hasDirectionData = Boolean(
                   carrier.hasOriginSurcharge || carrier.hasDestinationSurcharge
                 );
+                const matchMeta = formatCompactMatchMeta(carrier.area);
+                const fullSummary = formatSurchargeSummaryText({
+                  isUps,
+                  hasOriginSurcharge: carrier.hasOriginSurcharge,
+                  hasDestinationSurcharge: carrier.hasDestinationSurcharge,
+                  surchargeUnspecified: carrier.surchargeUnspecified,
+                });
+                const compactSummary = formatCompactSurchargeSummary({
+                  isUps,
+                  hasOriginSurcharge: carrier.hasOriginSurcharge,
+                  hasDestinationSurcharge: carrier.hasDestinationSurcharge,
+                  surchargeUnspecified: carrier.surchargeUnspecified,
+                });
+                const fullOriginLabel = formatSurchargeBadgeValue(carrier.originSurcharge);
+                const fullDestLabel = formatSurchargeBadgeValue(carrier.destinationSurcharge);
                 return (
                   <div
                     key={carrier.key}
-                    className={`rounded-2xl border p-4 sm:p-5 bg-white dark:bg-slate-900 shadow-sm flex flex-col justify-between gap-4 ${
+                    className={`rounded-2xl border p-4 bg-white dark:bg-slate-900 shadow-sm flex flex-col justify-between gap-3 h-full min-w-0 ${
                       carrier.isRemote
                         ? "border-amber-400 dark:border-amber-500 animate-remote-area-blink"
                         : "border-emerald-300 dark:border-emerald-700/70"
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="h-14 sm:h-16 min-w-[112px] px-4 rounded-xl border border-slate-200/90 bg-white shadow-xs flex items-center justify-center">
+                    <div className="flex items-center justify-between gap-2.5">
+                      <div className="h-12 sm:h-14 min-w-[100px] sm:min-w-[112px] px-3.5 rounded-xl border border-slate-200/90 bg-white shadow-xs flex items-center justify-center shrink-0">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={carrier.logo}
@@ -331,79 +355,77 @@ export default function RemoteAreaLookupContent({ publicView = false, onBack }: 
                         </span>
                       )}
                     </div>
-                    <div className="space-y-2">
-                      <div>
-                        <h3 className="text-sm font-bold text-slate-900 dark:text-white">{carrier.name}</h3>
-                        {carrier.isRemote ? (
-                          <p className="mt-1 text-xs text-amber-700 dark:text-amber-400 font-medium">
-                            {formatSurchargeSummaryText({
-                              isUps,
-                              hasOriginSurcharge: carrier.hasOriginSurcharge,
-                              hasDestinationSurcharge: carrier.hasDestinationSurcharge,
-                              surchargeUnspecified: carrier.surchargeUnspecified,
-                            })}
-                          </p>
-                        ) : (
-                          <p className="mt-1 text-xs text-emerald-700 dark:text-emerald-400">
-                            {isUps
-                              ? "No origin (pickup) or destination (delivery) surcharge applies."
-                              : "No remote area surcharge. Standard delivery applies."}
-                          </p>
+
+                    <div className="space-y-1.5 min-w-0">
+                      <div className="flex items-baseline justify-between gap-2 min-w-0">
+                        <h3 className="text-sm font-bold text-slate-900 dark:text-white shrink-0">
+                          {carrier.name}
+                        </h3>
+                        {carrier.isRemote && matchMeta && (
+                          <span
+                            className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate tabular-nums"
+                            title={matchMeta}
+                          >
+                            {matchMeta}
+                          </span>
                         )}
                       </div>
 
+                      {carrier.isRemote ? (
+                        <p
+                          className="text-xs text-amber-700 dark:text-amber-400 font-medium truncate"
+                          title={fullSummary}
+                        >
+                          {compactSummary}
+                        </p>
+                      ) : (
+                        <p className="text-xs text-emerald-700 dark:text-emerald-400 truncate">
+                          No surcharge. Standard delivery applies.
+                        </p>
+                      )}
+
                       {carrier.isRemote && hasDirectionData && (
-                        <div className="grid grid-cols-1 gap-1.5 text-[11px]">
+                        <div className="grid grid-cols-2 gap-1.5 pt-0.5 text-[11px]">
                           <div
-                            className={`flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 ${
+                            title={`Origin Surcharge (Pickup): ${fullOriginLabel}`}
+                            className={`flex items-center justify-between gap-1 rounded-md border px-2 py-1 min-w-0 leading-tight ${
                               carrier.hasOriginSurcharge
                                 ? "border-amber-300 bg-amber-50/90 text-amber-900 dark:border-amber-600/60 dark:bg-amber-950/40 dark:text-amber-200"
-                                : "border-slate-200 bg-slate-50/70 text-slate-500 dark:border-slate-700 dark:bg-slate-800/40 dark:text-slate-400"
+                                : "border-slate-200/80 bg-slate-50/70 text-slate-400 dark:border-slate-700/70 dark:bg-slate-800/40 dark:text-slate-500"
                             }`}
                           >
-                            <span className="font-semibold">Origin Surcharge (Pickup)</span>
-                            <span className="font-bold">
-                              {formatSurchargeBadgeValue(carrier.originSurcharge)}
+                            <span className="text-[10px] font-semibold uppercase tracking-wide opacity-80 shrink-0">
+                              Origin
+                            </span>
+                            <span className="font-bold truncate">
+                              {formatCompactSurchargeValue(carrier.originSurcharge)}
                             </span>
                           </div>
                           <div
-                            className={`flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 ${
+                            title={`Destination Surcharge (Delivery): ${fullDestLabel}`}
+                            className={`flex items-center justify-between gap-1 rounded-md border px-2 py-1 min-w-0 leading-tight ${
                               carrier.hasDestinationSurcharge
                                 ? "border-rose-300 bg-rose-50/90 text-rose-900 dark:border-rose-600/60 dark:bg-rose-950/40 dark:text-rose-200"
-                                : "border-slate-200 bg-slate-50/70 text-slate-500 dark:border-slate-700 dark:bg-slate-800/40 dark:text-slate-400"
+                                : "border-slate-200/80 bg-slate-50/70 text-slate-400 dark:border-slate-700/70 dark:bg-slate-800/40 dark:text-slate-500"
                             }`}
                           >
-                            <span className="font-semibold">Destination Surcharge (Delivery)</span>
-                            <span className="font-bold">
-                              {formatSurchargeBadgeValue(carrier.destinationSurcharge)}
+                            <span className="text-[10px] font-semibold uppercase tracking-wide opacity-80 shrink-0">
+                              Dest
+                            </span>
+                            <span className="font-bold truncate">
+                              {formatCompactSurchargeValue(carrier.destinationSurcharge)}
                             </span>
                           </div>
                         </div>
                       )}
 
                       {carrier.isRemote && isUps && carrier.surchargeUnspecified && (
-                        <p className="rounded-lg border border-amber-200/80 bg-amber-50/60 dark:border-amber-700/50 dark:bg-amber-950/25 px-2.5 py-1.5 text-[11px] text-amber-800 dark:text-amber-300">
-                          Re-upload the UPS file with <span className="font-semibold">Origin Surcharge</span> and{" "}
-                          <span className="font-semibold">Destination Surcharge</span> columns to mark pickup vs. delivery.
+                        <p
+                          className="rounded-md border border-amber-200/80 bg-amber-50/60 dark:border-amber-700/50 dark:bg-amber-950/25 px-2 py-1 text-[10px] text-amber-800 dark:text-amber-300 truncate leading-tight"
+                          title="Re-upload the UPS file with Origin Surcharge and Destination Surcharge columns to mark pickup vs. delivery."
+                        >
+                          Re-upload UPS file with surcharge columns
                         </p>
-                      )}
-
-                      {carrier.isRemote && (
-                        <div className="text-xs text-slate-600 dark:text-slate-300 space-y-0.5">
-                          {hasPostalRange(carrier.area) && (
-                            <p>
-                              Zip range:{" "}
-                              <span className="font-semibold">
-                                {carrier.area?.low} – {carrier.area?.high}
-                              </span>
-                            </p>
-                          )}
-                          {carrier.area?.city && (
-                            <p>
-                              Matched city: <span className="font-semibold">{carrier.area.city}</span>
-                            </p>
-                          )}
-                        </div>
                       )}
                     </div>
                   </div>
@@ -411,14 +433,13 @@ export default function RemoteAreaLookupContent({ publicView = false, onBack }: 
               })}
             </div>
             {result.carriers.some((c) => c.key.toUpperCase().includes("UPS") && c.isRemote) && (
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 px-1">
-                <span className="font-semibold text-slate-700 dark:text-slate-300">UPS Rule:</span>{" "}
-                If listed with a <span className="font-semibold">Destination Surcharge</span>, a surcharge applies for delivery. If listed with an{" "}
-                <span className="font-semibold">Origin Surcharge</span>, a surcharge applies for pickup.
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 px-1 truncate">
+                <span className="font-semibold text-slate-700 dark:text-slate-300">UPS:</span>{" "}
+                Origin surcharge = pickup · Destination surcharge = delivery.
               </p>
             )}
             {result.extraMatches.length > 0 && (
-              <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700 p-4 text-xs text-slate-600 dark:text-slate-300 shadow-sm">
+              <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700 px-3.5 py-2.5 text-xs text-slate-600 dark:text-slate-300 shadow-sm">
                 <span className="font-bold text-slate-800 dark:text-white mr-2">
                   Other matching carriers:
                 </span>
@@ -426,10 +447,10 @@ export default function RemoteAreaLookupContent({ publicView = false, onBack }: 
                   .map((m) => {
                     const tags: string[] = [];
                     if (m.hasOriginSurcharge) {
-                      tags.push(`Origin/Pickup: ${formatSurchargeBadgeValue(m.originSurcharge)}`);
+                      tags.push(`Origin: ${formatCompactSurchargeValue(m.originSurcharge)}`);
                     }
                     if (m.hasDestinationSurcharge) {
-                      tags.push(`Destination/Delivery: ${formatSurchargeBadgeValue(m.destinationSurcharge)}`);
+                      tags.push(`Dest: ${formatCompactSurchargeValue(m.destinationSurcharge)}`);
                     }
                     return tags.length > 0 ? `${m.company} (${tags.join(", ")})` : m.company;
                   })

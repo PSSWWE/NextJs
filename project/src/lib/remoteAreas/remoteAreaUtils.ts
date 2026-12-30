@@ -149,6 +149,46 @@ export function formatSurchargeSummaryText(opts: {
   return "Remote area surcharge applies";
 }
 
+/** Single-line concise summary for compact carrier result tiles. */
+export function formatCompactSurchargeSummary(opts: {
+  isUps: boolean;
+  hasOriginSurcharge?: boolean;
+  hasDestinationSurcharge?: boolean;
+  surchargeUnspecified?: boolean;
+}): string {
+  const { isUps, hasOriginSurcharge, hasDestinationSurcharge, surchargeUnspecified } = opts;
+  if (hasOriginSurcharge && hasDestinationSurcharge) {
+    return "Pickup & delivery surcharges apply";
+  }
+  if (hasDestinationSurcharge) {
+    return "Delivery surcharge applies";
+  }
+  if (hasOriginSurcharge) {
+    return "Pickup surcharge applies";
+  }
+  if (isUps && surchargeUnspecified) {
+    return "Remote match · direction unspecified";
+  }
+  return "Remote area surcharge applies";
+}
+
+/** Shortens verbose carrier surcharge labels for compact side-by-side pills while keeping full values in tooltips. */
+export function formatCompactSurchargeValue(value: string | null | undefined): string {
+  const badge = formatSurchargeBadgeValue(value);
+  if (badge === "None") return "—";
+  if (badge === "Applies") return "Applies";
+  return badge
+    .replace(/\*\*+/g, "")
+    .replace(/\bExtended Area Surcharge\b/gi, "Extended")
+    .replace(/\bRemote Pickup Area Surcharge\b/gi, "Remote")
+    .replace(/\bRemote Area Surcharge\b/gi, "Remote")
+    .replace(/\bPickup Area Surcharge\b/gi, "Pickup")
+    .replace(/\bDelivery Area Surcharge\b/gi, "Delivery")
+    .replace(/\s*-\s*Extended\b/gi, " Ext")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 export type RemoteAreaEntryType = "postal_range" | "single_postal" | "city_only" | "combined";
 
 export function classifyEntryType(area: {

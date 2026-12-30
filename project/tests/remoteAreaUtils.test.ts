@@ -4,6 +4,8 @@ import {
   appliesForPickup,
   classifyEntryType,
   escapeCsvCell,
+  formatCompactSurchargeSummary,
+  formatCompactSurchargeValue,
   formatSurchargeBadgeValue,
   formatSurchargeSummaryText,
   getCountrySearchAliases,
@@ -160,6 +162,30 @@ describe("formatSurchargeBadgeValue & formatSurchargeSummaryText", () => {
     expect(
       formatSurchargeSummaryText({ isUps: false, surchargeUnspecified: true })
     ).toBe("Remote area surcharge applies");
+  });
+
+  it("formats compact summaries and shortens verbose UPS surcharge labels", () => {
+    expect(
+      formatCompactSurchargeSummary({ isUps: true, hasOriginSurcharge: true, hasDestinationSurcharge: true })
+    ).toBe("Pickup & delivery surcharges apply");
+    expect(
+      formatCompactSurchargeSummary({ isUps: true, hasDestinationSurcharge: true })
+    ).toBe("Delivery surcharge applies");
+    expect(
+      formatCompactSurchargeSummary({ isUps: true, hasOriginSurcharge: true })
+    ).toBe("Pickup surcharge applies");
+    expect(
+      formatCompactSurchargeSummary({ isUps: true, surchargeUnspecified: true })
+    ).toBe("Remote match · direction unspecified");
+
+    expect(formatCompactSurchargeValue(null)).toBe("—");
+    expect(formatCompactSurchargeValue("Yes")).toBe("Applies");
+    expect(formatCompactSurchargeValue("Extended Area Surcharge")).toBe("Extended");
+    expect(formatCompactSurchargeValue("Remote Area Surcharge")).toBe("Remote");
+    expect(formatCompactSurchargeValue("Pickup Area Surcharge - Extended")).toBe("Pickup Ext");
+    expect(formatCompactSurchargeValue("Delivery Area Surcharge - Extended")).toBe("Delivery Ext");
+    expect(formatCompactSurchargeValue("Remote Pickup Area Surcharge** (US48)")).toBe("Remote (US48)");
+    expect(formatCompactSurchargeValue("Remote Area Surcharge - Extended (AK)")).toBe("Remote Ext (AK)");
   });
 });
 
