@@ -488,7 +488,7 @@ export default function MidCodeGeneratorContent() {
                     id="mid-company"
                     value={companyName}
                     onChange={(e) => handleCompanyChange(e.target.value)}
-                    placeholder="e.g. GERRY'S INTERNATIONAL."
+                    placeholder="e.g. Proxima Smart Solutions"
                     className="h-10 rounded-xl border-slate-300 text-sm focus-visible:ring-[#0057FF]/30"
                   />
                   <p className="text-[11px] text-slate-500">
