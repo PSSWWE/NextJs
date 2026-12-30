@@ -97,8 +97,8 @@ export const GET = createHandler(
         ? Prisma.sql`(
             ${postalCond}
             OR (
-              \`low\` REGEXP '^[0-9]+(\\.[0-9]+)?$'
-              AND \`high\` REGEXP '^[0-9]+(\\.[0-9]+)?$'
+              \`low\` REGEXP '^[0-9]+(\\\\.[0-9]+)?$'
+              AND \`high\` REGEXP '^[0-9]+(\\\\.[0-9]+)?$'
               AND LEAST(CAST(\`low\` AS DECIMAL(20,4)), CAST(\`high\` AS DECIMAL(20,4))) <= ${qNum}
               AND GREATEST(CAST(\`low\` AS DECIMAL(20,4)), CAST(\`high\` AS DECIMAL(20,4))) >= ${qNum}
             )
@@ -107,8 +107,8 @@ export const GET = createHandler(
         : Prisma.sql`(
             ${postalCond}
             OR (
-              \`low\` REGEXP '^[0-9]+(\\.[0-9]+)?$'
-              AND \`high\` REGEXP '^[0-9]+(\\.[0-9]+)?$'
+              \`low\` REGEXP '^[0-9]+(\\\\.[0-9]+)?$'
+              AND \`high\` REGEXP '^[0-9]+(\\\\.[0-9]+)?$'
               AND LEAST(CAST(\`low\` AS DECIMAL(20,4)), CAST(\`high\` AS DECIMAL(20,4))) <= ${qNum}
               AND GREATEST(CAST(\`low\` AS DECIMAL(20,4)), CAST(\`high\` AS DECIMAL(20,4))) >= ${qNum}
             )

@@ -57,10 +57,11 @@ import {
   escapeCsvCell,
   formatCompactSurchargeSummary,
   formatCompactSurchargeValue,
-  formatSurchargeBadgeValue,
   formatSurchargeSummaryText,
   formatSurchargeTooltipText,
+  resolveDirectionSurchargeTiers,
 } from "@/lib/remoteAreas/remoteAreaUtils";
+import { RemoteAreaSurchargePills } from "./RemoteAreaSurchargePills";
 import {
   type RemoteAreaCheckResult,
   type RemoteAreaEntry,
@@ -1111,30 +1112,31 @@ export default function RemoteAreaConfigView() {
             <div className="space-y-2.5">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 items-stretch">
                 {testResult.carriers.map((c) => {
-                  const isUps = c.key.toUpperCase().includes("UPS");
+                  const keyUpper = c.key.toUpperCase();
+                  const isUps = keyUpper.includes("UPS");
+                  const isFedEx = keyUpper.includes("FEDEX");
                   const hasDirectionData = Boolean(
-                    c.hasOriginSurcharge || c.hasDestinationSurcharge
+                    c.hasOriginSurcharge ||
+                      c.hasDestinationSurcharge ||
+                      c.originParcelSurcharge ||
+                      c.originFreightSurcharge ||
+                      c.destinationParcelSurcharge ||
+                      c.destinationFreightSurcharge
                   );
                   const fullSummary = formatSurchargeSummaryText({
                     isUps,
+                    isFedEx,
                     hasOriginSurcharge: c.hasOriginSurcharge,
                     hasDestinationSurcharge: c.hasDestinationSurcharge,
                     surchargeUnspecified: c.surchargeUnspecified,
                   });
                   const compactSummary = formatCompactSurchargeSummary({
                     isUps,
+                    isFedEx,
                     hasOriginSurcharge: c.hasOriginSurcharge,
                     hasDestinationSurcharge: c.hasDestinationSurcharge,
                     surchargeUnspecified: c.surchargeUnspecified,
                   });
-                  const fullOriginTooltip = formatSurchargeTooltipText(
-                    "Origin Surcharge (Pickup)",
-                    c.originSurcharge
-                  );
-                  const fullDestTooltip = formatSurchargeTooltipText(
-                    "Destination Surcharge (Delivery)",
-                    c.destinationSurcharge
-                  );
                   const matchMeta = c.sampleMatch
                     ? c.sampleMatch.city
                       ? `${c.matchCount} · ${c.sampleMatch.city}`
@@ -1199,46 +1201,31 @@ export default function RemoteAreaConfigView() {
                           )}
 
                           {c.isRemote && hasDirectionData && (
-                            <div className="grid grid-cols-2 gap-1 pt-0.5 text-[10px]">
-                              <div
-                                title={fullOriginTooltip}
-                                className={`flex items-center justify-between gap-1 rounded-md border px-1.5 py-0.5 min-w-0 leading-tight ${
-                                  c.hasOriginSurcharge
-                                    ? "border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-600/60 dark:bg-amber-950/40 dark:text-amber-200"
-                                    : "border-slate-200/80 bg-white/70 text-slate-400 dark:border-zinc-700 dark:bg-zinc-900/50 dark:text-slate-500"
-                                }`}
-                              >
-                                <span className="font-semibold uppercase tracking-wide opacity-80 shrink-0">
-                                  Origin
-                                </span>
-                                <span className="font-bold truncate">
-                                  {formatCompactSurchargeValue(c.originSurcharge)}
-                                </span>
-                              </div>
-                              <div
-                                title={fullDestTooltip}
-                                className={`flex items-center justify-between gap-1 rounded-md border px-1.5 py-0.5 min-w-0 leading-tight ${
-                                  c.hasDestinationSurcharge
-                                    ? "border-rose-300 bg-rose-50 text-rose-900 dark:border-rose-600/60 dark:bg-rose-950/40 dark:text-rose-200"
-                                    : "border-slate-200/80 bg-white/70 text-slate-400 dark:border-zinc-700 dark:bg-zinc-900/50 dark:text-slate-500"
-                                }`}
-                              >
-                                <span className="font-semibold uppercase tracking-wide opacity-80 shrink-0">
-                                  Dest
-                                </span>
-                                <span className="font-bold truncate">
-                                  {formatCompactSurchargeValue(c.destinationSurcharge)}
-                                </span>
-                              </div>
-                            </div>
+                            <RemoteAreaSurchargePills
+                              compact
+                              hasOriginSurcharge={c.hasOriginSurcharge}
+                              hasDestinationSurcharge={c.hasDestinationSurcharge}
+                              originSurcharge={c.originSurcharge}
+                              destinationSurcharge={c.destinationSurcharge}
+                              originParcelSurcharge={c.originParcelSurcharge}
+                              originFreightSurcharge={c.originFreightSurcharge}
+                              destinationParcelSurcharge={c.destinationParcelSurcharge}
+                              destinationFreightSurcharge={c.destinationFreightSurcharge}
+                            />
                           )}
 
-                          {c.isRemote && isUps && c.surchargeUnspecified && (
+                          {c.isRemote && (isUps || isFedEx) && c.surchargeUnspecified && (
                             <p
                               className="text-[10px] text-amber-800/90 dark:text-amber-300/90 truncate"
-                              title="Re-upload UPS sheet with Origin & Destination Surcharge columns to mark pickup/delivery."
+                              title={
+                                isFedEx
+                                  ? "Re-upload the FedEx workbook with Carrier Override 'FedEx' and Import Mode 'Replace' to populate Parcel/Freight tier markings."
+                                  : "Re-upload UPS sheet with Origin & Destination Surcharge columns to mark pickup/delivery."
+                              }
                             >
-                              Re-upload UPS sheet with surcharge columns
+                              {isFedEx
+                                ? "Re-upload FedEx sheet (Replace) for tier marking"
+                                : "Re-upload UPS sheet with surcharge columns"}
                             </p>
                           )}
                         </div>
@@ -1248,6 +1235,41 @@ export default function RemoteAreaConfigView() {
                 })}
               </div>
 
+              {(() => {
+                const hasDirectionRemote = testResult.carriers.some(
+                  (c) =>
+                    c.isRemote &&
+                    (c.hasOriginSurcharge ||
+                      c.hasDestinationSurcharge ||
+                      c.originParcelSurcharge ||
+                      c.originFreightSurcharge ||
+                      c.destinationParcelSurcharge ||
+                      c.destinationFreightSurcharge)
+                );
+                const hasTieredRemote = testResult.carriers.some(
+                  (c) =>
+                    c.isRemote &&
+                    (resolveDirectionSurchargeTiers({
+                      combined: c.originSurcharge,
+                      parcel: c.originParcelSurcharge,
+                      freight: c.originFreightSurcharge,
+                    }).hasServiceTiers ||
+                      resolveDirectionSurchargeTiers({
+                        combined: c.destinationSurcharge,
+                        parcel: c.destinationParcelSurcharge,
+                        freight: c.destinationFreightSurcharge,
+                      }).hasServiceTiers)
+                );
+                if (!hasDirectionRemote) return null;
+                return (
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 px-0.5 truncate">
+                    <span className="font-semibold text-slate-700 dark:text-slate-300">Legend:</span>{" "}
+                    Origin = pickup · Dest = delivery
+                    {hasTieredRemote ? " · P = Parcel Services · F = Freight Services" : ""}.
+                  </p>
+                );
+              })()}
+
               {testResult.extraCarriers.length > 0 && (
                 <Card className="py-0 gap-0 rounded-xl border border-slate-200/80 dark:border-zinc-800 shadow-xs">
                   <CardContent className="p-3 text-xs flex flex-wrap items-center gap-2">
@@ -1256,14 +1278,29 @@ export default function RemoteAreaConfigView() {
                     </span>
                     {testResult.extraCarriers.map((ec) => {
                       const tags: string[] = [];
+                      const tooltipParts: string[] = [];
                       if (ec.hasOriginSurcharge) {
-                        tags.push(`Origin: ${formatSurchargeBadgeValue(ec.originSurcharge)}`);
+                        tags.push(`Origin: ${formatCompactSurchargeValue(ec.originSurcharge)}`);
+                        tooltipParts.push(
+                          formatSurchargeTooltipText("Origin Surcharge (Pickup)", ec.originSurcharge)
+                        );
                       }
                       if (ec.hasDestinationSurcharge) {
-                        tags.push(`Dest: ${formatSurchargeBadgeValue(ec.destinationSurcharge)}`);
+                        tags.push(`Dest: ${formatCompactSurchargeValue(ec.destinationSurcharge)}`);
+                        tooltipParts.push(
+                          formatSurchargeTooltipText(
+                            "Destination Surcharge (Delivery)",
+                            ec.destinationSurcharge
+                          )
+                        );
                       }
                       return (
-                        <Badge key={ec.company} variant="outline" className="text-[11px] font-semibold">
+                        <Badge
+                          key={ec.company}
+                          variant="outline"
+                          title={tooltipParts.length > 0 ? tooltipParts.join(" · ") : undefined}
+                          className="text-[11px] font-semibold"
+                        >
                           {ec.company} ({ec.count}){tags.length > 0 ? ` · ${tags.join(" / ")}` : ""}
                         </Badge>
                       );

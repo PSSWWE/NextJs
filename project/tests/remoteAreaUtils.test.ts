@@ -16,6 +16,7 @@ import {
   mergeSurchargeValues,
   normalizeSurchargeValue,
   parseServiceTierSurcharge,
+  resolveDirectionSurchargeTiers,
   summarizeCarrierSurcharges,
   validateRemoteAreaInput,
 } from "../src/lib/remoteAreas/remoteAreaUtils";
@@ -164,6 +165,9 @@ describe("formatSurchargeBadgeValue & formatSurchargeSummaryText", () => {
       formatSurchargeSummaryText({ isUps: true, surchargeUnspecified: true })
     ).toBe("Remote area match (surcharge direction unspecified)");
     expect(
+      formatSurchargeSummaryText({ isUps: false, isFedEx: true, surchargeUnspecified: true })
+    ).toBe("Remote area match (service tiers unspecified)");
+    expect(
       formatSurchargeSummaryText({ isUps: false, surchargeUnspecified: true })
     ).toBe("Remote area surcharge applies");
   });
@@ -181,6 +185,9 @@ describe("formatSurchargeBadgeValue & formatSurchargeSummaryText", () => {
     expect(
       formatCompactSurchargeSummary({ isUps: true, surchargeUnspecified: true })
     ).toBe("Remote match · direction unspecified");
+    expect(
+      formatCompactSurchargeSummary({ isUps: false, isFedEx: true, surchargeUnspecified: true })
+    ).toBe("Remote match · tiers unspecified");
 
     expect(formatCompactSurchargeValue(null)).toBe("—");
     expect(formatCompactSurchargeValue("Yes")).toBe("Applies");
@@ -261,6 +268,63 @@ describe("formatSurchargeBadgeValue & formatSurchargeSummaryText", () => {
     );
     expect(mergeSurchargeValues("Extended", "Remote")).toBe("Extended, Remote");
     expect(mergeSurchargeValues("Extended", "Extended")).toBe("Extended");
+  });
+
+  it("resolves Parcel & Freight tier values from combined strings or explicit API fields", () => {
+    expect(
+      resolveDirectionSurchargeTiers({
+        combined: "Parcel: Tier A · Freight: Tier B",
+      })
+    ).toEqual({
+      hasServiceTiers: true,
+      parcel: "Tier A",
+      freight: "Tier B",
+      fallbackValue: null,
+    });
+
+    expect(
+      resolveDirectionSurchargeTiers({
+        combined: null,
+        parcel: "Tier A",
+        freight: "Tier B",
+      })
+    ).toEqual({
+      hasServiceTiers: true,
+      parcel: "Tier A",
+      freight: "Tier B",
+      fallbackValue: null,
+    });
+
+    expect(
+      resolveDirectionSurchargeTiers({
+        combined: "Freight: Tier B",
+        parcel: null,
+        freight: "Tier B",
+      })
+    ).toEqual({
+      hasServiceTiers: true,
+      parcel: null,
+      freight: "Tier B",
+      fallbackValue: null,
+    });
+
+    expect(
+      resolveDirectionSurchargeTiers({
+        combined: "Extended Area Surcharge",
+      })
+    ).toEqual({
+      hasServiceTiers: false,
+      parcel: null,
+      freight: null,
+      fallbackValue: "Extended Area Surcharge",
+    });
+
+    expect(resolveDirectionSurchargeTiers({ combined: null })).toEqual({
+      hasServiceTiers: false,
+      parcel: null,
+      freight: null,
+      fallbackValue: null,
+    });
   });
 });
 

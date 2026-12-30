@@ -308,13 +308,51 @@ export function formatSurchargeBadgeValue(value: string | null | undefined): str
   return norm;
 }
 
+export interface ResolvedDirectionSurchargeTiers {
+  hasServiceTiers: boolean;
+  parcel: string | null;
+  freight: string | null;
+  fallbackValue: string | null;
+}
+
+/**
+ * Resolves Parcel and Freight tier values for a single direction (Origin or Destination)
+ * from either a combined surcharge string or explicit API tier fields.
+ */
+export function resolveDirectionSurchargeTiers(opts: {
+  combined?: string | null;
+  parcel?: string | null;
+  freight?: string | null;
+}): ResolvedDirectionSurchargeTiers {
+  const parsed = parseServiceTierSurcharge(opts.combined);
+  const explicitParcel = normalizeSurchargeValue(opts.parcel);
+  const explicitFreight = normalizeSurchargeValue(opts.freight);
+
+  if (parsed.hasServiceTiers || explicitParcel !== null || explicitFreight !== null) {
+    return {
+      hasServiceTiers: true,
+      parcel: parsed.parcel ?? explicitParcel,
+      freight: parsed.freight ?? explicitFreight,
+      fallbackValue: null,
+    };
+  }
+
+  return {
+    hasServiceTiers: false,
+    parcel: null,
+    freight: null,
+    fallbackValue: parsed.raw,
+  };
+}
+
 export function formatSurchargeSummaryText(opts: {
   isUps: boolean;
+  isFedEx?: boolean;
   hasOriginSurcharge?: boolean;
   hasDestinationSurcharge?: boolean;
   surchargeUnspecified?: boolean;
 }): string {
-  const { isUps, hasOriginSurcharge, hasDestinationSurcharge, surchargeUnspecified } = opts;
+  const { isUps, isFedEx, hasOriginSurcharge, hasDestinationSurcharge, surchargeUnspecified } = opts;
   if (hasOriginSurcharge && hasDestinationSurcharge) {
     return "Origin (pickup) & destination (delivery) surcharges apply";
   }
@@ -323,6 +361,9 @@ export function formatSurchargeSummaryText(opts: {
   }
   if (hasOriginSurcharge) {
     return "Origin surcharge applies (pickup only)";
+  }
+  if (isFedEx && surchargeUnspecified) {
+    return "Remote area match (service tiers unspecified)";
   }
   if (isUps && surchargeUnspecified) {
     return "Remote area match (surcharge direction unspecified)";
@@ -333,11 +374,12 @@ export function formatSurchargeSummaryText(opts: {
 /** Single-line concise summary for compact carrier result tiles. */
 export function formatCompactSurchargeSummary(opts: {
   isUps: boolean;
+  isFedEx?: boolean;
   hasOriginSurcharge?: boolean;
   hasDestinationSurcharge?: boolean;
   surchargeUnspecified?: boolean;
 }): string {
-  const { isUps, hasOriginSurcharge, hasDestinationSurcharge, surchargeUnspecified } = opts;
+  const { isUps, isFedEx, hasOriginSurcharge, hasDestinationSurcharge, surchargeUnspecified } = opts;
   if (hasOriginSurcharge && hasDestinationSurcharge) {
     return "Pickup & delivery surcharges apply";
   }
@@ -346,6 +388,9 @@ export function formatCompactSurchargeSummary(opts: {
   }
   if (hasOriginSurcharge) {
     return "Pickup surcharge applies";
+  }
+  if (isFedEx && surchargeUnspecified) {
+    return "Remote match · tiers unspecified";
   }
   if (isUps && surchargeUnspecified) {
     return "Remote match · direction unspecified";

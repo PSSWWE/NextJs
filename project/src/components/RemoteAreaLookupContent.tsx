@@ -11,9 +11,9 @@ import {
   formatCompactSurchargeSummary,
   formatCompactSurchargeValue,
   formatSurchargeSummaryText,
-  formatSurchargeTooltipText,
-  parseServiceTierSurcharge,
+  resolveDirectionSurchargeTiers,
 } from "@/lib/remoteAreas/remoteAreaUtils";
+import { RemoteAreaSurchargePills } from "@/components/remote-areas/RemoteAreaSurchargePills";
 
 const TARGET_CARRIERS = [
   { key: "DHL", name: "DHL Express", logo: "/logo/DHL.png", headerImgClass: "h-6 sm:h-7 w-auto", cardImgClass: "h-8 sm:h-9 w-auto" },
@@ -321,35 +321,36 @@ export default function RemoteAreaLookupContent({ publicView = false, onBack }: 
               {result.carriers.map((carrier) => {
                 const imgClass =
                   CARRIER_IMG_CLASSES.get(carrier.key.toUpperCase())?.cardImgClass ?? "h-9 w-auto";
-                const isUps = carrier.key.toUpperCase().includes("UPS");
+                const keyUpper = carrier.key.toUpperCase();
+                const isUps = keyUpper.includes("UPS");
+                const isFedEx = keyUpper.includes("FEDEX");
                 const hasDirectionData = Boolean(
-                  carrier.hasOriginSurcharge || carrier.hasDestinationSurcharge
+                  carrier.hasOriginSurcharge ||
+                    carrier.hasDestinationSurcharge ||
+                    carrier.originParcelSurcharge ||
+                    carrier.originFreightSurcharge ||
+                    carrier.destinationParcelSurcharge ||
+                    carrier.destinationFreightSurcharge
                 );
                 const matchMeta = formatCompactMatchMeta(carrier.area);
                 const fullSummary = formatSurchargeSummaryText({
                   isUps,
+                  isFedEx,
                   hasOriginSurcharge: carrier.hasOriginSurcharge,
                   hasDestinationSurcharge: carrier.hasDestinationSurcharge,
                   surchargeUnspecified: carrier.surchargeUnspecified,
                 });
                 const compactSummary = formatCompactSurchargeSummary({
                   isUps,
+                  isFedEx,
                   hasOriginSurcharge: carrier.hasOriginSurcharge,
                   hasDestinationSurcharge: carrier.hasDestinationSurcharge,
                   surchargeUnspecified: carrier.surchargeUnspecified,
                 });
-                const fullOriginTooltip = formatSurchargeTooltipText(
-                  "Origin Surcharge (Pickup)",
-                  carrier.originSurcharge
-                );
-                const fullDestTooltip = formatSurchargeTooltipText(
-                  "Destination Surcharge (Delivery)",
-                  carrier.destinationSurcharge
-                );
                 return (
                   <div
                     key={carrier.key}
-                    className={`rounded-2xl border p-4 bg-white dark:bg-slate-900 shadow-sm flex flex-col justify-between gap-3 h-full min-w-0 ${
+                    className={`rounded-2xl border py-3.5 px-4 bg-white dark:bg-slate-900 shadow-sm flex flex-col justify-between gap-2.5 h-full min-w-0 ${
                       carrier.isRemote
                         ? "border-amber-400 dark:border-amber-500 animate-remote-area-blink"
                         : "border-emerald-300 dark:border-emerald-700/70"
@@ -404,46 +405,30 @@ export default function RemoteAreaLookupContent({ publicView = false, onBack }: 
                       )}
 
                       {carrier.isRemote && hasDirectionData && (
-                        <div className="grid grid-cols-2 gap-1.5 pt-0.5 text-[11px]">
-                          <div
-                            title={fullOriginTooltip}
-                            className={`flex items-center justify-between gap-1 rounded-md border px-2 py-1 min-w-0 leading-tight ${
-                              carrier.hasOriginSurcharge
-                                ? "border-amber-300 bg-amber-50/90 text-amber-900 dark:border-amber-600/60 dark:bg-amber-950/40 dark:text-amber-200"
-                                : "border-slate-200/80 bg-slate-50/70 text-slate-400 dark:border-slate-700/70 dark:bg-slate-800/40 dark:text-slate-500"
-                            }`}
-                          >
-                            <span className="text-[10px] font-semibold uppercase tracking-wide opacity-80 shrink-0">
-                              Origin
-                            </span>
-                            <span className="font-bold truncate">
-                              {formatCompactSurchargeValue(carrier.originSurcharge)}
-                            </span>
-                          </div>
-                          <div
-                            title={fullDestTooltip}
-                            className={`flex items-center justify-between gap-1 rounded-md border px-2 py-1 min-w-0 leading-tight ${
-                              carrier.hasDestinationSurcharge
-                                ? "border-rose-300 bg-rose-50/90 text-rose-900 dark:border-rose-600/60 dark:bg-rose-950/40 dark:text-rose-200"
-                                : "border-slate-200/80 bg-slate-50/70 text-slate-400 dark:border-slate-700/70 dark:bg-slate-800/40 dark:text-slate-500"
-                            }`}
-                          >
-                            <span className="text-[10px] font-semibold uppercase tracking-wide opacity-80 shrink-0">
-                              Dest
-                            </span>
-                            <span className="font-bold truncate">
-                              {formatCompactSurchargeValue(carrier.destinationSurcharge)}
-                            </span>
-                          </div>
-                        </div>
+                        <RemoteAreaSurchargePills
+                          hasOriginSurcharge={carrier.hasOriginSurcharge}
+                          hasDestinationSurcharge={carrier.hasDestinationSurcharge}
+                          originSurcharge={carrier.originSurcharge}
+                          destinationSurcharge={carrier.destinationSurcharge}
+                          originParcelSurcharge={carrier.originParcelSurcharge}
+                          originFreightSurcharge={carrier.originFreightSurcharge}
+                          destinationParcelSurcharge={carrier.destinationParcelSurcharge}
+                          destinationFreightSurcharge={carrier.destinationFreightSurcharge}
+                        />
                       )}
 
-                      {carrier.isRemote && isUps && carrier.surchargeUnspecified && (
+                      {carrier.isRemote && (isUps || isFedEx) && carrier.surchargeUnspecified && (
                         <p
                           className="rounded-md border border-amber-200/80 bg-amber-50/60 dark:border-amber-700/50 dark:bg-amber-950/25 px-2 py-1 text-[10px] text-amber-800 dark:text-amber-300 truncate leading-tight"
-                          title="Re-upload the UPS file with Origin Surcharge and Destination Surcharge columns to mark pickup vs. delivery."
+                          title={
+                            isFedEx
+                              ? "Re-upload the FedEx workbook with Carrier Override 'FedEx' and Import Mode 'Replace' to populate Parcel/Freight tier markings."
+                              : "Re-upload the UPS file with Origin Surcharge and Destination Surcharge columns to mark pickup vs. delivery."
+                          }
                         >
-                          Re-upload UPS file with surcharge columns
+                          {isFedEx
+                            ? "Re-upload FedEx file (Replace) for tier marking"
+                            : "Re-upload UPS file with surcharge columns"}
                         </p>
                       )}
                     </div>
@@ -453,13 +438,28 @@ export default function RemoteAreaLookupContent({ publicView = false, onBack }: 
             </div>
             {(() => {
               const hasDirectionRemote = result.carriers.some(
-                (c) => c.isRemote && (c.hasOriginSurcharge || c.hasDestinationSurcharge)
+                (c) =>
+                  c.isRemote &&
+                  (c.hasOriginSurcharge ||
+                    c.hasDestinationSurcharge ||
+                    c.originParcelSurcharge ||
+                    c.originFreightSurcharge ||
+                    c.destinationParcelSurcharge ||
+                    c.destinationFreightSurcharge)
               );
               const hasTieredRemote = result.carriers.some(
                 (c) =>
                   c.isRemote &&
-                  (parseServiceTierSurcharge(c.originSurcharge).hasServiceTiers ||
-                    parseServiceTierSurcharge(c.destinationSurcharge).hasServiceTiers)
+                  (resolveDirectionSurchargeTiers({
+                    combined: c.originSurcharge,
+                    parcel: c.originParcelSurcharge,
+                    freight: c.originFreightSurcharge,
+                  }).hasServiceTiers ||
+                    resolveDirectionSurchargeTiers({
+                      combined: c.destinationSurcharge,
+                      parcel: c.destinationParcelSurcharge,
+                      freight: c.destinationFreightSurcharge,
+                    }).hasServiceTiers)
               );
               if (!hasDirectionRemote) return null;
               return (
