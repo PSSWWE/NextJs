@@ -29,7 +29,11 @@ export const POST = createHandler({ errorMessage: "Failed to process file" }, as
   }
 
   const buffer = Buffer.from(await file.arrayBuffer());
-  const parsed = await parseRemoteAreaFile(buffer, filename, { isPdf, isCsv });
+  const parsed = await parseRemoteAreaFile(buffer, filename, {
+    isPdf,
+    isCsv,
+    companyOverride: companyOverride || undefined,
+  });
   const company = companyOverride || parsed.company;
   const entries = companyOverride
     ? parsed.entries.map((a) => ({ ...a, company: companyOverride }))
@@ -100,6 +104,8 @@ export const GET = createHandler({ errorMessage: "Failed to fetch remote areas" 
         { city: { contains: search } },
         { low: { contains: search } },
         { high: { contains: search } },
+        { originSurcharge: { contains: search } },
+        { destinationSurcharge: { contains: search } },
       ],
     });
   }
@@ -118,6 +124,8 @@ export const GET = createHandler({ errorMessage: "Failed to fetch remote areas" 
       "low",
       "high",
       "city",
+      "originSurcharge",
+      "destinationSurcharge",
       "uploadedAt",
     ]);
     const requestedSort = searchParams.get("sortField") || "uploadedAt";

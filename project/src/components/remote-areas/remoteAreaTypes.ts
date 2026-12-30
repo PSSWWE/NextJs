@@ -7,6 +7,8 @@ export interface RemoteAreaEntry {
   low: string;
   high: string;
   city: string | null;
+  originSurcharge: string | null;
+  destinationSurcharge: string | null;
   filename: string | null;
   uploadedAt: string;
 }
@@ -61,12 +63,26 @@ export interface RemoteAreaCheckResult {
     isRemote: boolean;
     matchCount: number;
     sampleMatch: RemoteAreaEntry | null;
+    hasOriginSurcharge?: boolean;
+    hasDestinationSurcharge?: boolean;
+    originSurcharge?: string | null;
+    destinationSurcharge?: string | null;
+    originSurcharges?: string[];
+    destinationSurcharges?: string[];
+    surchargeUnspecified?: boolean;
   }>;
   extraCarriers: Array<{
     company: string;
     logo: string | null;
     count: number;
     sampleMatch: RemoteAreaEntry;
+    hasOriginSurcharge?: boolean;
+    hasDestinationSurcharge?: boolean;
+    originSurcharge?: string | null;
+    destinationSurcharge?: string | null;
+    originSurcharges?: string[];
+    destinationSurcharges?: string[];
+    surchargeUnspecified?: boolean;
   }>;
   matches: RemoteAreaEntry[];
 }

@@ -9,6 +9,7 @@ import {
   isCityMatch,
   isPostalMatch,
   normalizePostal,
+  summarizeCarrierSurcharges,
 } from "@/lib/remoteAreas/remoteAreaUtils";
 
 const CORE_CARRIERS = [
@@ -25,6 +26,8 @@ type CandidateRow = {
   low: string;
   high: string;
   city: string | null;
+  originSurcharge: string | null;
+  destinationSurcharge: string | null;
   filename: string | null;
 };
 
@@ -144,7 +147,7 @@ export async function GET(req: NextRequest) {
           )`;
 
       const rawCandidatesPromise = prisma.$queryRaw<CandidateRow[]>(Prisma.sql`
-        SELECT id, company, country, iataCode, low, high, city, filename
+        SELECT id, company, country, iataCode, low, high, city, originSurcharge, destinationSurcharge, filename
         FROM \`RemoteArea\`
         WHERE organizationId = ${organizationId}
           AND (
@@ -180,6 +183,8 @@ export async function GET(req: NextRequest) {
           low: true,
           high: true,
           city: true,
+          originSurcharge: true,
+          destinationSurcharge: true,
           filename: true,
         },
       });
@@ -198,6 +203,7 @@ export async function GET(req: NextRequest) {
       const carrierMatches = matches.filter((m) =>
         (m.company || "").toUpperCase().includes(carrier.key)
       );
+      const surchargeSummary = summarizeCarrierSurcharges(carrierMatches);
       return {
         key: carrier.key,
         name: carrier.name,
@@ -205,26 +211,26 @@ export async function GET(req: NextRequest) {
         isRemote: carrierMatches.length > 0,
         matchCount: carrierMatches.length,
         sampleMatch: carrierMatches[0] ?? null,
+        ...surchargeSummary,
       };
     });
 
     // Any additional custom carriers uploaded in this org
-    const extraMap = new Map<string, { company: string; logo: string | null; count: number; sampleMatch: typeof matches[number] }>();
+    const extraGroups = new Map<string, typeof matches>();
     for (const m of matches) {
       const upper = (m.company || "").toUpperCase();
       if (CORE_CARRIERS.some((c) => upper.includes(c.key))) continue;
-      const existing = extraMap.get(m.company);
-      if (existing) {
-        existing.count += 1;
-      } else {
-        extraMap.set(m.company, {
-          company: m.company,
-          logo: getCarrierLogo(m.company),
-          count: 1,
-          sampleMatch: m,
-        });
-      }
+      const group = extraGroups.get(m.company);
+      if (group) group.push(m);
+      else extraGroups.set(m.company, [m]);
     }
+    const extraCarriers = Array.from(extraGroups.entries()).map(([company, group]) => ({
+      company,
+      logo: getCarrierLogo(company),
+      count: group.length,
+      sampleMatch: group[0],
+      ...summarizeCarrierSurcharges(group),
+    }));
 
     return NextResponse.json({
       success: true,
@@ -235,10 +241,10 @@ export async function GET(req: NextRequest) {
         postalCode: postalParam,
       },
       scannedRows,
-      isRemote: carriers.some((c) => c.isRemote) || extraMap.size > 0,
+      isRemote: carriers.some((c) => c.isRemote) || extraCarriers.length > 0,
       matchCount: matches.length,
       carriers,
-      extraCarriers: Array.from(extraMap.values()),
+      extraCarriers,
       matches: matches.slice(0, 50),
     });
   } catch (error) {

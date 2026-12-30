@@ -9,6 +9,7 @@ import {
   isCityMatch,
   isPostalMatch,
   normalizePostal,
+  summarizeCarrierSurcharges,
 } from "@/lib/remoteAreas/remoteAreaUtils";
 
 const CORE_CARRIERS = [
@@ -25,6 +26,8 @@ type CandidateRow = {
   low: string;
   high: string;
   city: string | null;
+  originSurcharge: string | null;
+  destinationSurcharge: string | null;
 };
 
 export const GET = createHandler(
@@ -105,7 +108,7 @@ export const GET = createHandler(
           )`;
 
       candidateRows = await prisma.$queryRaw<CandidateRow[]>(Prisma.sql`
-        SELECT id, company, country, iataCode, low, high, city
+        SELECT id, company, country, iataCode, low, high, city, originSurcharge, destinationSurcharge
         FROM \`RemoteArea\`
         WHERE organizationId = ${orgId}
           AND (
@@ -134,6 +137,8 @@ export const GET = createHandler(
           low: true,
           high: true,
           city: true,
+          originSurcharge: true,
+          destinationSurcharge: true,
         },
       });
     }
@@ -149,6 +154,7 @@ export const GET = createHandler(
         (m.company || "").toUpperCase().includes(carrier.key)
       );
       const sample = carrierMatches[0];
+      const surchargeSummary = summarizeCarrierSurcharges(carrierMatches);
       return {
         key: carrier.key,
         name: carrier.name,
@@ -160,29 +166,36 @@ export const GET = createHandler(
               low: sample.low,
               high: sample.high,
               city: sample.city,
+              originSurcharge: sample.originSurcharge,
+              destinationSurcharge: sample.destinationSurcharge,
               country: sample.country,
             }
           : null,
+        ...surchargeSummary,
       };
     });
 
-    const extraMap = new Map<
-      string,
-      { company: string; logo: string | null; area: { low: string; high: string; city: string | null } }
-    >();
+    const extraGroups = new Map<string, typeof matches>();
     for (const m of matches) {
       const upper = (m.company || "").toUpperCase();
       if (CORE_CARRIERS.some((c) => upper.includes(c.key))) continue;
-      if (!extraMap.has(m.company)) {
-        extraMap.set(m.company, {
-          company: m.company,
-          logo: getCarrierLogo(m.company),
-          area: { low: m.low, high: m.high, city: m.city },
-        });
-      }
+      const group = extraGroups.get(m.company);
+      if (group) group.push(m);
+      else extraGroups.set(m.company, [m]);
     }
 
-    const extraMatches = Array.from(extraMap.values());
+    const extraMatches = Array.from(extraGroups.entries()).map(([company, group]) => ({
+      company,
+      logo: getCarrierLogo(company),
+      area: {
+        low: group[0].low,
+        high: group[0].high,
+        city: group[0].city,
+        originSurcharge: group[0].originSurcharge,
+        destinationSurcharge: group[0].destinationSurcharge,
+      },
+      ...summarizeCarrierSurcharges(group),
+    }));
     const isRemote = carriers.some((c) => c.isRemote) || extraMatches.length > 0;
 
     return ok({

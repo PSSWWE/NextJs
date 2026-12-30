@@ -1,10 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
+  appliesForDelivery,
+  appliesForPickup,
   classifyEntryType,
   escapeCsvCell,
+  formatSurchargeBadgeValue,
+  formatSurchargeSummaryText,
   getCountrySearchAliases,
   isCityMatch,
   isPostalMatch,
+  normalizeSurchargeValue,
+  summarizeCarrierSurcharges,
   validateRemoteAreaInput,
 } from "../src/lib/remoteAreas/remoteAreaUtils";
 
@@ -51,11 +57,109 @@ describe("validateRemoteAreaInput", () => {
     const postal = validateRemoteAreaInput({ company: "DHL", country: "US", low: "99501" });
     expect(postal.valid).toBe(true);
     expect(postal.normalized?.high).toBe("99501");
+    expect(postal.normalized?.originSurcharge).toBeNull();
+    expect(postal.normalized?.destinationSurcharge).toBeNull();
 
-    const city = validateRemoteAreaInput({ company: "UPS", country: "PK", city: "Skardu" });
+    const city = validateRemoteAreaInput({
+      company: "UPS",
+      country: "PK",
+      city: "Skardu",
+      originSurcharge: "No",
+      destinationSurcharge: "Extended",
+    });
     expect(city.valid).toBe(true);
     expect(city.normalized?.low).toBe("0");
     expect(city.normalized?.high).toBe("0");
+    expect(city.normalized?.originSurcharge).toBeNull();
+    expect(city.normalized?.destinationSurcharge).toBe("Extended");
+  });
+});
+
+describe("normalizeSurchargeValue", () => {
+  it("normalizes blank and negative placeholders to null", () => {
+    for (const v of ["", "  ", null, undefined, "No", "N", "N/A", "na", "-", "—", "none", "false", "0", "0.00"]) {
+      expect(normalizeSurchargeValue(v)).toBeNull();
+    }
+  });
+
+  it("preserves meaningful surcharge labels and truthy markers", () => {
+    expect(normalizeSurchargeValue("  Extended  ")).toBe("Extended");
+    expect(normalizeSurchargeValue("RAS")).toBe("RAS");
+    expect(normalizeSurchargeValue("Yes")).toBe("Yes");
+    expect(normalizeSurchargeValue("$25.00")).toBe("$25.00");
+  });
+});
+
+describe("summarizeCarrierSurcharges", () => {
+  it("aggregates origin and destination surcharges across multiple matching rows", () => {
+    const summary = summarizeCarrierSurcharges([
+      { originSurcharge: "Remote", destinationSurcharge: null },
+      { originSurcharge: null, destinationSurcharge: "Extended" },
+      { originSurcharge: "Remote", destinationSurcharge: "RAS" },
+    ]);
+    expect(summary.hasOriginSurcharge).toBe(true);
+    expect(summary.hasDestinationSurcharge).toBe(true);
+    expect(summary.originSurcharge).toBe("Remote");
+    expect(summary.destinationSurcharge).toBe("Extended, RAS");
+    expect(summary.surchargeUnspecified).toBe(false);
+  });
+
+  it("marks legacy rules with neither surcharge as unspecified", () => {
+    const summary = summarizeCarrierSurcharges([
+      { originSurcharge: null, destinationSurcharge: null },
+    ]);
+    expect(summary.hasOriginSurcharge).toBe(false);
+    expect(summary.hasDestinationSurcharge).toBe(false);
+    expect(summary.surchargeUnspecified).toBe(true);
+  });
+});
+
+describe("appliesForDelivery / appliesForPickup", () => {
+  it("respects UPS origin-only and destination-only rules", () => {
+    const originOnly = { originSurcharge: "Extended", destinationSurcharge: null };
+    expect(appliesForPickup(originOnly)).toBe(true);
+    expect(appliesForDelivery(originOnly)).toBe(false);
+
+    const destOnly = { originSurcharge: null, destinationSurcharge: "Remote" };
+    expect(appliesForPickup(destOnly)).toBe(false);
+    expect(appliesForDelivery(destOnly)).toBe(true);
+
+    const both = { originSurcharge: "EAS", destinationSurcharge: "RAS" };
+    expect(appliesForPickup(both)).toBe(true);
+    expect(appliesForDelivery(both)).toBe(true);
+  });
+
+  it("keeps legacy rows with neither column populated applicable for both", () => {
+    const legacy = { originSurcharge: null, destinationSurcharge: null };
+    expect(appliesForPickup(legacy)).toBe(true);
+    expect(appliesForDelivery(legacy)).toBe(true);
+  });
+});
+
+describe("formatSurchargeBadgeValue & formatSurchargeSummaryText", () => {
+  it("formats generic markers and descriptive labels cleanly", () => {
+    expect(formatSurchargeBadgeValue(null)).toBe("None");
+    expect(formatSurchargeBadgeValue("Yes")).toBe("Applies");
+    expect(formatSurchargeBadgeValue("X")).toBe("Applies");
+    expect(formatSurchargeBadgeValue("Extended")).toBe("Extended");
+  });
+
+  it("returns clear summary copy for each combination", () => {
+    expect(
+      formatSurchargeSummaryText({ isUps: true, hasOriginSurcharge: true, hasDestinationSurcharge: true })
+    ).toBe("Origin (pickup) & destination (delivery) surcharges apply");
+    expect(
+      formatSurchargeSummaryText({ isUps: true, hasOriginSurcharge: false, hasDestinationSurcharge: true })
+    ).toBe("Destination surcharge applies (delivery only)");
+    expect(
+      formatSurchargeSummaryText({ isUps: true, hasOriginSurcharge: true, hasDestinationSurcharge: false })
+    ).toBe("Origin surcharge applies (pickup only)");
+    expect(
+      formatSurchargeSummaryText({ isUps: true, surchargeUnspecified: true })
+    ).toBe("Remote area match (surcharge direction unspecified)");
+    expect(
+      formatSurchargeSummaryText({ isUps: false, surchargeUnspecified: true })
+    ).toBe("Remote area surcharge applies");
   });
 });
 

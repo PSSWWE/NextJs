@@ -385,16 +385,18 @@ model ZoneUpload {
 }
 
 model RemoteArea {
-  id             Int      @id @default(autoincrement())
-  organizationId Int
-  company        String
-  country        String
-  iataCode       String
-  low            String
-  high           String
-  city           String?
-  filename       String?
-  uploadedAt     DateTime @default(now())
+  id                   Int      @id @default(autoincrement())
+  organizationId       Int
+  company              String
+  country              String
+  iataCode             String
+  low                  String
+  high                 String
+  city                 String?
+  originSurcharge      String?
+  destinationSurcharge String?
+  filename             String?
+  uploadedAt           DateTime @default(now())
 
   @@index([organizationId])
   @@index([organizationId, company])

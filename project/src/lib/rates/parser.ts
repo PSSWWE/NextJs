@@ -8,7 +8,7 @@ import { PDFParse } from "pdf-parse";
 import { CanvasFactory } from "pdf-parse/worker";
 import { prisma } from "@/lib/prisma";
 import { getFirstWorksheet, parseCsvWorkbook, parseWorkbook, sheetToMatrix } from "@/lib/excel";
-import { getColumnIndex, money } from "@/lib/core/format";
+import { money } from "@/lib/core/format";
 import { orgData, orgWhere } from "@/lib/core/tenant";
 import type { SessionPayload } from "@/lib/core/auth";
 import { createHandler, fail, HttpError, ok, verifyCallerPassword, type RateLimitOption } from "@/lib/api/handler";
@@ -18,10 +18,23 @@ import {
   getServiceDeliveryTimesMap,
   resolveServiceDeliveryTime,
 } from "@/lib/rates/serviceDeliveryTimes";
+import {
+  appliesForDelivery,
+  appliesForPickup,
+  normalizeSurchargeValue,
+} from "@/lib/remoteAreas/remoteAreaUtils";
 import { lookupVendorRate } from "@/lib/server/ledger";
 
 export interface RemoteAreaEntry {
-  company: string; country: string; iataCode: string; low: string; high: string; city: string | null; filename: string;
+  company: string;
+  country: string;
+  iataCode: string;
+  low: string;
+  high: string;
+  city: string | null;
+  originSurcharge: string | null;
+  destinationSurcharge: string | null;
+  filename: string;
 }
 export interface ParsedRateEntry {
   weight: number; vendor: string; service: string; zone: string; price: number; docType: string;
@@ -31,7 +44,14 @@ export interface ParsedZoneEntry {
 }
 export interface ParsedFixedChargeEntry { weight: number; fixedCharge: number }
 export interface RemoteAreaRecord {
-  country?: string | null; iataCode?: string | null; low?: string | null; high?: string | null; city?: string | null; company?: string | null;
+  country?: string | null;
+  iataCode?: string | null;
+  low?: string | null;
+  high?: string | null;
+  city?: string | null;
+  originSurcharge?: string | null;
+  destinationSurcharge?: string | null;
+  company?: string | null;
 }
 
 export const EXCEL_MIME_TYPES = [
@@ -128,7 +148,17 @@ async function parseDhlStylePdf(buffer: Buffer, company: string, filename: strin
   const parsed: RemoteAreaEntry[] = [];
   let currentCountry = "";
   const push = (low: string, high: string, city: string | null = null) =>
-    parsed.push({ company, country: currentCountry, iataCode: currentCountry, low, high, city, filename });
+    parsed.push({
+      company,
+      country: currentCountry,
+      iataCode: currentCountry,
+      low,
+      high,
+      city,
+      originSurcharge: null,
+      destinationSurcharge: null,
+      filename,
+    });
 
   for (const line of text.split(/\r?\n/)) {
     const l = line.toLowerCase().trim();
@@ -179,7 +209,14 @@ function parseDhlStyleExcel(workbook: ExcelJS.Workbook, company: string, filenam
         if (!currentCountry) continue;
 
         const range = val.match(/^([A-Za-z0-9.\s]+?)\s*[-–]\s*([A-Za-z0-9.\s]+)$/);
-        const base = { company, country: currentCountry, iataCode: currentCountry, filename };
+        const base = {
+          company,
+          country: currentCountry,
+          iataCode: currentCountry,
+          originSurcharge: null,
+          destinationSurcharge: null,
+          filename,
+        };
         if (range) result.push({ ...base, low: range[1].trim(), high: range[2].trim(), city: null });
         else if (typeof rawCell === "number" || /^[\d.]+$/.test(val) || /^[A-Za-z0-9\s]+$/.test(val)) result.push({ ...base, low: val, high: val, city: null });
         else result.push({ ...base, low: "0", high: "0", city: val });
@@ -189,12 +226,150 @@ function parseDhlStyleExcel(workbook: ExcelJS.Workbook, company: string, filenam
   return result;
 }
 
+function normalizeHeaderCell(cell: unknown): string {
+  return String(cell ?? "").toLowerCase().replace(/\s+/g, " ").trim();
+}
+
+function isProseHeaderCell(norm: string): boolean {
+  return (
+    !norm ||
+    norm.length > 60 ||
+    norm.includes("will apply") ||
+    norm.includes("listed below") ||
+    norm.includes("if the ")
+  );
+}
+
+function findHeaderCol(
+  headers: string[],
+  terms: string[],
+  excludeTerms: string[] = []
+): number {
+  const normalized = headers.map(normalizeHeaderCell);
+  for (const term of terms) {
+    const exactIdx = normalized.findIndex(
+      (cell) => !isProseHeaderCell(cell) && cell === term
+    );
+    if (exactIdx !== -1) return exactIdx;
+  }
+  for (const term of terms) {
+    const partialIdx = normalized.findIndex(
+      (cell) =>
+        !isProseHeaderCell(cell) &&
+        cell.includes(term) &&
+        !excludeTerms.some((ex) => cell.includes(ex))
+    );
+    if (partialIdx !== -1) return partialIdx;
+  }
+  return -1;
+}
+
+function detectRemoteAreaColumns(headers: string[]) {
+  const countryIdx = findHeaderCol(
+    headers,
+    ["country or territory", "country name", "country", "territory"],
+    ["code", "iso", "iata"]
+  );
+  const countryFallbackIdx =
+    countryIdx !== -1 ? countryIdx : findHeaderCol(headers, ["country code"]);
+  const iataIdx = findHeaderCol(
+    headers,
+    ["iata code", "iata", "country code", "iso code", "iso2", "iso3", "iso", "territory code"],
+    ["postal", "zip", "surcharge"]
+  );
+  const lowIdx = findHeaderCol(
+    headers,
+    [
+      "low postal code",
+      "postal code low",
+      "low postal",
+      "postal low",
+      "low zip",
+      "zip low",
+      "from postal code",
+      "start postal code",
+      "low",
+      "postal code",
+      "zip code",
+      "postal",
+      "zip",
+    ],
+    ["high", "end", "to postal", "surcharge", "country"]
+  );
+  const highIdx = findHeaderCol(
+    headers,
+    [
+      "high postal code",
+      "postal code high",
+      "high postal",
+      "postal high",
+      "high zip",
+      "zip high",
+      "to postal code",
+      "end postal code",
+      "high",
+    ],
+    ["low", "start", "from postal", "surcharge", "country"]
+  );
+  const cityIdx = findHeaderCol(
+    headers,
+    ["city name", "city", "town name", "town", "suburb"],
+    ["surcharge", "postal", "zip", "country"]
+  );
+  const originSurchargeIdx = findHeaderCol(
+    headers,
+    [
+      "origin surcharge",
+      "origin area surcharge",
+      "pickup surcharge",
+      "origin extended",
+      "origin remote",
+      "origin",
+    ],
+    ["country", "postal", "zip", "city", "code", "destination", "dest"]
+  );
+  const destinationSurchargeIdx = findHeaderCol(
+    headers,
+    [
+      "destination surcharge",
+      "destination area surcharge",
+      "delivery surcharge",
+      "dest surcharge",
+      "destination extended",
+      "destination remote",
+      "destination",
+    ],
+    ["country", "postal", "zip", "city", "code", "origin", "pickup"]
+  );
+  const companyIdx = findHeaderCol(headers, ["company name", "company", "carrier"]);
+
+  return {
+    countryIdx: countryFallbackIdx,
+    iataIdx,
+    lowIdx: lowIdx === highIdx ? -1 : lowIdx,
+    highIdx,
+    cityIdx,
+    originSurchargeIdx,
+    destinationSurchargeIdx,
+    companyIdx,
+  };
+}
+
+function resolveCountryCode(country: string): string {
+  const trimmed = country.trim();
+  const lower = trimmed.toLowerCase();
+  const match = Country.getAllCountries().find(
+    (c) => c.isoCode.toLowerCase() === lower || c.name.toLowerCase() === lower
+  );
+  return match?.isoCode || trimmed.slice(0, 3).toUpperCase();
+}
+
 export async function parseRemoteAreaFile(
   buffer: Buffer,
   filename: string,
-  opts: { isPdf: boolean; isCsv: boolean }
+  opts: { isPdf: boolean; isCsv: boolean; companyOverride?: string }
 ): Promise<{ company: string; entries: RemoteAreaEntry[] }> {
-  const company = extractCompanyName(filename);
+  const company = opts.companyOverride?.trim() || extractCompanyName(filename);
   if (opts.isPdf) return { company, entries: await parseDhlStylePdf(buffer, company, filename) };
 
   const workbook = opts.isCsv ? await parseCsvWorkbook(buffer) : await parseWorkbook(buffer);
@@ -204,42 +379,93 @@ export async function parseRemoteAreaFile(
   for (const sheet of workbook.worksheets) {
     const raw = sheetToMatrix(sheet);
     if (raw.length === 0) continue;
-    let headerIdx = 0;
-    for (let i = 0; i < Math.min(10, raw.length); i++) {
-      if (raw[i].some((c) => { const v = String(c ?? "").toLowerCase().trim(); return v.includes("country") || v.includes("iata"); })) {
-        headerIdx = i; break;
+
+    // Scan up to 30 rows to skip UPS/carrier definition prose above the actual column headers.
+    let bestHeaderIdx = -1;
+    let bestScore = 0;
+    let bestCols: ReturnType<typeof detectRemoteAreaColumns> | null = null;
+
+    for (let i = 0; i < Math.min(30, raw.length); i++) {
+      const headers = (raw[i] ?? []).map((c) => String(c ?? ""));
+      const cols = detectRemoteAreaColumns(headers);
+      if (cols.countryIdx === -1) continue;
+      const otherHits = [
+        cols.iataIdx,
+        cols.lowIdx,
+        cols.highIdx,
+        cols.cityIdx,
+        cols.originSurchargeIdx,
+        cols.destinationSurchargeIdx,
+      ].filter((idx) => idx !== -1).length;
+      if (otherHits === 0) continue;
+      const score = 1 + otherHits + (cols.originSurchargeIdx !== -1 ? 1 : 0) + (cols.destinationSurchargeIdx !== -1 ? 1 : 0);
+      if (score > bestScore) {
+        bestScore = score;
+        bestHeaderIdx = i;
+        bestCols = cols;
       }
     }
-    const headers = (raw[headerIdx] ?? []).map((c) => String(c ?? ""));
-    const countryIdx = getColumnIndex(headers, "country");
-    const iataIdx = getColumnIndex(headers, "iata", ["iata code", "code"]);
-    if (countryIdx === -1 || iataIdx === -1) continue;
 
-    const lowIdx = getColumnIndex(headers, "low");
-    const highIdx = getColumnIndex(headers, "high");
-    const cityIdx = getColumnIndex(headers, "city");
-    const companyIdx = getColumnIndex(headers, "company", ["company name"]);
-    const hasLH = lowIdx !== -1 && highIdx !== -1;
+    if (bestHeaderIdx === -1 || !bestCols) continue;
 
-    for (let i = headerIdx + 1; i < raw.length; i++) {
+    const {
+      countryIdx,
+      iataIdx,
+      lowIdx,
+      highIdx,
+      cityIdx,
+      originSurchargeIdx,
+      destinationSurchargeIdx,
+      companyIdx,
+    } = bestCols;
+    const hasSurchargeCols = originSurchargeIdx !== -1 || destinationSurchargeIdx !== -1;
+
+    for (let i = bestHeaderIdx + 1; i < raw.length; i++) {
       const row = raw[i];
       if (!row?.length) continue;
       const country = String(row[countryIdx] ?? "").trim();
-      if (!country) continue;
-      const low = hasLH ? String(row[lowIdx] ?? "").trim() : "";
-      const high = hasLH ? String(row[highIdx] ?? "").trim() : "";
+      if (!country || isProseHeaderCell(normalizeHeaderCell(country))) continue;
+
+      const rawLow = lowIdx !== -1 ? String(row[lowIdx] ?? "").trim() : "";
+      const rawHigh = highIdx !== -1 ? String(row[highIdx] ?? "").trim() : "";
       const city = cityIdx !== -1 ? String(row[cityIdx] ?? "").trim() : null;
-      const hasLHData = hasLH && low !== "" && high !== "";
+      const hasPostalData = Boolean((rawLow && rawLow !== "0") || (rawHigh && rawHigh !== "0"));
       const hasCityData = Boolean(city && city.toLowerCase() !== "null");
-      if (!hasLHData && !hasCityData) continue;
+      if (!hasPostalData && !hasCityData) continue;
+
+      const rowCompany =
+        opts.companyOverride?.trim() ||
+        (companyIdx !== -1 ? String(row[companyIdx] ?? "").trim() : "") ||
+        company;
+
+      const originSurcharge =
+        originSurchargeIdx !== -1 ? normalizeSurchargeValue(row[originSurchargeIdx]) : null;
+      const destinationSurcharge =
+        destinationSurchargeIdx !== -1 ? normalizeSurchargeValue(row[destinationSurchargeIdx]) : null;
+
+      // UPS rule: when surcharge columns are present, only rows with an origin and/or destination
+      // surcharge listed actually trigger a pickup or delivery surcharge.
+      if (
+        hasSurchargeCols &&
+        rowCompany.toUpperCase().includes("UPS") &&
+        !originSurcharge &&
+        !destinationSurcharge
+      ) {
+        continue;
+      }
+
+      const rawIata = iataIdx !== -1 ? String(row[iataIdx] ?? "").trim() : "";
+      const iataCode = rawIata || resolveCountryCode(country);
 
       entries.push({
-        company: (companyIdx !== -1 ? String(row[companyIdx] ?? "").trim() : "") || company,
+        company: rowCompany,
         country,
-        iataCode: String(row[iataIdx] ?? country).trim(),
-        low: hasLHData ? low : "0",
-        high: hasLHData ? high : "0",
+        iataCode,
+        low: hasPostalData ? rawLow || rawHigh : "0",
+        high: hasPostalData ? rawHigh || rawLow : "0",
         city: hasCityData ? city : null,
+        originSurcharge,
+        destinationSurcharge,
         filename,
       });
       standardCount++;
@@ -255,9 +481,11 @@ export function computeRemoteAreaStatus(
   remoteAreas: RemoteAreaRecord[],
   country: string,
   city?: string | null,
-  zip?: string | null
+  zip?: string | null,
+  opts?: { scope?: "any" | "delivery" | "pickup" }
 ): { isRemote: boolean; companies: string[] } {
   if (!country) return { isRemote: false, companies: [] };
+  const scope = opts?.scope ?? "any";
   const nameLower = (Country.getCountryByCode(country)?.name || country).toLowerCase();
   const codeLower = country.toLowerCase();
 
@@ -269,12 +497,18 @@ export function computeRemoteAreaStatus(
   if (!matching.length) matching = remoteAreas.filter((a) => (a.iataCode?.toLowerCase() || "").trim() === codeLower);
   if (!matching.length) return { isRemote: false, companies: [] };
 
+  const inScope = (a: RemoteAreaRecord) => {
+    if (scope === "delivery") return appliesForDelivery(a);
+    if (scope === "pickup") return appliesForPickup(a);
+    return true;
+  };
+
   const matched = new Set<string>();
   const zipTrim = zip?.trim();
   if (zipTrim) {
     const zipNum = parseFloat(zipTrim);
     for (const a of matching) {
-      if (!a.company) continue;
+      if (!a.company || !inScope(a)) continue;
       const lowStr = String(a.low ?? "").trim(), highStr = String(a.high ?? "").trim();
       if (!Number.isNaN(zipNum)) {
         const low = parseFloat(lowStr), high = parseFloat(highStr);
@@ -285,7 +519,9 @@ export function computeRemoteAreaStatus(
   }
   const cityLower = city?.trim().toLowerCase();
   if (cityLower) {
-    for (const a of matching) if (a.company && a.city?.toLowerCase() === cityLower) matched.add(a.company);
+    for (const a of matching) {
+      if (a.company && inScope(a) && a.city?.toLowerCase() === cityLower) matched.add(a.company);
+    }
   }
   const companies = Array.from(matched);
   return { isRemote: companies.length > 0, companies };

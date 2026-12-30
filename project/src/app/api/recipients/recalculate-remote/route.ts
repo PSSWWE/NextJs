@@ -11,6 +11,8 @@ const REMOTE_AREA_SELECT = {
   low: true,
   high: true,
   city: true,
+  originSurcharge: true,
+  destinationSurcharge: true,
 } as const;
 
 export const POST = createHandler({ errorMessage: "Failed to recalculate remote areas" }, async ({ session }) => {
@@ -90,7 +92,9 @@ export const POST = createHandler({ errorMessage: "Failed to recalculate remote 
   for (const r of recipients) {
     const countryKey = (r.Country || "").trim().toLowerCase();
     const scopedAreas = countryKey ? (candidatesByCountry.get(countryKey) ?? []) : [];
-    const status = computeRemoteAreaStatus(scopedAreas, r.Country, r.City, r.Zip);
+    const status = computeRemoteAreaStatus(scopedAreas, r.Country, r.City, r.Zip, {
+      scope: "delivery",
+    });
     const companiesJson = formatRemoteCompanies(status.companies);
     if (status.isRemote) matchedRecipients += 1;
 

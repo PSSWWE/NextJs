@@ -7,8 +7,146 @@ export interface RemoteAreaRow {
   low: string;
   high: string;
   city: string | null;
+  originSurcharge?: string | null;
+  destinationSurcharge?: string | null;
   filename: string | null;
   uploadedAt: Date | string;
+}
+
+export interface RemoteAreaSurchargeSummary {
+  hasOriginSurcharge: boolean;
+  hasDestinationSurcharge: boolean;
+  originSurcharge: string | null;
+  destinationSurcharge: string | null;
+  originSurcharges: string[];
+  destinationSurcharges: string[];
+  /** True when matching rules exist, but neither origin nor destination surcharge column was populated. */
+  surchargeUnspecified: boolean;
+}
+
+const EMPTY_SURCHARGE_TOKENS = new Set([
+  "",
+  "null",
+  "none",
+  "n/a",
+  "na",
+  "-",
+  "--",
+  "—",
+  "–",
+  "no",
+  "n",
+  "false",
+  "0",
+  "0.0",
+  "0.00",
+  "nil",
+]);
+
+/**
+ * Normalizes a surcharge cell value from UPS/carrier spreadsheets.
+ * Returns null when blank or a negative/placeholder token (e.g. "No", "N/A", "-", "0").
+ */
+export function normalizeSurchargeValue(value: unknown): string | null {
+  const str = String(value ?? "").trim();
+  if (!str) return null;
+  if (EMPTY_SURCHARGE_TOKENS.has(str.toLowerCase())) return null;
+  return str;
+}
+
+/**
+ * Aggregates origin (pickup) and destination (delivery) surcharge statuses
+ * across all matching rules for a carrier.
+ */
+export function summarizeCarrierSurcharges(
+  matches: Array<{
+    originSurcharge?: string | null;
+    destinationSurcharge?: string | null;
+  }>
+): RemoteAreaSurchargeSummary {
+  const originSet = new Set<string>();
+  const destSet = new Set<string>();
+
+  for (const m of matches) {
+    const originVal = normalizeSurchargeValue(m.originSurcharge);
+    const destVal = normalizeSurchargeValue(m.destinationSurcharge);
+    if (originVal) originSet.add(originVal);
+    if (destVal) destSet.add(destVal);
+  }
+
+  const originSurcharges = Array.from(originSet);
+  const destinationSurcharges = Array.from(destSet);
+  const hasOriginSurcharge = originSurcharges.length > 0;
+  const hasDestinationSurcharge = destinationSurcharges.length > 0;
+
+  return {
+    hasOriginSurcharge,
+    hasDestinationSurcharge,
+    originSurcharge: hasOriginSurcharge ? originSurcharges.join(", ") : null,
+    destinationSurcharge: hasDestinationSurcharge ? destinationSurcharges.join(", ") : null,
+    originSurcharges,
+    destinationSurcharges,
+    surchargeUnspecified: matches.length > 0 && !hasOriginSurcharge && !hasDestinationSurcharge,
+  };
+}
+
+/**
+ * Returns true if a rule applies for shipment delivery (Destination Surcharge).
+ * Rows with neither column populated (e.g. DHL/FedEx or legacy rows) still apply for backwards compatibility.
+ */
+export function appliesForDelivery(area: {
+  originSurcharge?: string | null;
+  destinationSurcharge?: string | null;
+}): boolean {
+  const hasOrigin = normalizeSurchargeValue(area.originSurcharge) !== null;
+  const hasDest = normalizeSurchargeValue(area.destinationSurcharge) !== null;
+  if (hasDest) return true;
+  return !hasOrigin;
+}
+
+/**
+ * Returns true if a rule applies for shipment pickup (Origin Surcharge).
+ * Rows with neither column populated (e.g. DHL/FedEx or legacy rows) still apply for backwards compatibility.
+ */
+export function appliesForPickup(area: {
+  originSurcharge?: string | null;
+  destinationSurcharge?: string | null;
+}): boolean {
+  const hasOrigin = normalizeSurchargeValue(area.originSurcharge) !== null;
+  const hasDest = normalizeSurchargeValue(area.destinationSurcharge) !== null;
+  if (hasOrigin) return true;
+  return !hasDest;
+}
+
+const GENERIC_YES_TOKENS = new Set(["yes", "y", "x", "true", "1"]);
+
+export function formatSurchargeBadgeValue(value: string | null | undefined): string {
+  const norm = normalizeSurchargeValue(value);
+  if (!norm) return "None";
+  if (GENERIC_YES_TOKENS.has(norm.toLowerCase())) return "Applies";
+  return norm;
+}
+
+export function formatSurchargeSummaryText(opts: {
+  isUps: boolean;
+  hasOriginSurcharge?: boolean;
+  hasDestinationSurcharge?: boolean;
+  surchargeUnspecified?: boolean;
+}): string {
+  const { isUps, hasOriginSurcharge, hasDestinationSurcharge, surchargeUnspecified } = opts;
+  if (hasOriginSurcharge && hasDestinationSurcharge) {
+    return "Origin (pickup) & destination (delivery) surcharges apply";
+  }
+  if (hasDestinationSurcharge) {
+    return "Destination surcharge applies (delivery only)";
+  }
+  if (hasOriginSurcharge) {
+    return "Origin surcharge applies (pickup only)";
+  }
+  if (isUps && surchargeUnspecified) {
+    return "Remote area match (surcharge direction unspecified)";
+  }
+  return "Remote area surcharge applies";
 }
 
 export type RemoteAreaEntryType = "postal_range" | "single_postal" | "city_only" | "combined";
@@ -133,6 +271,8 @@ export interface RemoteAreaRuleInput {
   low?: string;
   high?: string;
   city?: string | null;
+  originSurcharge?: string | null;
+  destinationSurcharge?: string | null;
 }
 
 export function validateRemoteAreaInput(input: Partial<RemoteAreaRuleInput>): {
@@ -145,6 +285,8 @@ export function validateRemoteAreaInput(input: Partial<RemoteAreaRuleInput>): {
     low: string;
     high: string;
     city: string | null;
+    originSurcharge: string | null;
+    destinationSurcharge: string | null;
   };
 } {
   const company = String(input.company ?? "").trim();
@@ -154,6 +296,8 @@ export function validateRemoteAreaInput(input: Partial<RemoteAreaRuleInput>): {
   const high = String(input.high ?? "").trim();
   const rawCity = String(input.city ?? "").trim();
   const city = rawCity && rawCity.toLowerCase() !== "null" ? rawCity : null;
+  const originSurcharge = normalizeSurchargeValue(input.originSurcharge);
+  const destinationSurcharge = normalizeSurchargeValue(input.destinationSurcharge);
 
   if (!company) return { valid: false, error: "Carrier / company name is required." };
   if (!country) return { valid: false, error: "Country is required." };
@@ -175,6 +319,8 @@ export function validateRemoteAreaInput(input: Partial<RemoteAreaRuleInput>): {
       low: hasLowHigh ? low || high || "0" : "0",
       high: hasLowHigh ? high || low || "0" : "0",
       city,
+      originSurcharge,
+      destinationSurcharge,
     },
   };
 }

@@ -7,6 +7,7 @@ import {
   money,
 } from "@/lib/core/format";
 import { parseDateInputAsLocalDate } from "@/lib/noteFormats";
+import { appliesForDelivery } from "@/lib/remoteAreas/remoteAreaUtils";
 
 export { generateVendorInvoiceNumber, buildShipmentDebitTransactionLineDescription };
 
@@ -562,6 +563,8 @@ export async function checkRemoteArea(
 
     for (const a of matching) {
       if (!a.company) continue;
+      // Recipient checks apply to shipment delivery: skip pickup-only (origin surcharge only) rules.
+      if (!appliesForDelivery(a)) continue;
       if (zipVal) {
         const lowStr = String(a.low || "").trim();
         const highStr = String(a.high || "").trim();

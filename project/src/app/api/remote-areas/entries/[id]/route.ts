@@ -45,6 +45,8 @@ export async function PUT(
         low: checked.normalized.low,
         high: checked.normalized.high,
         city: checked.normalized.city,
+        originSurcharge: checked.normalized.originSurcharge,
+        destinationSurcharge: checked.normalized.destinationSurcharge,
       },
     });
 

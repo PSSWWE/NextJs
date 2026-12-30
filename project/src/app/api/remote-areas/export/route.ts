@@ -37,6 +37,8 @@ export async function GET(req: NextRequest) {
           { city: { contains: search } },
           { low: { contains: search } },
           { high: { contains: search } },
+          { originSurcharge: { contains: search } },
+          { destinationSurcharge: { contains: search } },
         ],
       });
     }
@@ -51,6 +53,8 @@ export async function GET(req: NextRequest) {
         low: true,
         high: true,
         city: true,
+        originSurcharge: true,
+        destinationSurcharge: true,
         filename: true,
         uploadedAt: true,
       },
@@ -58,7 +62,18 @@ export async function GET(req: NextRequest) {
       take: MAX_EXPORT_ROWS,
     });
 
-    const header = ["Company", "Country", "IATA Code", "Low", "High", "City", "Source File", "Uploaded At"];
+    const header = [
+      "Company",
+      "Country",
+      "IATA Code",
+      "Low",
+      "High",
+      "City",
+      "Origin Surcharge",
+      "Destination Surcharge",
+      "Source File",
+      "Uploaded At",
+    ];
     const csvLines = [
       header.map(escapeCsvCell).join(","),
       ...rows.map((r) =>
@@ -69,6 +84,8 @@ export async function GET(req: NextRequest) {
           r.low,
           r.high,
           r.city || "",
+          r.originSurcharge || "",
+          r.destinationSurcharge || "",
           r.filename || "",
           r.uploadedAt ? r.uploadedAt.toISOString() : "",
         ]
