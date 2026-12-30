@@ -10,6 +10,7 @@ const TOOL_LINKS = [
   { href: "/tools/remote-area-lookup", label: "Remote area lookup", key: "remoteArea" as const },
   { href: "/tools/hs-code-checker", label: "HS code checker", key: "hsCode" as const },
   { href: "/tools/volumetric-calculator", label: "Chargeable & volumetric calculator", key: "volumetric" as const },
+  { href: "/tools/mid-code-generator", label: "MID code generator", key: "midCode" as const },
   { href: "/tracking", label: "Shipment tracking", key: "always" as const },
 ];
 
@@ -19,6 +20,7 @@ export default function ToolsPage() {
     hsCodeEnabled: true,
     volumetricEnabled: true,
     rateCalculatorEnabled: true,
+    midCodeEnabled: true,
   });
 
   useEffect(() => {
@@ -32,6 +34,7 @@ export default function ToolsPage() {
           hsCodeEnabled: data.hsCodeEnabled !== false,
           volumetricEnabled: data.volumetricEnabled !== false,
           rateCalculatorEnabled: data.rateCalculatorEnabled !== false,
+          midCodeEnabled: data.midCodeEnabled !== false,
         });
       })
       .catch(() => { /* ignore */ });
@@ -43,6 +46,7 @@ export default function ToolsPage() {
     if (t.key === "hsCode") return flags.hsCodeEnabled;
     if (t.key === "volumetric") return flags.volumetricEnabled;
     if (t.key === "rateCalculator") return flags.rateCalculatorEnabled;
+    if (t.key === "midCode") return flags.midCodeEnabled;
     return true;
   });
 

@@ -17,7 +17,7 @@ export function PublicToolShell({
   breadcrumbLabel: string;
   showToolsCrumb?: boolean;
   layout?: "standard" | "split";
-  toolFlag?: "remoteArea" | "hsCode" | "volumetric" | "rateCalculator";
+  toolFlag?: "remoteArea" | "hsCode" | "volumetric" | "rateCalculator" | "midCode";
   wrapperClassName?: string;
   containerClassName?: string;
   contentMaxWidth?: string;
@@ -36,7 +36,8 @@ export function PublicToolShell({
           (toolFlag === "remoteArea" && data.remoteAreaEnabled === false) ||
           (toolFlag === "hsCode" && data.hsCodeEnabled === false) ||
           (toolFlag === "volumetric" && data.volumetricEnabled === false) ||
-          (toolFlag === "rateCalculator" && data.rateCalculatorEnabled === false);
+          (toolFlag === "rateCalculator" && data.rateCalculatorEnabled === false) ||
+          (toolFlag === "midCode" && data.midCodeEnabled === false);
         setDisabled(toolBlocked);
       })
       .catch((e) => console.error("Failed to load public tools flag", e));

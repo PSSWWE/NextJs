@@ -4,21 +4,24 @@ export const PUBLIC_REMOTE_AREA_KEY = "public_remote_area_enabled";
 export const PUBLIC_HS_CODE_KEY = "public_hs_code_enabled";
 export const PUBLIC_VOLUMETRIC_KEY = "public_volumetric_enabled";
 export const PUBLIC_RATE_CALC_KEY = "public_rate_calc_enabled";
+export const PUBLIC_MID_CODE_KEY = "public_mid_code_enabled";
 
 export interface PublicToolsFlags {
   remoteAreaEnabled: boolean;
   hsCodeEnabled: boolean;
   volumetricEnabled: boolean;
   rateCalculatorEnabled: boolean;
+  midCodeEnabled: boolean;
 }
 
 export async function getPublicToolsFlags(): Promise<PublicToolsFlags> {
   try {
-    const [remoteAreaRow, hsCodeRow, volumetricRow, rateCalcRow] = await Promise.all([
+    const [remoteAreaRow, hsCodeRow, volumetricRow, rateCalcRow, midCodeRow] = await Promise.all([
       prisma.appSetting.findUnique({ where: { key: PUBLIC_REMOTE_AREA_KEY } }),
       prisma.appSetting.findUnique({ where: { key: PUBLIC_HS_CODE_KEY } }),
       prisma.appSetting.findUnique({ where: { key: PUBLIC_VOLUMETRIC_KEY } }),
       prisma.appSetting.findUnique({ where: { key: PUBLIC_RATE_CALC_KEY } }),
+      prisma.appSetting.findUnique({ where: { key: PUBLIC_MID_CODE_KEY } }),
     ]);
 
     return {
@@ -26,6 +29,7 @@ export async function getPublicToolsFlags(): Promise<PublicToolsFlags> {
       hsCodeEnabled: hsCodeRow?.value === "true",
       volumetricEnabled: volumetricRow?.value === "true",
       rateCalculatorEnabled: rateCalcRow?.value === "true",
+      midCodeEnabled: midCodeRow?.value === "true",
     };
   } catch (e) {
     console.error("getPublicToolsFlags error", e);
@@ -34,6 +38,7 @@ export async function getPublicToolsFlags(): Promise<PublicToolsFlags> {
       hsCodeEnabled: false,
       volumetricEnabled: false,
       rateCalculatorEnabled: false,
+      midCodeEnabled: false,
     };
   }
 }

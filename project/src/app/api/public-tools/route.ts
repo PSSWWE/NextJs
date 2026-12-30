@@ -3,6 +3,7 @@ import { createHandler, ok } from "@/lib/api/handler";
 import {
   getPublicToolsFlags,
   PUBLIC_HS_CODE_KEY,
+  PUBLIC_MID_CODE_KEY,
   PUBLIC_RATE_CALC_KEY,
   PUBLIC_REMOTE_AREA_KEY,
   PUBLIC_VOLUMETRIC_KEY,
@@ -21,6 +22,7 @@ export const POST = createHandler(
     const hasHsCode = typeof body?.hsCodeEnabled === "boolean";
     const hasVolumetric = typeof body?.volumetricEnabled === "boolean";
     const hasRateCalculator = typeof body?.rateCalculatorEnabled === "boolean";
+    const hasMidCode = typeof body?.midCodeEnabled === "boolean";
 
     if (hasRemoteArea) {
       const value = body.remoteAreaEnabled ? "true" : "false";
@@ -51,6 +53,14 @@ export const POST = createHandler(
       await prisma.appSetting.upsert({
         where: { key: PUBLIC_RATE_CALC_KEY },
         create: { key: PUBLIC_RATE_CALC_KEY, value },
+        update: { value },
+      });
+    }
+    if (hasMidCode) {
+      const value = body.midCodeEnabled ? "true" : "false";
+      await prisma.appSetting.upsert({
+        where: { key: PUBLIC_MID_CODE_KEY },
+        create: { key: PUBLIC_MID_CODE_KEY, value },
         update: { value },
       });
     }

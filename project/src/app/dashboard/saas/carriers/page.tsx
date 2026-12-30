@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   ChevronDown,
   Copy,
+  Factory,
   FileCode2,
   Globe,
   Info,
@@ -83,7 +84,7 @@ interface CarrierDraft {
   testTracking: string;
 }
 
-type ToolKey = "remoteArea" | "hsCode" | "volumetric" | "rateCalculator";
+type ToolKey = "remoteArea" | "hsCode" | "volumetric" | "rateCalculator" | "midCode";
 type CarrierFilter = "all" | "live" | "sandbox" | "disabled" | "custom";
 type PageTab = "overview" | "carriers" | "tools";
 
@@ -555,6 +556,7 @@ function CarriersPageContent() {
     hsCode: false,
     volumetric: false,
     rateCalculator: false,
+    midCode: false,
   });
   const [toolsLoaded, setToolsLoaded] = useState(false);
   const [savingTool, setSavingTool] = useState<ToolKey | null>(null);
@@ -570,6 +572,7 @@ function CarriersPageContent() {
           hsCode: Boolean(json.hsCodeEnabled),
           volumetric: Boolean(json.volumetricEnabled),
           rateCalculator: Boolean(json.rateCalculatorEnabled),
+          midCode: Boolean(json.midCodeEnabled),
         });
       })
       .catch(() => { /* ignore */ })
@@ -592,7 +595,9 @@ function CarriersPageContent() {
             ? { hsCodeEnabled: val }
             : tool === "volumetric"
               ? { volumetricEnabled: val }
-              : { rateCalculatorEnabled: val };
+              : tool === "midCode"
+                ? { midCodeEnabled: val }
+                : { rateCalculatorEnabled: val };
       const res = await fetch("/api/public-tools", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -609,6 +614,7 @@ function CarriersPageContent() {
         hsCode: Boolean(json.hsCodeEnabled),
         volumetric: Boolean(json.volumetricEnabled),
         rateCalculator: Boolean(json.rateCalculatorEnabled),
+        midCode: Boolean(json.midCodeEnabled),
       });
       window.dispatchEvent(new Event("publicToolsUpdated"));
       toast.success("Public tool status saved.");
@@ -809,6 +815,16 @@ function CarriersPageContent() {
       Icon: Calculator,
       accent: "bg-emerald-500",
       iconBg: "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400",
+    },
+    {
+      key: "midCode",
+      title: "MID Code Generator",
+      toggleLabel: "Show on landing page Tools menu",
+      description: "Dynamic U.S. CBP Manufacturer Identification Code generator with batch CSV mode.",
+      path: "/tools/mid-code-generator",
+      Icon: Factory,
+      accent: "bg-violet-500",
+      iconBg: "bg-violet-50 text-violet-600 dark:bg-violet-950/50 dark:text-violet-400",
     },
   ];
 
@@ -1214,7 +1230,7 @@ function CarriersPageContent() {
 
         {/* TAB 3: PUBLIC WEBSITE TOOLS */}
         <TabsContent value="tools" className="space-y-3 mt-0">
-          <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-4 gap-3.5">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
             {toolDefinitions.map((tool) => {
               const ToolIcon = tool.Icon;
               const enabled = toolFlags[tool.key];

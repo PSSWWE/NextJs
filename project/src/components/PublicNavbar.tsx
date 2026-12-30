@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { ArrowRight, Calculator, ChevronDown, FileCode2, MapPin, Menu, Scale, X } from "lucide-react";
+import { ArrowRight, Calculator, ChevronDown, Factory, FileCode2, MapPin, Menu, Scale, X } from "lucide-react";
 
 const NAV_LINKS = [
   { href: "/#features", label: "Capabilities" },
@@ -19,6 +19,7 @@ type ToolsFlags = {
   hsCodeEnabled: boolean;
   volumetricEnabled: boolean;
   rateCalculatorEnabled: boolean;
+  midCodeEnabled: boolean;
 };
 
 export default function PublicNavbar() {
@@ -33,6 +34,7 @@ export default function PublicNavbar() {
     hsCodeEnabled: false,
     volumetricEnabled: false,
     rateCalculatorEnabled: false,
+    midCodeEnabled: false,
   });
   const toolsRef = useRef<HTMLDivElement>(null);
 
@@ -57,6 +59,7 @@ export default function PublicNavbar() {
             hsCodeEnabled: Boolean(data.hsCodeEnabled),
             volumetricEnabled: Boolean(data.volumetricEnabled),
             rateCalculatorEnabled: Boolean(data.rateCalculatorEnabled),
+            midCodeEnabled: Boolean(data.midCodeEnabled),
           });
         })
         .catch(() => { /* ignore */ });
@@ -132,13 +135,25 @@ export default function PublicNavbar() {
           },
         ]
       : []),
+    ...(toolsFlags.midCodeEnabled
+      ? [
+          {
+            href: "/tools/mid-code-generator",
+            label: "MID Code Generator",
+            description: "U.S. CBP Manufacturer Identification Code",
+            icon: Factory,
+            iconCls: "text-violet-600 bg-violet-50",
+          },
+        ]
+      : []),
   ];
 
   const isToolsActive =
     pathname.startsWith("/tools/remote-area-lookup") ||
     pathname.startsWith("/tools/hs-code-checker") ||
     pathname.startsWith("/tools/volumetric-calculator") ||
-    pathname.startsWith("/tools/rate-calculator");
+    pathname.startsWith("/tools/rate-calculator") ||
+    pathname.startsWith("/tools/mid-code-generator");
 
   const headerClass = isHome
     ? `fixed top-0 left-0 right-0 z-50 w-full transition-[background-color,border-color,box-shadow,backdrop-filter] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
