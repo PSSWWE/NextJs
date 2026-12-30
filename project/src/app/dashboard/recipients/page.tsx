@@ -62,13 +62,24 @@ export default function RecipientsPage() {
           },
         ];
       }}
-      columns={(helpers) => [
-        { id: "id", header: "ID", sortKey: "id", className: "font-medium tabular-nums", cell: (r) => r.id },
+      columns={() => [
+        { id: "id", header: "ID", sortKey: "id", className: "font-bold text-[#0057FF] dark:text-sky-400 tabular-nums", cell: (r) => r.id },
         {
           id: "CompanyName", header: "Company Name", sortKey: "CompanyName",
-          cell: (r) => r.isRemoteArea && r.remoteAreaCompanies
-            ? <button type="button" onClick={() => helpers.openView(r)} className="text-left text-rose-600 dark:text-rose-400 font-semibold hover:underline cursor-pointer">{r.CompanyName}</button>
-            : <span className="font-semibold">{r.CompanyName}</span>,
+          cell: (r) => (
+            <button
+              type="button"
+              onClick={() => router.push(`/dashboard/recipients/${r.id}`)}
+              className={
+                r.isRemoteArea && r.remoteAreaCompanies
+                  ? "text-left text-rose-600 dark:text-rose-400 font-semibold hover:underline cursor-pointer"
+                  : "text-left font-semibold hover:text-[#0057FF] dark:hover:text-sky-400 hover:underline cursor-pointer"
+              }
+              title="Open Recipient 360° Profile & Delivery Intelligence"
+            >
+              {r.CompanyName}
+            </button>
+          ),
         },
         { id: "PersonName", header: "Contact Person", sortKey: "PersonName", cell: (r) => r.PersonName || "—" },
         { id: "Phone", header: "Phone", sortKey: "Phone", className: "whitespace-nowrap tabular-nums", cell: (r) => r.Phone || "—" },
@@ -88,8 +99,9 @@ export default function RecipientsPage() {
         </Button>
       )}
       buildRowActions={(helpers) => [
+        { label: "View 360° Profile", icon: <Eye className="h-4 w-4 text-teal-600" />, onClick: (r) => router.push(`/dashboard/recipients/${r.id}`) },
         { label: "Edit", icon: <Pencil className="h-4 w-4" />, onClick: (r) => router.push(`/dashboard/recipients/add-recipients?id=${r.id}`) },
-        { label: "View", icon: <Eye className="h-4 w-4" />, onClick: helpers.openView },
+        { label: "Quick View", icon: <Eye className="h-4 w-4" />, onClick: helpers.openView },
         { label: "Delete", icon: <Trash2 className="h-4 w-4" />, variant: "destructive", onClick: helpers.openDelete },
       ]}
       renderExtraDialogs={({ viewing, closeView }) =>

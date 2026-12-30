@@ -1,9 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Calendar, MapPin, Phone, Mail, Building, User, Globe } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Calendar, MapPin, Phone, Mail, Building, User, Globe, ExternalLink } from "lucide-react";
 import { resolveCountryName } from "@/lib/core/geo";
 
 export interface PartyDetailRecord {
@@ -96,6 +98,13 @@ export function PartyDetailDialog({
                 <div className="flex items-center gap-2">
                   <Badge variant="secondary" className="text-xs px-2 py-1">{label}</Badge>
                   {showRemote && <Badge variant="destructive" className="text-xs px-2 py-1">Remote Area</Badge>}
+                  {!isVendor && (
+                    <Button asChild size="sm" variant="outline" className="h-7 px-2 text-xs font-semibold">
+                      <Link href={`/dashboard/recipients/${party.id}`} onClick={() => onOpenChange(false)}>
+                        Open 360° <ExternalLink className="w-3 h-3 ml-1" />
+                      </Link>
+                    </Button>
+                  )}
                 </div>
               </div>
             </CardContent>
