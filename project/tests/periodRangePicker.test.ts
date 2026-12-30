@@ -6,6 +6,7 @@ import {
   parseYmdLocal,
   resolveQuickShortcut,
 } from "@/lib/accounts/periodRangeLabel";
+import { computeDateRangeForPeriod } from "@/lib/accounts/periodDateRange";
 const SAMPLE_OPTIONS = [
   { value: "month", label: "This Month" },
   { value: "custom", label: "Custom Range" },
@@ -51,5 +52,17 @@ describe("PeriodRangePicker helpers", () => {
     expect(
       formatPeriodTriggerLabel("custom", SAMPLE_OPTIONS, "2026-12-01", "2026-12-31")
     ).toBe("01 Dec – 31 Dec 2026");
+  });
+
+  it("parses custom ranges in periodDateRange as local calendar dates and rejects invalid dates", () => {
+    const valid = computeDateRangeForPeriod("custom", "2026-12-01", "2026-12-31");
+    expect(valid).toBeDefined();
+    expect(valid?.from.getFullYear()).toBe(2026);
+    expect(valid?.from.getMonth()).toBe(11);
+    expect(valid?.from.getDate()).toBe(1);
+    expect(valid?.from.getHours()).toBe(0);
+    expect(valid?.to.getDate()).toBe(31);
+    expect(valid?.to.getHours()).toBe(23);
+    expect(computeDateRangeForPeriod("custom", "2026-02-31", "2026-03-05")).toBeUndefined();
   });
 });

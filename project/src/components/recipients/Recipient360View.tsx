@@ -35,8 +35,8 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { PeriodRangePicker } from "@/components/dashboard/PeriodRangePicker";
 import type {
   Recipient360Period,
   RecipientSenderMetric,
@@ -70,7 +70,6 @@ import {
   type KpiStripItem,
   SearchField,
   SectionCard,
-  SegmentedSwitch,
   StatusBadge,
   TableCard,
   useClientPagination,
@@ -89,14 +88,14 @@ interface Recipient360ViewProps {
   onCloseModal?: () => void;
 }
 
-const PERIOD_OPTIONS: Array<{ key: Recipient360Period; label: string }> = [
-  { key: "30d", label: "30D" },
-  { key: "90d", label: "90D" },
-  { key: "6m", label: "6M" },
-  { key: "12m", label: "12M" },
-  { key: "ytd", label: "YTD" },
-  { key: "all", label: "All" },
-  { key: "custom", label: "Custom" },
+const PERIOD_OPTIONS: Array<{ value: Recipient360Period; label: string }> = [
+  { value: "30d", label: "Last 30 Days" },
+  { value: "90d", label: "Last 90 Days" },
+  { value: "6m", label: "Last 6 Months" },
+  { value: "12m", label: "Last 12 Months" },
+  { value: "ytd", label: "Year to Date" },
+  { value: "all", label: "All Time" },
+  { value: "custom", label: "Custom Range" },
 ];
 
 const SEGMENT_STYLES: Record<string, string> = {
@@ -681,7 +680,16 @@ export default function Recipient360View({
         }
         actions={
           <>
-            <SegmentedSwitch size="sm" value={period} onChange={setPeriod} options={PERIOD_OPTIONS} />
+            <PeriodRangePicker
+              value={period}
+              onChange={(next) => setPeriod(next as Recipient360Period)}
+              options={PERIOD_OPTIONS}
+              customStartDate={customFrom}
+              onCustomStartChange={setCustomFrom}
+              customEndDate={customTo}
+              onCustomEndChange={setCustomTo}
+              className="h-8 text-xs rounded-lg"
+            />
             <Button
               variant="outline"
               size="sm"
@@ -719,25 +727,6 @@ export default function Recipient360View({
           </>
         }
       />
-
-      {period === "custom" && (
-        <div className="flex flex-wrap items-center justify-end gap-2 px-3 py-2 rounded-lg border border-slate-200/80 dark:border-zinc-800 bg-slate-50/70 dark:bg-zinc-900/60">
-          <span className="text-[11px] font-semibold text-slate-500">Custom Range:</span>
-          <Input
-            type="date"
-            value={customFrom}
-            onChange={(e) => setCustomFrom(e.target.value)}
-            className="h-7 w-36 text-xs rounded-md"
-          />
-          <span className="text-xs text-slate-400">to</span>
-          <Input
-            type="date"
-            value={customTo}
-            onChange={(e) => setCustomTo(e.target.value)}
-            className="h-7 w-36 text-xs rounded-md"
-          />
-        </div>
-      )}
 
       <Entity360Hero
         gradientClassName={

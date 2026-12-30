@@ -1,14 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Calendar, CheckCircle2, DollarSign, TrendingDown, TrendingUp } from "lucide-react";
+import { CheckCircle2, DollarSign, TrendingDown, TrendingUp } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import { ExportMenu, PageHeader } from "@/components/dashboard";
+import { PeriodRangePicker } from "@/components/dashboard/PeriodRangePicker";
 import { useApiMutation } from "@/hooks";
 import { resolvePeriodDateRange } from "@/lib/accounts/periodDateRange";
 import {
@@ -207,23 +205,16 @@ export default function IncomeStatementPage() {
         refreshing={loading}
         actions={
           <>
-            <div className="flex items-center gap-2">
-              <Label htmlFor="periodType" className="text-xs font-medium">Period:</Label>
-              <Select value={periodType} onValueChange={(v) => handlePeriodChange(v as PeriodType)}>
-                <SelectTrigger id="periodType" className="w-[155px] h-9 text-xs"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {PERIOD_SELECT_OPTIONS.map(([val, lbl]) => <SelectItem key={val} value={val}>{lbl}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-            {periodType === "custom" && (
-              <div className="flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-muted-foreground shrink-0" />
-                <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="w-36 h-9 text-xs" />
-                <span className="text-xs text-muted-foreground">to</span>
-                <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="w-36 h-9 text-xs" />
-              </div>
-            )}
+            <PeriodRangePicker
+              value={periodType}
+              onChange={(v) => handlePeriodChange(v as PeriodType)}
+              options={PERIOD_SELECT_OPTIONS.map(([value, label]) => ({ value, label }))}
+              customStartDate={startDate}
+              onCustomStartChange={setStartDate}
+              customEndDate={endDate}
+              onCustomEndChange={setEndDate}
+              className="text-xs"
+            />
             <Button
               type="button"
               variant="outline"

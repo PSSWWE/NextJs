@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import { DataTable, FilterBar, FormDialog, PageHeader, type DataTableAction, type DataTableColumn } from "@/components/dashboard";
-import { useApiMutation, useApiQuery, useTableState } from "@/hooks";
+import { REPORT_PERIOD_OPTIONS, useApiMutation, useApiQuery, usePeriodFilter, useTableState, type DashboardPeriod } from "@/hooks";
 import { parseDateInputAsLocalDate, toDatetimeLocalValue } from "@/lib/noteFormats";
 import { formatDateTime24, type ChartOfAccount } from "@/components/dashboard/reports";
 
@@ -27,8 +27,7 @@ const initForm = () => ({ date: toDatetimeLocalValue(new Date()), description: "
 
 export default function JournalEntriesPage() {
   const table = useTableState({ initialPageSize: 50 });
-  const [fromDate, setFromDate] = useState("");
-  const [toDate, setToDate] = useState("");
+  const pf = usePeriodFilter({ initialPeriod: "all", dateParamFormat: "ymd" });
   const [isPostedFilter, setIsPostedFilter] = useState("all");
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [viewingEntry, setViewingEntry] = useState<JournalEntry | null>(null);
@@ -37,10 +36,12 @@ export default function JournalEntriesPage() {
   const queryParams = useMemo(
     () => ({
       page: table.page, limit: typeof table.pageSize === "number" ? table.pageSize : 50,
-      search: table.debouncedSearch || undefined, fromDate: fromDate || undefined, toDate: toDate || undefined,
+      search: table.debouncedSearch || undefined,
+      fromDate: pf.queryParams.fromDate,
+      toDate: pf.queryParams.toDate,
       isPosted: isPostedFilter !== "all" ? isPostedFilter : undefined,
     }),
-    [table.page, table.pageSize, table.debouncedSearch, fromDate, toDate, isPostedFilter]
+    [table.page, table.pageSize, table.debouncedSearch, pf.queryParams.fromDate, pf.queryParams.toDate, isPostedFilter]
   );
 
   const { data: entriesRes, loading, refetch } = useApiQuery<{ data?: JournalEntry[]; total?: number }>("/api/journal-entries", queryParams, { toastError: "Failed to fetch journal entries" });
@@ -111,12 +112,15 @@ export default function JournalEntriesPage() {
         onSearchChange={table.setSearchTerm}
         searchPlaceholder="Search entries..."
         filters={[{ id: "status", value: isPostedFilter, onChange: (v) => { setIsPostedFilter(v); table.setPage(1); }, placeholder: "All Status", options: [{ value: "all", label: "All Status" }, { value: "true", label: "Posted" }, { value: "false", label: "Draft" }] }]}
-        extraLeft={
-          <div className="flex items-center gap-2">
-            <Input type="date" value={fromDate} onChange={(e) => { setFromDate(e.target.value); table.setPage(1); }} aria-label="From Date" className="w-36 h-9 text-xs bg-white dark:bg-zinc-900" />
-            <Input type="date" value={toDate} onChange={(e) => { setToDate(e.target.value); table.setPage(1); }} aria-label="To Date" className="w-36 h-9 text-xs bg-white dark:bg-zinc-900" />
-          </div>
-        }
+        period={{
+          value: pf.period,
+          onChange: (v) => { pf.setPeriod(v as DashboardPeriod); table.setPage(1); },
+          options: REPORT_PERIOD_OPTIONS,
+          customStartDate: pf.customStartDate,
+          onCustomStartChange: (v) => { pf.setCustomStartDate(v); table.setPage(1); },
+          customEndDate: pf.customEndDate,
+          onCustomEndChange: (v) => { pf.setCustomEndDate(v); table.setPage(1); },
+        }}
         getExportOptions={() => ({
           title: "Journal Entries", filename: "journal_entries", total: total || entries.length,
           headers: ["Date", "Entry #", "Description", "Reference", "Debit", "Credit", "Status", "Lines"],

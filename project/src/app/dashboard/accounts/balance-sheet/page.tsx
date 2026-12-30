@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ExportMenu, PageHeader } from "@/components/dashboard";
 import { useApiQuery } from "@/hooks";
+import { formatYmdLocal } from "@/lib/accounts/periodRangeLabel";
 import {
   formatWholeMoney,
   StatementAccountRow,
@@ -25,7 +26,7 @@ const EMPTY_BALANCE_SHEET: BalanceSheetResult = {
 };
 
 export default function BalanceSheetPage() {
-  const [asOfDate, setAsOfDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [asOfDate, setAsOfDate] = useState(() => formatYmdLocal(new Date()));
 
   const summaryParams = useMemo(() => ({ mode: "balance-sheet", asOfDate }), [asOfDate]);
   const { data: summaryRes, loading, refreshing, refetch } = useApiQuery<{

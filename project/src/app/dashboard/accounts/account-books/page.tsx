@@ -8,7 +8,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DataTable, ExportMenu, PageHeader, type DataTableColumn } from "@/components/dashboard";
-import { useApiQuery, useTableState } from "@/hooks";
+import { PeriodRangePicker } from "@/components/dashboard/PeriodRangePicker";
+import { REPORT_PERIOD_OPTIONS, useApiQuery, usePeriodFilter, useTableState, type DashboardPeriod } from "@/hooks";
 import { formatDateTime24, type AccountBookEntry, type ChartOfAccount } from "@/components/dashboard/reports";
 
 interface AccountBookSummary {
@@ -31,8 +32,7 @@ export default function AccountBooksPage() {
   const table = useTableState({ initialPageSize: 50 });
   const [selectedAccount, setSelectedAccount] = useState(0);
   const [selectedCategory, setSelectedCategory] = useState("all-categories");
-  const [dateFrom, setDateFrom] = useState("");
-  const [dateTo, setDateTo] = useState("");
+  const pf = usePeriodFilter({ initialPeriod: "all", dateParamFormat: "ymd" });
 
   const { data: accountsRes } = useApiQuery<{ data?: ChartOfAccount[] }>(
     "/api/chart-of-accounts",
@@ -50,10 +50,10 @@ export default function AccountBooksPage() {
       search: table.debouncedSearch || undefined,
       accountId: selectedAccount > 0 ? selectedAccount : undefined,
       category: selectedCategory !== "all-categories" ? selectedCategory : undefined,
-      dateFrom: dateFrom || undefined,
-      dateTo: dateTo || undefined,
+      dateFrom: pf.queryParams.fromDate,
+      dateTo: pf.queryParams.toDate,
     }),
-    [table.page, table.pageSize, table.debouncedSearch, selectedAccount, selectedCategory, dateFrom, dateTo]
+    [table.page, table.pageSize, table.debouncedSearch, selectedAccount, selectedCategory, pf.queryParams.fromDate, pf.queryParams.toDate]
   );
 
   const { data: entriesRes, loading } = useApiQuery<{
@@ -70,8 +70,8 @@ export default function AccountBooksPage() {
     const sp = new URLSearchParams({ limit: "all" });
     if (selectedAccount > 0) sp.set("accountId", String(selectedAccount));
     if (selectedCategory !== "all-categories") sp.set("category", selectedCategory);
-    if (dateFrom) sp.set("dateFrom", dateFrom);
-    if (dateTo) sp.set("dateTo", dateTo);
+    if (pf.queryParams.fromDate) sp.set("dateFrom", pf.queryParams.fromDate);
+    if (pf.queryParams.toDate) sp.set("dateTo", pf.queryParams.toDate);
     if (table.debouncedSearch) sp.set("search", table.debouncedSearch);
     const res = await fetch(`/api/account-books?${sp.toString()}`);
     const json = (await res.json()) as { payments?: AccountBookEntry[] };
@@ -159,14 +159,19 @@ export default function AccountBooksPage() {
               </Select>
             </div>
             <div>
-              <Label htmlFor="ab-from" className="text-xs font-semibold">Date From</Label>
-              <Input id="ab-from" type="date" value={dateFrom} onChange={(e) => { setDateFrom(e.target.value); table.setPage(1); }} className="mt-1" />
+              <Label className="text-xs font-semibold block mb-1">Date Range</Label>
+              <PeriodRangePicker
+                value={pf.period}
+                onChange={(v) => { pf.setPeriod(v as DashboardPeriod); table.setPage(1); }}
+                options={REPORT_PERIOD_OPTIONS}
+                customStartDate={pf.customStartDate}
+                onCustomStartChange={(v) => { pf.setCustomStartDate(v); table.setPage(1); }}
+                customEndDate={pf.customEndDate}
+                onCustomEndChange={(v) => { pf.setCustomEndDate(v); table.setPage(1); }}
+                className="w-full justify-between"
+              />
             </div>
-            <div>
-              <Label htmlFor="ab-to" className="text-xs font-semibold">Date To</Label>
-              <Input id="ab-to" type="date" value={dateTo} onChange={(e) => { setDateTo(e.target.value); table.setPage(1); }} className="mt-1" />
-            </div>
-            <Button variant="outline" className="w-full" onClick={() => { setSelectedAccount(0); setSelectedCategory("all-categories"); setDateFrom(""); setDateTo(""); table.setSearchTerm(""); table.setPage(1); }}>
+            <Button variant="outline" className="w-full" onClick={() => { setSelectedAccount(0); setSelectedCategory("all-categories"); pf.reset(); table.setSearchTerm(""); table.setPage(1); }}>
               Clear Filters
             </Button>
           </CardContent>

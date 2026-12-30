@@ -23,6 +23,7 @@ import {
   AccessOverlay, BreakdownDonutCard, FinancialTrendChart, FormDialog, KpiGrid,
   type FinancialTrendMode, type FinancialTrendTabOption, type KpiItem,
 } from "@/components/dashboard";
+import { PeriodRangePicker } from "@/components/dashboard/PeriodRangePicker";
 import {
   CustomersOverviewModal, EMPTY_ANALYTICS_DATA, EMPTY_DASHBOARD_DATA, ReceivablesModal, RecentActivityCard,
   type AccountsAnalyticsResponse, type DashboardOverviewData,
@@ -37,6 +38,15 @@ const RANGE_OPTIONS: Array<{ period: DashboardPeriod; apiRange: string; label: s
   { period: "year", apiRange: "1y", label: "1Y" },
   { period: "all", apiRange: "5y", label: "5Y" },
   { period: "custom", apiRange: "custom", label: "Custom" },
+];
+
+const DASHBOARD_PICKER_OPTIONS = [
+  { value: "month", label: "This Month (1M)" },
+  { value: "last3month", label: "Last 3 Months (3M)" },
+  { value: "last6month", label: "Last 6 Months (6M)" },
+  { value: "year", label: "Last 12 Months (1Y)" },
+  { value: "all", label: "5 Years (5Y)" },
+  { value: "custom", label: "Custom Range" },
 ];
 
 const ACCOUNTS_TABS: FinancialTrendTabOption[] = [
@@ -179,30 +189,19 @@ export default function DashboardPage() {
   const analyticsBusy = analyticsLoading || analyticsRefreshing;
 
   const rangeSubHeader = (
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-xs font-medium text-gray-500 dark:text-gray-400 mr-1">Range</span>
-        {RANGE_OPTIONS.map((opt) => (
-          <button
-            key={opt.apiRange}
-            type="button"
-            onClick={() => pf.setPeriod(opt.period)}
-            className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
-              pf.period === opt.period
-                ? "bg-slate-200 dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs"
-                : "bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700/60"
-            }`}
-          >
-            {opt.label}
-          </button>
-        ))}
-        {pf.period === "custom" && (
-          <div className="flex flex-wrap items-center gap-1.5 ml-1">
-            <input type="date" aria-label="Start date" value={pf.customStartDate} onChange={(e) => pf.setCustomStartDate(e.target.value)} className="h-7 px-2 rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-slate-900 text-xs text-gray-700 dark:text-gray-200" />
-            <span className="text-xs text-gray-400">→</span>
-            <input type="date" aria-label="End date" value={pf.customEndDate} onChange={(e) => pf.setCustomEndDate(e.target.value)} className="h-7 px-2 rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-slate-900 text-xs text-gray-700 dark:text-gray-200" />
-          </div>
-        )}
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex items-center gap-2">
+        <span className="text-xs font-medium text-gray-500 dark:text-gray-400">Range</span>
+        <PeriodRangePicker
+          value={pf.period}
+          onChange={(v) => pf.setPeriod(v as DashboardPeriod)}
+          options={DASHBOARD_PICKER_OPTIONS}
+          customStartDate={pf.customStartDate}
+          onCustomStartChange={pf.setCustomStartDate}
+          customEndDate={pf.customEndDate}
+          onCustomEndChange={pf.setCustomEndDate}
+          className="h-8 text-xs"
+        />
       </div>
       <div className="flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 shrink-0">
         <Calendar className="w-3.5 h-3.5 text-slate-400" />

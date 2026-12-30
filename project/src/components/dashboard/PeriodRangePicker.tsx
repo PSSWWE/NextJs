@@ -10,10 +10,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/core/format";
-import {
-  STANDARD_PERIOD_OPTIONS,
-  type PeriodOptionItem,
-} from "@/hooks/usePeriodFilter";
+import { STANDARD_PERIOD_OPTIONS } from "@/hooks/usePeriodFilter";
 import {
   computeInclusiveDaySpan,
   formatCompactDateRange,
@@ -21,6 +18,7 @@ import {
   formatYmdLocal,
   parseYmdLocal,
   resolveQuickShortcut,
+  type PeriodLabelOption,
 } from "@/lib/accounts/periodRangeLabel";
 
 export {
@@ -35,7 +33,7 @@ export {
 export interface PeriodRangePickerProps {
   value: string;
   onChange: (value: string) => void;
-  options?: PeriodOptionItem[];
+  options?: PeriodLabelOption[];
   customStartDate?: string;
   onCustomStartChange?: (value: string) => void;
   customEndDate?: string;

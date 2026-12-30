@@ -1,3 +1,5 @@
+import { formatYmdLocal, parseYmdLocal } from "@/lib/accounts/periodRangeLabel";
+
 export type AccountsPeriodType =
   | "month"
   | "last3month"
@@ -15,13 +17,6 @@ export type PeriodPreset =
   | "financialyear"
   | "all"
   | "custom";
-
-function formatLocalYmd(d: Date): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
-}
 
 /**
  * Pure date range for accounts transaction filters (customer/vendor pages).
@@ -60,23 +55,21 @@ export function computeDateRangeForPeriod(
           : new Date(now.getFullYear() - 1, 6, 1);
       break;
     case "custom": {
-      if (
-        !customStartDate ||
-        !customEndDate ||
-        customStartDate.length !== 10 ||
-        customEndDate.length !== 10
-      ) {
+      const from = parseYmdLocal(customStartDate);
+      const endLocal = parseYmdLocal(customEndDate);
+      if (!from || !endLocal) {
         return undefined;
       }
-      const startDateObj = new Date(customStartDate);
-      const endDateObj = new Date(customEndDate);
-      if (Number.isNaN(startDateObj.getTime()) || Number.isNaN(endDateObj.getTime())) {
-        return undefined;
-      }
-      const from = new Date(customStartDate);
       from.setHours(0, 0, 0, 0);
-      const to = new Date(customEndDate);
-      to.setHours(23, 59, 59, 999);
+      const to = new Date(
+        endLocal.getFullYear(),
+        endLocal.getMonth(),
+        endLocal.getDate(),
+        23,
+        59,
+        59,
+        999
+      );
       return { from, to };
     }
     default:
@@ -127,14 +120,7 @@ export function resolvePeriodDateRange(
       start = new Date(year, month - 2, 1);
   }
 
-  return { startDate: formatLocalYmd(start), endDate: formatLocalYmd(end) };
-}
-
-function parseYmdLocal(ymd: string): Date | null {
-  const parts = ymd.split("-").map(Number);
-  if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) return null;
-  const d = new Date(parts[0], parts[1] - 1, parts[2]);
-  return Number.isNaN(d.getTime()) ? null : d;
+  return { startDate: formatYmdLocal(start), endDate: formatYmdLocal(end) };
 }
 
 /**
@@ -174,8 +160,8 @@ export function generateSubPeriods(
 
     result.push({
       label,
-      startDate: formatLocalYmd(clampedStart),
-      endDate: formatLocalYmd(clampedEnd),
+      startDate: formatYmdLocal(clampedStart),
+      endDate: formatYmdLocal(clampedEnd),
     });
 
     cursor = new Date(cursor.getFullYear(), cursor.getMonth() + stepMonths, 1);

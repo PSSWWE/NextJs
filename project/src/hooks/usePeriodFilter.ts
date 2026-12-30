@@ -6,6 +6,7 @@ import {
   generateSubPeriods,
   type PeriodPreset,
 } from "@/lib/accounts/periodDateRange";
+import { parseYmdLocal } from "@/lib/accounts/periodRangeLabel";
 
 export type DashboardPeriod =
   | PeriodPreset
@@ -67,14 +68,14 @@ export interface UsePeriodFilterResult {
 }
 
 function parseLocalDateBoundary(ymd: string, endOfDay: boolean): Date | null {
-  if (!ymd || ymd.length !== 10) return null;
-  const parts = ymd.split("-").map(Number);
-  if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) return null;
-  const [y, m, d] = parts;
-  const dt = endOfDay
-    ? new Date(y, m - 1, d, 23, 59, 59, 999)
-    : new Date(y, m - 1, d, 0, 0, 0, 0);
-  return Number.isNaN(dt.getTime()) ? null : dt;
+  const dt = parseYmdLocal(ymd);
+  if (!dt) return null;
+  if (endOfDay) {
+    dt.setHours(23, 59, 59, 999);
+  } else {
+    dt.setHours(0, 0, 0, 0);
+  }
+  return dt;
 }
 
 /**
