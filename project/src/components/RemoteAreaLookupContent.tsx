@@ -18,9 +18,9 @@ import { RemoteAreaSurchargePills } from "@/components/remote-areas/RemoteAreaSu
 import { RemoteAreaInfoTip } from "@/components/remote-areas/RemoteAreaInfoTip";
 
 const TARGET_CARRIERS = [
-  { key: "DHL", name: "DHL Express", logo: "/logo/DHL.png", headerImgClass: "h-4.5 sm:h-5 w-auto", cardImgClass: "h-6 sm:h-7 w-auto" },
-  { key: "FEDEX", name: "FedEx", logo: "/logo/FedEx.png", headerImgClass: "h-5 sm:h-5.5 w-auto", cardImgClass: "h-7 sm:h-8 w-auto" },
-  { key: "UPS", name: "UPS", logo: "/logo/UPS.png", headerImgClass: "h-5.5 sm:h-6 w-auto", cardImgClass: "h-8 sm:h-9 w-auto" },
+  { key: "DHL", name: "DHL Express", logo: "/logo/DHL.png", headerImgClass: "h-6 sm:h-7 w-auto", cardImgClass: "h-6 sm:h-7 w-auto" },
+  { key: "FEDEX", name: "FedEx", logo: "/logo/FedEx.png", headerImgClass: "h-7 sm:h-8 w-auto", cardImgClass: "h-7 sm:h-8 w-auto" },
+  { key: "UPS", name: "UPS", logo: "/logo/UPS.png", headerImgClass: "h-7 sm:h-8 w-auto", cardImgClass: "h-8 sm:h-9 w-auto" },
 ] as const;
 
 const CARRIER_IMG_CLASSES = new Map<string, { headerImgClass: string; cardImgClass: string }>(
@@ -248,12 +248,12 @@ export default function RemoteAreaLookupContent({ publicView = false, onBack }: 
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             {TARGET_CARRIERS.map((c) => (
               <div
                 key={c.key}
                 title={c.name}
-                className="h-8 sm:h-8.5 min-w-[68px] sm:min-w-[76px] px-2.5 rounded-lg border border-slate-200/90 bg-white shadow-xs flex items-center justify-center"
+                className="h-11 sm:h-12 min-w-[84px] sm:min-w-[96px] px-3.5 rounded-xl border border-slate-200/90 bg-white shadow-xs flex items-center justify-center"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
