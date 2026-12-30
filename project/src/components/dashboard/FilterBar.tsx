@@ -2,7 +2,6 @@
 
 import { useState, type ReactNode } from "react";
 import {
-  Calendar,
   Download,
   FileText,
   Loader2,
@@ -38,6 +37,7 @@ import {
   STANDARD_PERIOD_OPTIONS,
   type PeriodOptionItem,
 } from "@/hooks/usePeriodFilter";
+import { PeriodRangePicker } from "@/components/dashboard/PeriodRangePicker";
 
 export type ExportFormat = "csv" | "pdf" | "print";
 
@@ -221,7 +221,7 @@ export function FilterBar({
     >
       <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
         {onSearchChange && (
-          <div className="relative flex-1 min-w-[200px] max-w-sm">
+          <div className="relative flex-1 min-w-[180px] max-w-xs">
             <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               value={search ?? ""}
@@ -253,48 +253,16 @@ export function FilterBar({
         ))}
 
         {period && (
-          <>
-            <Select value={period.value} onValueChange={period.onChange}>
-              <SelectTrigger
-                className={cn(
-                  "h-9 w-[165px] bg-white dark:bg-zinc-900",
-                  period.className
-                )}
-              >
-                <Calendar className="h-3.5 w-3.5 mr-1.5 text-muted-foreground shrink-0" />
-                <SelectValue placeholder="Select period" />
-              </SelectTrigger>
-              <SelectContent>
-                {periodOptions.map((opt) => (
-                  <SelectItem key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            {period.value === "custom" &&
-              period.onCustomStartChange &&
-              period.onCustomEndChange && (
-                <div className="flex items-center gap-1.5">
-                  <Input
-                    type="date"
-                    value={period.customStartDate ?? ""}
-                    onChange={(e) => period.onCustomStartChange?.(e.target.value)}
-                    className="h-9 w-[142px] bg-white dark:bg-zinc-900"
-                    aria-label="Start date"
-                  />
-                  <span className="text-xs text-muted-foreground">to</span>
-                  <Input
-                    type="date"
-                    value={period.customEndDate ?? ""}
-                    onChange={(e) => period.onCustomEndChange?.(e.target.value)}
-                    className="h-9 w-[142px] bg-white dark:bg-zinc-900"
-                    aria-label="End date"
-                  />
-                </div>
-              )}
-          </>
+          <PeriodRangePicker
+            value={period.value}
+            onChange={period.onChange}
+            options={periodOptions}
+            customStartDate={period.customStartDate}
+            onCustomStartChange={period.onCustomStartChange}
+            customEndDate={period.customEndDate}
+            onCustomEndChange={period.onCustomEndChange}
+            className={period.className}
+          />
         )}
 
         {hasActiveFilters && onReset && (
