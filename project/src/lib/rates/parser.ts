@@ -24,8 +24,19 @@ import {
   formatServiceTierSurcharge,
   mergeSurchargeValues,
   normalizeSurchargeValue,
+  parseServiceTierSurcharge,
 } from "@/lib/remoteAreas/remoteAreaUtils";
 import { lookupVendorRate } from "@/lib/server/ledger";
+
+export interface RemoteAreaParseDiagnostics {
+  detectedSurchargeColumns: boolean;
+  detectedTierColumns: boolean;
+  headerPreview: string[];
+  withOriginCount: number;
+  withDestinationCount: number;
+  withSurchargeCount: number;
+  withTieredCount: number;
+}
 
 export interface RemoteAreaEntry {
   company: string;
@@ -273,13 +284,29 @@ function isSurchargeGroupHeader(norm: string): boolean {
     norm.includes("destination") ||
     norm.includes("dest surcharge") ||
     norm.includes("pickup") ||
-    norm.includes("delivery")
+    norm.includes("delivery") ||
+    /\bopa\b/.test(norm) ||
+    /\boda\b/.test(norm) ||
+    norm.includes("out of pickup") ||
+    norm.includes("out-of-pickup") ||
+    norm.includes("out of delivery") ||
+    norm.includes("out-of-delivery")
   );
 }
 
 function isServiceTierSubHeader(norm: string): boolean {
   if (!norm) return false;
   return norm.includes("parcel") || norm.includes("freight");
+}
+
+function isRowMostlyBlank(row?: unknown[]): boolean {
+  if (!row || row.length === 0) return true;
+  return row.every((c) => !String(c ?? "").trim());
+}
+
+function hasAnyGroupHeader(row?: unknown[]): boolean {
+  if (!row || row.length === 0) return false;
+  return row.some((c) => isSurchargeGroupHeader(normalizeHeaderCell(c)));
 }
 
 function combineGroupedHeaders(currentRow: unknown[], prevRow?: unknown[]): string[] {
@@ -307,6 +334,59 @@ function combineGroupedHeaders(currentRow: unknown[], prevRow?: unknown[]): stri
     }
   }
   return out;
+}
+
+function resolveHeaderRow(
+  raw: unknown[][],
+  i: number
+): { headers: string[]; dataStartIdx: number } {
+  const currentRow = raw[i] ?? [];
+  let headers = currentRow.map((c) => String(c ?? ""));
+  let dataStartIdx = i + 1;
+
+  // Group row directly above, or separated by a blank row (common in FedEx sheets).
+  const prevRow =
+    i > 0 && hasAnyGroupHeader(raw[i - 1])
+      ? raw[i - 1]
+      : i > 1 && isRowMostlyBlank(raw[i - 1]) && hasAnyGroupHeader(raw[i - 2])
+        ? raw[i - 2]
+        : undefined;
+  if (prevRow) {
+    headers = combineGroupedHeaders(currentRow, prevRow);
+  }
+
+  // Inverted 2-row header: current row carries Country + Origin/Destination groups,
+  // and next row carries Parcel / Freight sub-headers with empty (or merged) Country.
+  const nextRow = i + 1 < raw.length ? raw[i + 1] : undefined;
+  if (nextRow && hasAnyGroupHeader(currentRow)) {
+    const nextHasServiceSub = nextRow.some((c) =>
+      isServiceTierSubHeader(normalizeHeaderCell(c))
+    );
+    if (nextHasServiceSub) {
+      const curCols = detectRemoteAreaColumns(headers);
+      const curCountryNorm =
+        curCols.countryIdx === -1 ? "" : normalizeHeaderCell(currentRow[curCols.countryIdx]);
+      const nextCountryNorm =
+        curCols.countryIdx === -1 ? "" : normalizeHeaderCell(nextRow[curCols.countryIdx]);
+      const nextCountryOk =
+        !nextCountryNorm || (curCountryNorm !== "" && nextCountryNorm === curCountryNorm);
+      if (nextCountryOk) {
+        const mergedNext = combineGroupedHeaders(nextRow, currentRow);
+        const combined = [...headers];
+        const maxLen = Math.max(combined.length, mergedNext.length);
+        for (let col = 0; col < maxLen; col++) {
+          const sub = normalizeHeaderCell(nextRow[col]);
+          if (isServiceTierSubHeader(sub) && mergedNext[col]) {
+            combined[col] = mergedNext[col];
+          }
+        }
+        headers = combined;
+        dataStartIdx = i + 2;
+      }
+    }
+  }
+
+  return { headers, dataStartIdx };
 }
 
 function detectRemoteAreaColumns(headers: string[]) {
@@ -362,46 +442,59 @@ function detectRemoteAreaColumns(headers: string[]) {
     ["surcharge", "postal", "zip", "country"]
   );
 
-  // Detect FedEx-style 2-tier Parcel / Freight columns under Origin / Destination Surcharge
+  // Detect FedEx-style 2-tier Parcel / Freight columns under Origin / Destination / OPA / ODA
   const normalized = headers.map(normalizeHeaderCell);
+  const matchesDirTerm = (cell: string, term: string) =>
+    term.length <= 3 ? new RegExp(`\\b${term}\\b`, "i").test(cell) : cell.includes(term);
   const findTierCol = (dirTerms: string[], excludeDirTerms: string[], serviceTerm: string) =>
     normalized.findIndex(
       (cell) =>
         !isProseHeaderCell(cell) &&
         cell.includes(serviceTerm) &&
-        dirTerms.some((d) => cell.includes(d)) &&
-        !excludeDirTerms.some((e) => cell.includes(e))
+        dirTerms.some((d) => matchesDirTerm(cell, d)) &&
+        !excludeDirTerms.some((e) => matchesDirTerm(cell, e))
     );
 
-  const originParcelIdx = findTierCol(["origin", "pickup"], ["destination", "dest", "delivery"], "parcel");
-  const originFreightIdx = findTierCol(["origin", "pickup"], ["destination", "dest", "delivery"], "freight");
-  const destParcelIdx = findTierCol(["destination", "dest", "delivery"], ["origin", "pickup"], "parcel");
-  const destFreightIdx = findTierCol(["destination", "dest", "delivery"], ["origin", "pickup"], "freight");
+  const originDirTerms = ["origin", "pickup", "opa", "out of pickup", "out-of-pickup"];
+  const destDirTerms = ["destination", "dest", "delivery", "oda", "out of delivery", "out-of-delivery"];
+
+  const originParcelIdx = findTierCol(originDirTerms, destDirTerms, "parcel");
+  const originFreightIdx = findTierCol(originDirTerms, destDirTerms, "freight");
+  const destParcelIdx = findTierCol(destDirTerms, originDirTerms, "parcel");
+  const destFreightIdx = findTierCol(destDirTerms, originDirTerms, "freight");
 
   const originSurchargeIdx = findHeaderCol(
     headers,
     [
       "origin surcharge",
       "origin area surcharge",
+      "origin tier",
       "pickup surcharge",
+      "pickup tier",
+      "opa surcharge",
+      "opa tier",
       "origin extended",
       "origin remote",
       "origin",
     ],
-    ["country", "postal", "zip", "city", "code", "destination", "dest", "parcel", "freight"]
+    ["country", "postal", "zip", "city", "code", "destination", "dest", "delivery", "oda", "parcel", "freight"]
   );
   const destinationSurchargeIdx = findHeaderCol(
     headers,
     [
       "destination surcharge",
       "destination area surcharge",
+      "destination tier",
       "delivery surcharge",
+      "delivery tier",
       "dest surcharge",
+      "oda surcharge",
+      "oda tier",
       "destination extended",
       "destination remote",
       "destination",
     ],
-    ["country", "postal", "zip", "city", "code", "origin", "pickup", "parcel", "freight"]
+    ["country", "postal", "zip", "city", "code", "origin", "pickup", "opa", "parcel", "freight"]
   );
   const companyIdx = findHeaderCol(headers, ["company name", "company", "carrier"]);
 
@@ -482,7 +575,7 @@ export async function parseRemoteAreaFile(
   buffer: Buffer,
   filename: string,
   opts: { isPdf: boolean; isCsv: boolean; companyOverride?: string }
-): Promise<{ company: string; entries: RemoteAreaEntry[] }> {
+): Promise<{ company: string; entries: RemoteAreaEntry[]; diagnostics?: RemoteAreaParseDiagnostics }> {
   const company = opts.companyOverride?.trim() || extractCompanyName(filename);
   if (opts.isPdf) return { company, entries: await parseDhlStylePdf(buffer, company, filename) };
 
@@ -490,18 +583,22 @@ export async function parseRemoteAreaFile(
   const entries: RemoteAreaEntry[] = [];
   const entryIndexByKey = new Map<string, number>();
   let standardCount = 0;
+  let detectedSurchargeColumns = false;
+  let detectedTierColumns = false;
+  let headerPreview: string[] = [];
 
   for (const sheet of workbook.worksheets) {
     const raw = sheetToMatrix(sheet);
     if (raw.length === 0) continue;
 
     // Scan up to 30 rows to skip UPS/carrier definition prose above the actual column headers.
-    let bestHeaderIdx = -1;
+    let bestDataStartIdx = -1;
     let bestScore = 0;
     let bestCols: ReturnType<typeof detectRemoteAreaColumns> | null = null;
+    let bestHeaders: string[] = [];
 
     for (let i = 0; i < Math.min(30, raw.length); i++) {
-      const headers = combineGroupedHeaders(raw[i] ?? [], i > 0 ? raw[i - 1] : undefined);
+      const { headers, dataStartIdx } = resolveHeaderRow(raw, i);
       const cols = detectRemoteAreaColumns(headers);
       if (cols.countryIdx === -1) continue;
       const otherHits = [
@@ -528,12 +625,13 @@ export async function parseRemoteAreaFile(
       const score = 1 + otherHits + surchargeHits;
       if (score > bestScore) {
         bestScore = score;
-        bestHeaderIdx = i;
+        bestDataStartIdx = dataStartIdx;
         bestCols = cols;
+        bestHeaders = headers;
       }
     }
 
-    if (bestHeaderIdx === -1 || !bestCols) continue;
+    if (bestDataStartIdx === -1 || !bestCols) continue;
 
     const {
       countryIdx,
@@ -557,7 +655,16 @@ export async function parseRemoteAreaFile(
       hasOriginTiers ||
       hasDestTiers;
 
-    for (let i = bestHeaderIdx + 1; i < raw.length; i++) {
+    if (hasSurchargeCols) detectedSurchargeColumns = true;
+    if (hasOriginTiers || hasDestTiers) detectedTierColumns = true;
+    if (headerPreview.length === 0) {
+      headerPreview = bestHeaders
+        .map((h) => String(h ?? "").replace(/\s+/g, " ").trim())
+        .filter(Boolean)
+        .slice(0, 12);
+    }
+
+    for (let i = bestDataStartIdx; i < raw.length; i++) {
       const row = raw[i];
       if (!row?.length) continue;
       const country = String(row[countryIdx] ?? "").trim();
@@ -622,7 +729,38 @@ export async function parseRemoteAreaFile(
     }
   }
   if (standardCount === 0) entries.push(...parseDhlStyleExcel(workbook, company, filename));
-  return { company, entries };
+
+  let withOriginCount = 0;
+  let withDestinationCount = 0;
+  let withSurchargeCount = 0;
+  let withTieredCount = 0;
+  for (const e of entries) {
+    const hasOrigin = Boolean(e.originSurcharge);
+    const hasDest = Boolean(e.destinationSurcharge);
+    if (hasOrigin) withOriginCount++;
+    if (hasDest) withDestinationCount++;
+    if (hasOrigin || hasDest) withSurchargeCount++;
+    if (
+      parseServiceTierSurcharge(e.originSurcharge).hasServiceTiers ||
+      parseServiceTierSurcharge(e.destinationSurcharge).hasServiceTiers
+    ) {
+      withTieredCount++;
+    }
+  }
+
+  return {
+    company,
+    entries,
+    diagnostics: {
+      detectedSurchargeColumns,
+      detectedTierColumns,
+      headerPreview,
+      withOriginCount,
+      withDestinationCount,
+      withSurchargeCount,
+      withTieredCount,
+    },
+  };
 }
 
 // ─── Remote-Area Matching Helper ─────────────────────────────────────────────

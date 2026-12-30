@@ -412,6 +412,99 @@ describe("parseRemoteAreaFile (UPS Origin & Destination Surcharge)", () => {
       destinationSurcharge: "Remote",
     });
   });
+
+  it("parses inverted 2-row FedEx headers (Country + group row above Parcel/Freight sub-header row)", async () => {
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet("ODA");
+    ws.addRow(["Country", "IATA Code", "Low", "High", "City", "Origin Surcharge", "", "Destination Surcharge", ""]);
+    ws.mergeCells("F1:G1");
+    ws.mergeCells("H1:I1");
+    ws.addRow(["", "", "", "", "", "Parcel Services", "Freight Services", "Parcel Services", "Freight Services"]);
+    ws.addRow(["United States", "US", 42120, 42120, "", "No", "Tier B", "No", "Tier B"]);
+    ws.addRow(["United States", "US", 42120, 42120, "", "No", "No", "Tier A", "No"]);
+
+    const buffer = Buffer.from(await wb.xlsx.writeBuffer());
+    const parsed = await parseRemoteAreaFile(buffer, "ODA_12JUL2026.xlsx", {
+      isPdf: false,
+      isCsv: false,
+      companyOverride: "FedEx",
+    });
+
+    expect(parsed.entries).toHaveLength(1);
+    expect(parsed.entries[0]).toMatchObject({
+      company: "FedEx",
+      country: "United States",
+      low: "42120",
+      high: "42120",
+      originSurcharge: "Freight: Tier B",
+      destinationSurcharge: "Parcel: Tier A · Freight: Tier B",
+    });
+    expect(parsed.diagnostics).toMatchObject({
+      detectedSurchargeColumns: true,
+      detectedTierColumns: true,
+      withSurchargeCount: 1,
+      withTieredCount: 1,
+    });
+  });
+
+  it("parses FedEx headers with a blank separator row between group row and sub-header row", async () => {
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet("ODA");
+    ws.addRow(["", "", "", "", "", "Origin Surcharge", "", "Destination Surcharge", ""]);
+    ws.mergeCells("F1:G1");
+    ws.mergeCells("H1:I1");
+    ws.addRow([]);
+    ws.addRow(["Country", "IATA Code", "Low", "High", "City", "Parcel Services", "Freight Services", "Parcel Services", "Freight Services"]);
+    ws.addRow(["United States", "US", 42120, 42120, "", "No", "Tier B", "Tier A", "Tier B"]);
+
+    const buffer = Buffer.from(await wb.xlsx.writeBuffer());
+    const parsed = await parseRemoteAreaFile(buffer, "ODA_12JUL2026.xlsx", {
+      isPdf: false,
+      isCsv: false,
+      companyOverride: "FedEx",
+    });
+
+    expect(parsed.entries).toHaveLength(1);
+    expect(parsed.entries[0]).toMatchObject({
+      originSurcharge: "Freight: Tier B",
+      destinationSurcharge: "Parcel: Tier A · Freight: Tier B",
+    });
+  });
+
+  it("parses OPA/ODA single-row Parcel/Freight headers and reports diagnostics when surcharges are absent", async () => {
+    const opaCsv = [
+      "Country,IATA Code,Low,High,City,OPA Parcel,OPA Freight,ODA Parcel,ODA Freight",
+      "United States,US,42120,42120,,No,Tier B,Tier A,Tier B",
+    ].join("\n");
+    const opaParsed = await parseRemoteAreaFile(Buffer.from(opaCsv, "utf8"), "fedex_opa_oda.csv", {
+      isPdf: false,
+      isCsv: true,
+      companyOverride: "FedEx",
+    });
+    expect(opaParsed.entries).toHaveLength(1);
+    expect(opaParsed.entries[0]).toMatchObject({
+      originSurcharge: "Freight: Tier B",
+      destinationSurcharge: "Parcel: Tier A · Freight: Tier B",
+    });
+    expect(opaParsed.diagnostics?.withTieredCount).toBe(1);
+
+    const plainCsv = [
+      "Country,IATA Code,Low,High,City",
+      "United States,US,42120,42120,",
+    ].join("\n");
+    const plainParsed = await parseRemoteAreaFile(Buffer.from(plainCsv, "utf8"), "legacy_fedex.csv", {
+      isPdf: false,
+      isCsv: true,
+      companyOverride: "FedEx",
+    });
+    expect(plainParsed.entries).toHaveLength(1);
+    expect(plainParsed.diagnostics).toMatchObject({
+      detectedSurchargeColumns: false,
+      detectedTierColumns: false,
+      withSurchargeCount: 0,
+      withTieredCount: 0,
+    });
+  });
 });
 
 describe("computeRemoteAreaStatus scope", () => {

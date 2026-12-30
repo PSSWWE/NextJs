@@ -143,6 +143,24 @@ export const POST = createHandler({ errorMessage: "Failed to process file" }, as
     return ok({ success: false, message: msg, error: msg }, 500);
   }
 
+  const withOriginCount = parsed.diagnostics?.withOriginCount ?? entries.filter((e) => Boolean(e.originSurcharge)).length;
+  const withDestinationCount = parsed.diagnostics?.withDestinationCount ?? entries.filter((e) => Boolean(e.destinationSurcharge)).length;
+  const withSurchargeCount = parsed.diagnostics?.withSurchargeCount ?? entries.filter((e) => Boolean(e.originSurcharge || e.destinationSurcharge)).length;
+  const withTieredCount = parsed.diagnostics?.withTieredCount ?? 0;
+  const headerPreview = parsed.diagnostics?.headerPreview ?? [];
+
+  const includesFedEx = uniqueCompanies.some((c) => c.toUpperCase().includes("FEDEX"));
+  const includesUps = uniqueCompanies.some((c) => c.toUpperCase().includes("UPS"));
+  const detectedLabel =
+    headerPreview.length > 0 ? ` Detected headers: ${headerPreview.join(" | ")}.` : "";
+
+  let warning: string | null = null;
+  if ((includesFedEx || includesUps) && withSurchargeCount === 0) {
+    warning = `No Origin/Destination surcharge or Parcel/Freight tier values were detected in "${filename}".${detectedLabel} Verify the workbook has Origin/Destination Surcharge columns (or Parcel/Freight tier sub-headers) before relying on tier markings.`;
+  } else if (includesFedEx && withTieredCount === 0) {
+    warning = `Uploaded ${entries.length} FedEx rows (${withSurchargeCount} with surcharges), but 0 rows contained Parcel/Freight tier columns.${detectedLabel}`;
+  }
+
   return ok({
     success: true,
     message: `Successfully ${uploadMode === "append" ? "appended" : "uploaded"} ${entries.length} remote area entries for ${uniqueCompanies.join(", ")}.`,
@@ -150,6 +168,12 @@ export const POST = createHandler({ errorMessage: "Failed to process file" }, as
     companies: uniqueCompanies,
     mode: uploadMode,
     filename,
+    withOriginCount,
+    withDestinationCount,
+    withSurchargeCount,
+    withTieredCount,
+    headerPreview,
+    warning,
   });
 });
 

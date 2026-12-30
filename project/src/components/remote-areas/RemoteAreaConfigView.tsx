@@ -166,6 +166,10 @@ export default function RemoteAreaConfigView() {
     count: number;
     filename: string;
     companies: string[];
+    withSurchargeCount?: number;
+    withTieredCount?: number;
+    warning?: string | null;
+    headerPreview?: string[];
   } | null>(null);
   const [lastImportError, setLastImportError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -467,6 +471,12 @@ export default function RemoteAreaConfigView() {
         count: Number(json.count || 0),
         filename: json.filename || selectedFile.name,
         companies: Array.isArray(json.companies) ? json.companies : [],
+        withSurchargeCount:
+          typeof json.withSurchargeCount === "number" ? json.withSurchargeCount : undefined,
+        withTieredCount:
+          typeof json.withTieredCount === "number" ? json.withTieredCount : undefined,
+        warning: typeof json.warning === "string" ? json.warning : null,
+        headerPreview: Array.isArray(json.headerPreview) ? json.headerPreview : undefined,
       });
       setSelectedFile(null);
       setCompanyOverride("");
@@ -1449,13 +1459,39 @@ export default function RemoteAreaConfigView() {
                 )}
 
                 {lastImportResult && (
-                  <div className="rounded-lg border border-emerald-200 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/25 p-2.5 text-xs text-emerald-800 dark:text-emerald-200 flex items-start gap-2">
-                    <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-                    <div>
+                  <div
+                    role={lastImportResult.warning ? "alert" : undefined}
+                    className={`rounded-lg border p-2.5 text-xs flex items-start gap-2 ${
+                      lastImportResult.warning
+                        ? "border-amber-300 dark:border-amber-700 bg-amber-50/80 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200"
+                        : "border-emerald-200 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/25 text-emerald-800 dark:text-emerald-200"
+                    }`}
+                  >
+                    {lastImportResult.warning ? (
+                      <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                    ) : (
+                      <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                    )}
+                    <div className="min-w-0 space-y-0.5">
                       <p className="font-bold">{lastImportResult.message}</p>
                       <p className="text-[11px] opacity-90">
-                        File: {lastImportResult.filename} · {formatNumber(lastImportResult.count)} rows processed
+                        File: {lastImportResult.filename} · {formatNumber(lastImportResult.count)} rows
+                        {typeof lastImportResult.withSurchargeCount === "number"
+                          ? ` · ${formatNumber(lastImportResult.withSurchargeCount)} with surcharges`
+                          : ""}
+                        {typeof lastImportResult.withTieredCount === "number" &&
+                        lastImportResult.withTieredCount > 0
+                          ? ` · ${formatNumber(lastImportResult.withTieredCount)} with Parcel/Freight tiers`
+                          : ""}
+                        {lastImportResult.companies.length > 0
+                          ? ` · Carrier: ${lastImportResult.companies.join(", ")}`
+                          : ""}
                       </p>
+                      {lastImportResult.warning && (
+                        <p className="text-[11px] break-words opacity-95">
+                          {lastImportResult.warning}
+                        </p>
+                      )}
                     </div>
                   </div>
                 )}
@@ -1496,8 +1532,8 @@ export default function RemoteAreaConfigView() {
                   <div className="rounded-lg bg-purple-50/70 dark:bg-purple-950/25 border border-purple-200/70 dark:border-purple-800/60 p-2.5">
                     <p className="font-bold text-slate-900 dark:text-white">5. FedEx Tiered Surcharge (Excel)</p>
                     <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5">
-                      2-row grouped headers: <code className="font-mono">Origin Surcharge</code> and <code className="font-mono">Destination Surcharge</code> spanning{" "}
-                      <code className="font-mono">Parcel Services</code> and <code className="font-mono">Freight Services</code> tiers.
+                      2-row grouped headers (<code className="font-mono">Origin Surcharge</code> / <code className="font-mono">Destination Surcharge</code> or <code className="font-mono">OPA</code> / <code className="font-mono">ODA</code>) with{" "}
+                      <code className="font-mono">Parcel Services</code> and <code className="font-mono">Freight Services</code> tiers. Set Carrier Override to <code className="font-mono">FedEx</code> and Mode to <code className="font-mono">Replace</code>.
                     </p>
                   </div>
                 </div>
