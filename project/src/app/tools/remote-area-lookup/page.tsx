@@ -25,7 +25,7 @@ export default function RemoteAreaLookupPage() {
             </span>{" "}
             <span className="text-slate-800">Lookup</span>
           </h1>
-          <p className="text-slate-500 mt-1.5 text-sm sm:text-base max-w-2xl mx-auto">
+          <p className="text-slate-500 mt-1.5 text-sm sm:text-base lg:whitespace-nowrap mx-auto">
             Check if a location is a remote area across DHL, FedEx, and UPS by selecting a country
             and entering a city or postal code.
           </p>
