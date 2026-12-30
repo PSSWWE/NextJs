@@ -643,7 +643,8 @@ export function formatTileSurchargeLabel(value: string | null | undefined): stri
 /**
  * Formats full-width carrier result tile labels for Origin / Destination rows.
  * Keeps descriptive names readable (e.g. "Pickup Area Surcharge-Ext", "Delivery Area Surcharge-Ext"),
- * preserves "**" domestic-only markers, and never displays surcharge amounts.
+ * preserves "**" domestic-only markers, strips surcharge amounts, and drops "(US48)" so it is not
+ * mistaken for a $48 fee amount (explained cleanly in the "i" summary popover).
  */
 export function formatTileSurchargeValue(value: string | null | undefined): string {
   const tiered = parseServiceTierSurcharge(value);
@@ -663,6 +664,7 @@ export function formatTileSurchargeValue(value: string | null | undefined): stri
   if (!label) return "—";
   if (label === "Applies") return "Applies";
   return label
+    .replace(/\s*\(US48\)/gi, "")
     .replace(/\s*-\s*Extended\b/gi, "-Ext")
     .replace(/\s+/g, " ")
     .trim();
@@ -680,7 +682,10 @@ export function formatSurchargeTooltipText(
     return `${directionLabel} — Parcel Services: ${parcelText} | Freight Services: ${freightText}`;
   }
   const kind = classifySurchargeKind(value);
-  const label = formatTileSurchargeLabel(value) ?? "None";
+  const label = (formatTileSurchargeLabel(value) ?? "None").replace(
+    /\(US48\)/gi,
+    "(Contiguous US)"
+  );
   const domesticSuffix = isDomesticOnlySurcharge(value)
     ? " [Domestic shipments only — not applicable to international shipments]"
     : "";

@@ -343,7 +343,10 @@ describe("formatSurchargeBadgeValue & formatSurchargeSummaryText", () => {
     expect(formatTileSurchargeValue("Pickup Area Surcharge")).toBe("Pickup Area Surcharge");
     expect(formatTileSurchargeValue("Delivery Area Surcharge")).toBe("Delivery Area Surcharge");
     expect(formatTileSurchargeValue("Remote Pickup Area Surcharge** (US48)")).toBe(
-      "Remote Pickup Area Surcharge** (US48)"
+      "Remote Pickup Area Surcharge**"
+    );
+    expect(formatTileSurchargeValue("Remote Area Surcharge** (US48)")).toBe(
+      "Remote Area Surcharge**"
     );
     expect(formatTileSurchargeValue("Remote Area Surcharge - Extended (AK)")).toBe(
       "Remote Area Surcharge-Ext (AK)"
@@ -376,7 +379,7 @@ describe("formatSurchargeBadgeValue & formatSurchargeSummaryText", () => {
     expect(
       formatSurchargeTooltipText("Destination Surcharge (Delivery)", "Remote Area Surcharge** (US48) - USD 30")
     ).toBe(
-      "Destination Surcharge (Delivery): Remote Area Surcharge** (US48) [Domestic shipments only — not applicable to international shipments]"
+      "Destination Surcharge (Delivery): Remote Area Surcharge** (Contiguous US) [Domestic shipments only — not applicable to international shipments]"
     );
   });
 

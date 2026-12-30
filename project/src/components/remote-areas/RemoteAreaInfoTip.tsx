@@ -3,8 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Info } from "lucide-react";
 import {
-  classifySurchargeKind,
-  formatTileSurchargeLabel,
+  formatTileSurchargeValue,
   isDomesticOnlySurcharge,
   parseServiceTierSurcharge,
   type CarrierRemoteMatchStatus,
@@ -23,72 +22,27 @@ export interface CarrierInfoTipProps {
   align?: "left" | "right";
 }
 
-function SurchargeDetailRow({
+function SummaryTermRow({
   label,
   value,
 }: {
   label: string;
   value?: string | null;
 }) {
-  const tiered = parseServiceTierSurcharge(value);
-  const kind = classifySurchargeKind(value);
-  const domesticOnly = isDomesticOnlySurcharge(value);
-  const displayValue = formatTileSurchargeLabel(value) ?? "None";
-
-  const badgeTone =
-    kind === "remote"
-      ? "bg-amber-100 text-amber-900 border-amber-300 dark:bg-amber-900/50 dark:text-amber-200 dark:border-amber-600/60"
-      : kind === "area_surcharge"
-        ? "bg-sky-100 text-sky-900 border-sky-300 dark:bg-sky-900/50 dark:text-sky-200 dark:border-sky-600/60"
-        : "bg-slate-100 text-slate-600 border-slate-200 dark:bg-zinc-800 dark:text-zinc-300 dark:border-zinc-700";
-
-  const statusTag =
-    kind === "remote"
-      ? "Remote charge applies"
-      : kind === "area_surcharge"
-        ? "No Remote charge (Std Area)"
-        : "None";
+  const formatted = formatTileSurchargeValue(value);
+  const display = formatted === "—" ? "None" : formatted;
 
   return (
-    <div className="space-y-0.5 rounded-lg border border-slate-200/80 dark:border-zinc-700/80 bg-slate-50/70 dark:bg-zinc-800/40 px-2.5 py-1.5">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-          {label}
-        </span>
-        <span className={`inline-flex items-center rounded border px-1.5 py-0 text-[9px] font-bold ${badgeTone}`}>
-          {statusTag}
-        </span>
-      </div>
-      {tiered.hasServiceTiers ? (
-        <div className="text-[11px] text-slate-700 dark:text-slate-200 space-y-0.5 leading-snug">
-          <p>
-            <span className="font-semibold">Parcel (P):</span>{" "}
-            {formatTileSurchargeLabel(tiered.parcel) ?? "None"}
-          </p>
-          <p>
-            <span className="font-semibold">Freight (F):</span>{" "}
-            {formatTileSurchargeLabel(tiered.freight) ?? "None"}
-          </p>
-        </div>
-      ) : (
-        <div className="space-y-1">
-          <p className="text-[11px] font-medium text-slate-800 dark:text-slate-100 leading-snug break-words">
-            {displayValue}
-          </p>
-          {domesticOnly && (
-            <p className="text-[10px] font-semibold text-indigo-700 dark:text-indigo-300 leading-snug">
-              ** Applies to Domestic shipments only (not international).
-            </p>
-          )}
-        </div>
-      )}
+    <div className="grid grid-cols-[54px_1fr] items-baseline gap-2 text-[11px] leading-snug">
+      <span className="font-semibold text-slate-500 dark:text-slate-400">{label}</span>
+      <span className="font-medium text-slate-800 dark:text-slate-100 break-words">{display}</span>
     </div>
   );
 }
 
 /**
- * Interactive information ("i") icon that opens on hover (desktop) or tap/click (mobile)
- * to explain whether Remote Area charges apply and show the exact uploaded carrier wording.
+ * Compact information ("i") popover showing a clean carrier-term summary on hover (desktop)
+ * or tap/click (mobile), with deduplicated notes and zero fee amounts.
  */
 export function RemoteAreaInfoTip({
   carrierName,
@@ -128,25 +82,63 @@ export function RemoteAreaInfoTip({
     };
   }, [open]);
 
-  const heading =
-    matchStatus === "remote"
-      ? `${carrierName} — Remote Area Charge`
-      : matchStatus === "area_surcharge"
-        ? `${carrierName} — Standard Area Surcharge`
-        : `${carrierName} — Standard Area`;
+  const rawCombined = `${originSurcharge ?? ""} ${destinationSurcharge ?? ""}`;
+  const hasDomesticOnly =
+    isDomesticOnlySurcharge(originSurcharge) || isDomesticOnlySurcharge(destinationSurcharge);
+  const hasServiceTiers =
+    parseServiceTierSurcharge(originSurcharge).hasServiceTiers ||
+    parseServiceTierSurcharge(destinationSurcharge).hasServiceTiers;
+  const hasUs48 = /\(US48\)/i.test(rawCombined);
+  const hasAk = /\(AK\)/i.test(rawCombined);
+  const hasHi = /\(HI\)/i.test(rawCombined);
 
-  const description =
+  const statusPill =
     matchStatus === "remote"
-      ? surchargeUnspecified
-        ? isFedEx
-          ? "Matched a remote rule, but Parcel/Freight tier columns were blank in the uploaded file."
-          : isUps
-            ? "Matched a remote rule, but Origin/Destination surcharge columns were blank in the uploaded file."
-            : "This location matches an active remote area rule."
-        : "Remote or Extended Area surcharge applies for at least one direction below."
+      ? {
+          text: hasDomesticOnly ? "Remote · Domestic" : "Remote Area",
+          cls: "bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-900/50 dark:text-amber-200 dark:border-amber-700/60",
+        }
       : matchStatus === "area_surcharge"
-        ? "Listed in the uploaded UPS file as a standard Pickup/Delivery Area Surcharge — not Extended or Remote. Remote Area charges do NOT apply."
-        : "Not listed in the uploaded remote or area surcharge file.";
+        ? {
+            text: "Area Surcharge",
+            cls: "bg-sky-100 text-sky-800 border-sky-200 dark:bg-sky-900/50 dark:text-sky-200 dark:border-sky-700/60",
+          }
+        : {
+            text: "Standard Area",
+            cls: "bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-900/50 dark:text-emerald-200 dark:border-emerald-700/60",
+          };
+
+  const summaryNotes: string[] = [];
+  if (matchStatus === "remote" && surchargeUnspecified) {
+    summaryNotes.push(
+      isFedEx
+        ? "Matched a remote rule; Parcel/Freight tiers were not included in the uploaded file."
+        : isUps
+          ? "Matched a remote rule; Origin/Destination terms were not included in the uploaded file."
+          : "Remote area surcharge applies per the carrier list."
+    );
+  } else if (matchStatus === "area_surcharge") {
+    summaryNotes.push("Standard Pickup/Delivery Area Surcharge — no Remote/Extended charge.");
+  } else if (matchStatus === "none") {
+    summaryNotes.push("Not listed in the uploaded carrier remote or area surcharge file.");
+  }
+
+  if (hasDomesticOnly) {
+    summaryNotes.push("** Domestic shipments only (not applicable to international shipments).");
+  }
+  if (hasServiceTiers) {
+    summaryNotes.push("P = Parcel Services · F = Freight Services.");
+  }
+  const zones: string[] = [];
+  if (hasUs48) zones.push("US48 = 48 contiguous U.S. states (zone code, not a fee)");
+  if (hasAk) zones.push("AK = Alaska");
+  if (hasHi) zones.push("HI = Hawaii");
+  if (zones.length > 0) {
+    summaryNotes.push(zones.join(" · ") + ".");
+  }
+  if (isUps) {
+    summaryNotes.push("Surcharges vary by country; confirm on your local UPS website.");
+  }
 
   return (
     <div
@@ -159,7 +151,7 @@ export function RemoteAreaInfoTip({
     >
       <button
         type="button"
-        aria-label={`More information about ${carrierName} surcharge status`}
+        aria-label={`Carrier term summary for ${carrierName}`}
         aria-expanded={open}
         onClick={(e) => {
           e.stopPropagation();
@@ -185,22 +177,32 @@ export function RemoteAreaInfoTip({
             align === "left" ? "left-0" : "right-0"
           }`}
         >
-          <div className="space-y-0.5">
-            <p className="text-xs font-bold text-slate-900 dark:text-white leading-tight">
-              {heading}
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
+              {carrierName} Summary
             </p>
-            <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-snug">
-              {description}
-            </p>
+            <span
+              className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-bold whitespace-nowrap shrink-0 ${statusPill.cls}`}
+            >
+              {statusPill.text}
+            </span>
           </div>
 
           {(matchStatus === "remote" || matchStatus === "area_surcharge") &&
             !surchargeUnspecified && (
-              <div className="space-y-1.5">
-                <SurchargeDetailRow label="Origin (Pickup)" value={originSurcharge} />
-                <SurchargeDetailRow label="Destination (Delivery)" value={destinationSurcharge} />
+              <div className="space-y-1 rounded-lg border border-slate-200/80 dark:border-zinc-700/80 bg-slate-50/70 dark:bg-zinc-800/40 px-2.5 py-2">
+                <SummaryTermRow label="Origin" value={originSurcharge} />
+                <SummaryTermRow label="Dest" value={destinationSurcharge} />
               </div>
             )}
+
+          {summaryNotes.length > 0 && (
+            <ul className="space-y-0.5 text-[10.5px] text-slate-600 dark:text-slate-300 leading-snug list-disc pl-3.5">
+              {summaryNotes.map((note) => (
+                <li key={note}>{note}</li>
+              ))}
+            </ul>
+          )}
 
           {(rangeOrCity || (matchCount && matchCount > 0)) && (
             <p className="text-[10px] text-slate-500 dark:text-slate-400 border-t border-slate-100 dark:border-zinc-800 pt-1.5 flex items-center justify-between gap-2">
@@ -210,14 +212,6 @@ export function RemoteAreaInfoTip({
                   {matchCount} rule{matchCount === 1 ? "" : "s"}
                 </span>
               ) : null}
-            </p>
-          )}
-
-          {isUps && (
-            <p className="text-[10px] text-slate-500 dark:text-slate-400 border-t border-slate-100 dark:border-zinc-800 pt-1.5 leading-snug">
-              <span className="font-semibold text-slate-700 dark:text-slate-300">Note:</span>{" "}
-              Surcharges are not applicable in all countries. Confirm via Calculate Time and Cost
-              on your local UPS website.
             </p>
           )}
         </div>
