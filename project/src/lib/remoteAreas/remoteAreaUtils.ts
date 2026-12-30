@@ -18,10 +18,21 @@ export interface RemoteAreaSurchargeSummary {
   hasDestinationSurcharge: boolean;
   originSurcharge: string | null;
   destinationSurcharge: string | null;
+  originParcelSurcharge: string | null;
+  originFreightSurcharge: string | null;
+  destinationParcelSurcharge: string | null;
+  destinationFreightSurcharge: string | null;
   originSurcharges: string[];
   destinationSurcharges: string[];
   /** True when matching rules exist, but neither origin nor destination surcharge column was populated. */
   surchargeUnspecified: boolean;
+}
+
+export interface ParsedServiceTierSurcharge {
+  hasServiceTiers: boolean;
+  parcel: string | null;
+  freight: string | null;
+  raw: string | null;
 }
 
 const EMPTY_SURCHARGE_TOKENS = new Set([
@@ -55,8 +66,66 @@ export function normalizeSurchargeValue(value: unknown): string | null {
 }
 
 /**
+ * Formats separate Parcel Services and Freight Services surcharge tiers (e.g. FedEx)
+ * into a single readable value for storage inside `originSurcharge` / `destinationSurcharge`.
+ */
+export function formatServiceTierSurcharge(
+  parcelRaw: unknown,
+  freightRaw: unknown
+): string | null {
+  const parcel = normalizeSurchargeValue(parcelRaw);
+  const freight = normalizeSurchargeValue(freightRaw);
+  if (parcel && freight) return `Parcel: ${parcel} · Freight: ${freight}`;
+  if (parcel) return `Parcel: ${parcel}`;
+  if (freight) return `Freight: ${freight}`;
+  return null;
+}
+
+/**
+ * Parses a stored surcharge string to detect FedEx-style Parcel / Freight tiers.
+ */
+export function parseServiceTierSurcharge(
+  value: string | null | undefined
+): ParsedServiceTierSurcharge {
+  const norm = normalizeSurchargeValue(value);
+  if (!norm) {
+    return { hasServiceTiers: false, parcel: null, freight: null, raw: null };
+  }
+  const parts = norm.split(/\s*[·|;]\s*/).filter(Boolean);
+  let hasServiceTiers = false;
+  const parcels: string[] = [];
+  const freights: string[] = [];
+
+  for (const part of parts) {
+    const parcelMatch = part.match(/^parcel(?:\s+services?)?\s*:\s*(.+)$/i);
+    if (parcelMatch) {
+      hasServiceTiers = true;
+      const v = normalizeSurchargeValue(parcelMatch[1]);
+      if (v) parcels.push(v);
+      continue;
+    }
+    const freightMatch = part.match(/^freight(?:\s+services?)?\s*:\s*(.+)$/i);
+    if (freightMatch) {
+      hasServiceTiers = true;
+      const v = normalizeSurchargeValue(freightMatch[1]);
+      if (v) freights.push(v);
+    }
+  }
+
+  if (!hasServiceTiers) {
+    return { hasServiceTiers: false, parcel: null, freight: null, raw: norm };
+  }
+  return {
+    hasServiceTiers: true,
+    parcel: parcels.length > 0 ? Array.from(new Set(parcels)).join(", ") : null,
+    freight: freights.length > 0 ? Array.from(new Set(freights)).join(", ") : null,
+    raw: norm,
+  };
+}
+
+/**
  * Aggregates origin (pickup) and destination (delivery) surcharge statuses
- * across all matching rules for a carrier.
+ * across all matching rules for a carrier, deduplicating FedEx Parcel & Freight tiers.
  */
 export function summarizeCarrierSurcharges(
   matches: Array<{
@@ -66,24 +135,83 @@ export function summarizeCarrierSurcharges(
 ): RemoteAreaSurchargeSummary {
   const originSet = new Set<string>();
   const destSet = new Set<string>();
+  const originParcelSet = new Set<string>();
+  const originFreightSet = new Set<string>();
+  const destParcelSet = new Set<string>();
+  const destFreightSet = new Set<string>();
+  let originHasTiers = false;
+  let destHasTiers = false;
+
+  const pushTokens = (target: Set<string>, val: string | null) => {
+    if (!val) return;
+    for (const token of val.split(/\s*,\s*/)) {
+      const t = normalizeSurchargeValue(token);
+      if (t) target.add(t);
+    }
+  };
 
   for (const m of matches) {
-    const originVal = normalizeSurchargeValue(m.originSurcharge);
-    const destVal = normalizeSurchargeValue(m.destinationSurcharge);
-    if (originVal) originSet.add(originVal);
-    if (destVal) destSet.add(destVal);
+    const originParsed = parseServiceTierSurcharge(m.originSurcharge);
+    if (originParsed.hasServiceTiers) {
+      originHasTiers = true;
+      pushTokens(originParcelSet, originParsed.parcel);
+      pushTokens(originFreightSet, originParsed.freight);
+    } else if (originParsed.raw) {
+      originSet.add(originParsed.raw);
+    }
+
+    const destParsed = parseServiceTierSurcharge(m.destinationSurcharge);
+    if (destParsed.hasServiceTiers) {
+      destHasTiers = true;
+      pushTokens(destParcelSet, destParsed.parcel);
+      pushTokens(destFreightSet, destParsed.freight);
+    } else if (destParsed.raw) {
+      destSet.add(destParsed.raw);
+    }
   }
+
+  const originParcelSurcharge =
+    originParcelSet.size > 0 ? Array.from(originParcelSet).join(", ") : null;
+  const originFreightSurcharge =
+    originFreightSet.size > 0 ? Array.from(originFreightSet).join(", ") : null;
+  const destinationParcelSurcharge =
+    destParcelSet.size > 0 ? Array.from(destParcelSet).join(", ") : null;
+  const destinationFreightSurcharge =
+    destFreightSet.size > 0 ? Array.from(destFreightSet).join(", ") : null;
 
   const originSurcharges = Array.from(originSet);
   const destinationSurcharges = Array.from(destSet);
+
+  if (originHasTiers) {
+    const formatted = formatServiceTierSurcharge(originParcelSurcharge, originFreightSurcharge);
+    if (formatted && !originSurcharges.includes(formatted)) originSurcharges.unshift(formatted);
+  }
+  if (destHasTiers) {
+    const formatted = formatServiceTierSurcharge(
+      destinationParcelSurcharge,
+      destinationFreightSurcharge
+    );
+    if (formatted && !destinationSurcharges.includes(formatted)) {
+      destinationSurcharges.unshift(formatted);
+    }
+  }
+
   const hasOriginSurcharge = originSurcharges.length > 0;
   const hasDestinationSurcharge = destinationSurcharges.length > 0;
 
   return {
     hasOriginSurcharge,
     hasDestinationSurcharge,
-    originSurcharge: hasOriginSurcharge ? originSurcharges.join(", ") : null,
-    destinationSurcharge: hasDestinationSurcharge ? destinationSurcharges.join(", ") : null,
+    originSurcharge: hasOriginSurcharge
+      ? originSurcharges.join(originHasTiers ? "; " : ", ")
+      : null,
+    destinationSurcharge: hasDestinationSurcharge
+      ? destinationSurcharges.join(destHasTiers ? "; " : ", ")
+      : null,
+    originParcelSurcharge,
+    originFreightSurcharge,
+    destinationParcelSurcharge,
+    destinationFreightSurcharge,
     originSurcharges,
     destinationSurcharges,
     surchargeUnspecified: matches.length > 0 && !hasOriginSurcharge && !hasDestinationSurcharge,
@@ -174,6 +302,17 @@ export function formatCompactSurchargeSummary(opts: {
 
 /** Shortens verbose carrier surcharge labels for compact side-by-side pills while keeping full values in tooltips. */
 export function formatCompactSurchargeValue(value: string | null | undefined): string {
+  const tiered = parseServiceTierSurcharge(value);
+  if (tiered.hasServiceTiers) {
+    if (tiered.parcel && tiered.freight) {
+      return tiered.parcel.toLowerCase() === tiered.freight.toLowerCase()
+        ? `P/F: ${tiered.parcel}`
+        : `P: ${tiered.parcel} · F: ${tiered.freight}`;
+    }
+    if (tiered.parcel) return `P: ${tiered.parcel}`;
+    if (tiered.freight) return `F: ${tiered.freight}`;
+    return "—";
+  }
   const badge = formatSurchargeBadgeValue(value);
   if (badge === "None") return "—";
   if (badge === "Applies") return "Applies";
@@ -187,6 +326,20 @@ export function formatCompactSurchargeValue(value: string | null | undefined): s
     .replace(/\s*-\s*Extended\b/gi, " Ext")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+/** Formats full hover tooltip copy for Origin (Pickup) and Destination (Delivery) surcharge pills. */
+export function formatSurchargeTooltipText(
+  directionLabel: string,
+  value: string | null | undefined
+): string {
+  const tiered = parseServiceTierSurcharge(value);
+  if (tiered.hasServiceTiers) {
+    const parcelText = tiered.parcel ?? "None";
+    const freightText = tiered.freight ?? "None";
+    return `${directionLabel} — Parcel Services: ${parcelText} | Freight Services: ${freightText}`;
+  }
+  return `${directionLabel}: ${formatSurchargeBadgeValue(value)}`;
 }
 
 export type RemoteAreaEntryType = "postal_range" | "single_postal" | "city_only" | "combined";

@@ -6,12 +6,15 @@ import {
   escapeCsvCell,
   formatCompactSurchargeSummary,
   formatCompactSurchargeValue,
+  formatServiceTierSurcharge,
   formatSurchargeBadgeValue,
   formatSurchargeSummaryText,
+  formatSurchargeTooltipText,
   getCountrySearchAliases,
   isCityMatch,
   isPostalMatch,
   normalizeSurchargeValue,
+  parseServiceTierSurcharge,
   summarizeCarrierSurcharges,
   validateRemoteAreaInput,
 } from "../src/lib/remoteAreas/remoteAreaUtils";
@@ -186,6 +189,62 @@ describe("formatSurchargeBadgeValue & formatSurchargeSummaryText", () => {
     expect(formatCompactSurchargeValue("Delivery Area Surcharge - Extended")).toBe("Delivery Ext");
     expect(formatCompactSurchargeValue("Remote Pickup Area Surcharge** (US48)")).toBe("Remote (US48)");
     expect(formatCompactSurchargeValue("Remote Area Surcharge - Extended (AK)")).toBe("Remote Ext (AK)");
+  });
+
+  it("formats, parses, aggregates, and renders FedEx Parcel & Freight tiers cleanly", () => {
+    expect(formatServiceTierSurcharge("Tier B", "Tier B")).toBe("Parcel: Tier B · Freight: Tier B");
+    expect(formatServiceTierSurcharge("Tier B", "No")).toBe("Parcel: Tier B");
+    expect(formatServiceTierSurcharge("No", "Tier C")).toBe("Freight: Tier C");
+    expect(formatServiceTierSurcharge("No", "No")).toBeNull();
+
+    expect(parseServiceTierSurcharge("Parcel: Tier B · Freight: Tier C")).toEqual({
+      hasServiceTiers: true,
+      parcel: "Tier B",
+      freight: "Tier C",
+      raw: "Parcel: Tier B · Freight: Tier C",
+    });
+    expect(parseServiceTierSurcharge("Extended Area Surcharge")).toEqual({
+      hasServiceTiers: false,
+      parcel: null,
+      freight: null,
+      raw: "Extended Area Surcharge",
+    });
+
+    const summary = summarizeCarrierSurcharges([
+      {
+        originSurcharge: "Parcel: Tier B · Freight: Tier B",
+        destinationSurcharge: "Parcel: Tier B · Freight: Tier C",
+      },
+      {
+        originSurcharge: "Freight: Tier C",
+        destinationSurcharge: "Parcel: Tier B",
+      },
+    ]);
+    expect(summary.hasOriginSurcharge).toBe(true);
+    expect(summary.hasDestinationSurcharge).toBe(true);
+    expect(summary.originParcelSurcharge).toBe("Tier B");
+    expect(summary.originFreightSurcharge).toBe("Tier B, Tier C");
+    expect(summary.originSurcharge).toBe("Parcel: Tier B · Freight: Tier B, Tier C");
+    expect(summary.destinationParcelSurcharge).toBe("Tier B");
+    expect(summary.destinationFreightSurcharge).toBe("Tier C");
+    expect(summary.destinationSurcharge).toBe("Parcel: Tier B · Freight: Tier C");
+
+    expect(formatCompactSurchargeValue("Parcel: Tier B · Freight: Tier B")).toBe("P/F: Tier B");
+    expect(formatCompactSurchargeValue("Parcel: Tier B · Freight: Tier C")).toBe("P: Tier B · F: Tier C");
+    expect(formatCompactSurchargeValue("Parcel: Tier B")).toBe("P: Tier B");
+    expect(formatCompactSurchargeValue("Freight: Tier C")).toBe("F: Tier C");
+
+    expect(
+      formatSurchargeTooltipText("Origin Surcharge (Pickup)", "Parcel: Tier B · Freight: Tier C")
+    ).toBe("Origin Surcharge (Pickup) — Parcel Services: Tier B | Freight Services: Tier C");
+    expect(
+      formatSurchargeTooltipText("Destination Surcharge (Delivery)", "Parcel: Tier B")
+    ).toBe("Destination Surcharge (Delivery) — Parcel Services: Tier B | Freight Services: None");
+
+    expect(appliesForPickup({ originSurcharge: "Freight: Tier B", destinationSurcharge: null })).toBe(true);
+    expect(appliesForDelivery({ originSurcharge: "Freight: Tier B", destinationSurcharge: null })).toBe(false);
+    expect(appliesForDelivery({ originSurcharge: null, destinationSurcharge: "Parcel: Tier B" })).toBe(true);
+    expect(appliesForPickup({ originSurcharge: null, destinationSurcharge: "Parcel: Tier B" })).toBe(false);
   });
 });
 

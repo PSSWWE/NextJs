@@ -10,8 +10,9 @@ import { useTopLoader } from "@/hooks/useTopLoader";
 import {
   formatCompactSurchargeSummary,
   formatCompactSurchargeValue,
-  formatSurchargeBadgeValue,
   formatSurchargeSummaryText,
+  formatSurchargeTooltipText,
+  parseServiceTierSurcharge,
 } from "@/lib/remoteAreas/remoteAreaUtils";
 
 const TARGET_CARRIERS = [
@@ -40,6 +41,10 @@ type CarrierSurchargeFields = {
   hasDestinationSurcharge?: boolean;
   originSurcharge?: string | null;
   destinationSurcharge?: string | null;
+  originParcelSurcharge?: string | null;
+  originFreightSurcharge?: string | null;
+  destinationParcelSurcharge?: string | null;
+  destinationFreightSurcharge?: string | null;
   surchargeUnspecified?: boolean;
 };
 type CarrierResult = {
@@ -150,6 +155,10 @@ export default function RemoteAreaLookupContent({ publicView = false, onBack }: 
           hasDestinationSurcharge: Boolean(match?.hasDestinationSurcharge),
           originSurcharge: match?.originSurcharge ?? null,
           destinationSurcharge: match?.destinationSurcharge ?? null,
+          originParcelSurcharge: match?.originParcelSurcharge ?? null,
+          originFreightSurcharge: match?.originFreightSurcharge ?? null,
+          destinationParcelSurcharge: match?.destinationParcelSurcharge ?? null,
+          destinationFreightSurcharge: match?.destinationFreightSurcharge ?? null,
           surchargeUnspecified: Boolean(match?.surchargeUnspecified),
         };
       });
@@ -162,6 +171,10 @@ export default function RemoteAreaLookupContent({ publicView = false, onBack }: 
               hasDestinationSurcharge: Boolean(m.hasDestinationSurcharge),
               originSurcharge: m.originSurcharge ?? null,
               destinationSurcharge: m.destinationSurcharge ?? null,
+              originParcelSurcharge: m.originParcelSurcharge ?? null,
+              originFreightSurcharge: m.originFreightSurcharge ?? null,
+              destinationParcelSurcharge: m.destinationParcelSurcharge ?? null,
+              destinationFreightSurcharge: m.destinationFreightSurcharge ?? null,
               surchargeUnspecified: Boolean(m.surchargeUnspecified),
             })
           )
@@ -325,8 +338,14 @@ export default function RemoteAreaLookupContent({ publicView = false, onBack }: 
                   hasDestinationSurcharge: carrier.hasDestinationSurcharge,
                   surchargeUnspecified: carrier.surchargeUnspecified,
                 });
-                const fullOriginLabel = formatSurchargeBadgeValue(carrier.originSurcharge);
-                const fullDestLabel = formatSurchargeBadgeValue(carrier.destinationSurcharge);
+                const fullOriginTooltip = formatSurchargeTooltipText(
+                  "Origin Surcharge (Pickup)",
+                  carrier.originSurcharge
+                );
+                const fullDestTooltip = formatSurchargeTooltipText(
+                  "Destination Surcharge (Delivery)",
+                  carrier.destinationSurcharge
+                );
                 return (
                   <div
                     key={carrier.key}
@@ -387,7 +406,7 @@ export default function RemoteAreaLookupContent({ publicView = false, onBack }: 
                       {carrier.isRemote && hasDirectionData && (
                         <div className="grid grid-cols-2 gap-1.5 pt-0.5 text-[11px]">
                           <div
-                            title={`Origin Surcharge (Pickup): ${fullOriginLabel}`}
+                            title={fullOriginTooltip}
                             className={`flex items-center justify-between gap-1 rounded-md border px-2 py-1 min-w-0 leading-tight ${
                               carrier.hasOriginSurcharge
                                 ? "border-amber-300 bg-amber-50/90 text-amber-900 dark:border-amber-600/60 dark:bg-amber-950/40 dark:text-amber-200"
@@ -402,7 +421,7 @@ export default function RemoteAreaLookupContent({ publicView = false, onBack }: 
                             </span>
                           </div>
                           <div
-                            title={`Destination Surcharge (Delivery): ${fullDestLabel}`}
+                            title={fullDestTooltip}
                             className={`flex items-center justify-between gap-1 rounded-md border px-2 py-1 min-w-0 leading-tight ${
                               carrier.hasDestinationSurcharge
                                 ? "border-rose-300 bg-rose-50/90 text-rose-900 dark:border-rose-600/60 dark:bg-rose-950/40 dark:text-rose-200"
@@ -432,12 +451,25 @@ export default function RemoteAreaLookupContent({ publicView = false, onBack }: 
                 );
               })}
             </div>
-            {result.carriers.some((c) => c.key.toUpperCase().includes("UPS") && c.isRemote) && (
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 px-1 truncate">
-                <span className="font-semibold text-slate-700 dark:text-slate-300">UPS:</span>{" "}
-                Origin surcharge = pickup · Destination surcharge = delivery.
-              </p>
-            )}
+            {(() => {
+              const hasDirectionRemote = result.carriers.some(
+                (c) => c.isRemote && (c.hasOriginSurcharge || c.hasDestinationSurcharge)
+              );
+              const hasTieredRemote = result.carriers.some(
+                (c) =>
+                  c.isRemote &&
+                  (parseServiceTierSurcharge(c.originSurcharge).hasServiceTiers ||
+                    parseServiceTierSurcharge(c.destinationSurcharge).hasServiceTiers)
+              );
+              if (!hasDirectionRemote) return null;
+              return (
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 px-1 truncate">
+                  <span className="font-semibold text-slate-700 dark:text-slate-300">Legend:</span>{" "}
+                  Origin = pickup · Dest = delivery
+                  {hasTieredRemote ? " · P = Parcel Services · F = Freight Services" : ""}.
+                </p>
+              );
+            })()}
             {result.extraMatches.length > 0 && (
               <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700 px-3.5 py-2.5 text-xs text-slate-600 dark:text-slate-300 shadow-sm">
                 <span className="font-bold text-slate-800 dark:text-white mr-2">

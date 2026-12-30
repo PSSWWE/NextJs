@@ -86,7 +86,7 @@ export const POST = createHandler({ errorMessage: "Failed to process file" }, as
 
   if (entries.length === 0) {
     const msg =
-      "No valid remote area data found in file. For PDFs, use a DHL-style list (country names with zip codes or city names). For UPS files, ensure Origin Surcharge or Destination Surcharge is populated.";
+      "No valid remote area data found in file. For PDFs, use a DHL-style list (country names with zip codes or city names). For UPS/FedEx files, ensure Origin Surcharge or Destination Surcharge is populated.";
     return ok({ success: false, message: msg, error: msg }, 400);
   }
 

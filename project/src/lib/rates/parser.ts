@@ -21,6 +21,7 @@ import {
 import {
   appliesForDelivery,
   appliesForPickup,
+  formatServiceTierSurcharge,
   normalizeSurchargeValue,
 } from "@/lib/remoteAreas/remoteAreaUtils";
 import { lookupVendorRate } from "@/lib/server/ledger";
@@ -264,6 +265,49 @@ function findHeaderCol(
   return -1;
 }
 
+function isSurchargeGroupHeader(norm: string): boolean {
+  if (isProseHeaderCell(norm)) return false;
+  return (
+    norm.includes("origin") ||
+    norm.includes("destination") ||
+    norm.includes("dest surcharge") ||
+    norm.includes("pickup") ||
+    norm.includes("delivery")
+  );
+}
+
+function isServiceTierSubHeader(norm: string): boolean {
+  if (!norm) return false;
+  return norm.includes("parcel") || norm.includes("freight");
+}
+
+function combineGroupedHeaders(currentRow: unknown[], prevRow?: unknown[]): string[] {
+  const cur = currentRow.map((c) => String(c ?? ""));
+  if (!prevRow || prevRow.length === 0) return cur;
+
+  const out = [...cur];
+  let activeGroup = "";
+  for (let col = 0; col < cur.length; col++) {
+    const rawGroup = String(prevRow[col] ?? "").trim();
+    const normGroup = normalizeHeaderCell(rawGroup);
+    const rawSub = String(cur[col] ?? "").trim();
+    const normSub = normalizeHeaderCell(rawSub);
+
+    if (isSurchargeGroupHeader(normGroup)) {
+      activeGroup = rawGroup;
+    } else if (rawGroup && !isServiceTierSubHeader(normSub)) {
+      activeGroup = "";
+    }
+
+    if (isServiceTierSubHeader(normSub) && activeGroup) {
+      out[col] = `${activeGroup} ${rawSub}`;
+    } else if (!isServiceTierSubHeader(normSub)) {
+      activeGroup = "";
+    }
+  }
+  return out;
+}
+
 function detectRemoteAreaColumns(headers: string[]) {
   const countryIdx = findHeaderCol(
     headers,
@@ -316,6 +360,23 @@ function detectRemoteAreaColumns(headers: string[]) {
     ["city name", "city", "town name", "town", "suburb"],
     ["surcharge", "postal", "zip", "country"]
   );
+
+  // Detect FedEx-style 2-tier Parcel / Freight columns under Origin / Destination Surcharge
+  const normalized = headers.map(normalizeHeaderCell);
+  const findTierCol = (dirTerms: string[], excludeDirTerms: string[], serviceTerm: string) =>
+    normalized.findIndex(
+      (cell) =>
+        !isProseHeaderCell(cell) &&
+        cell.includes(serviceTerm) &&
+        dirTerms.some((d) => cell.includes(d)) &&
+        !excludeDirTerms.some((e) => cell.includes(e))
+    );
+
+  const originParcelIdx = findTierCol(["origin", "pickup"], ["destination", "dest", "delivery"], "parcel");
+  const originFreightIdx = findTierCol(["origin", "pickup"], ["destination", "dest", "delivery"], "freight");
+  const destParcelIdx = findTierCol(["destination", "dest", "delivery"], ["origin", "pickup"], "parcel");
+  const destFreightIdx = findTierCol(["destination", "dest", "delivery"], ["origin", "pickup"], "freight");
+
   const originSurchargeIdx = findHeaderCol(
     headers,
     [
@@ -326,7 +387,7 @@ function detectRemoteAreaColumns(headers: string[]) {
       "origin remote",
       "origin",
     ],
-    ["country", "postal", "zip", "city", "code", "destination", "dest"]
+    ["country", "postal", "zip", "city", "code", "destination", "dest", "parcel", "freight"]
   );
   const destinationSurchargeIdx = findHeaderCol(
     headers,
@@ -339,7 +400,7 @@ function detectRemoteAreaColumns(headers: string[]) {
       "destination remote",
       "destination",
     ],
-    ["country", "postal", "zip", "city", "code", "origin", "pickup"]
+    ["country", "postal", "zip", "city", "code", "origin", "pickup", "parcel", "freight"]
   );
   const companyIdx = findHeaderCol(headers, ["company name", "company", "carrier"]);
 
@@ -351,6 +412,10 @@ function detectRemoteAreaColumns(headers: string[]) {
     cityIdx,
     originSurchargeIdx,
     destinationSurchargeIdx,
+    originParcelIdx,
+    originFreightIdx,
+    destParcelIdx,
+    destFreightIdx,
     companyIdx,
   };
 }
@@ -386,7 +451,7 @@ export async function parseRemoteAreaFile(
     let bestCols: ReturnType<typeof detectRemoteAreaColumns> | null = null;
 
     for (let i = 0; i < Math.min(30, raw.length); i++) {
-      const headers = (raw[i] ?? []).map((c) => String(c ?? ""));
+      const headers = combineGroupedHeaders(raw[i] ?? [], i > 0 ? raw[i - 1] : undefined);
       const cols = detectRemoteAreaColumns(headers);
       if (cols.countryIdx === -1) continue;
       const otherHits = [
@@ -396,9 +461,21 @@ export async function parseRemoteAreaFile(
         cols.cityIdx,
         cols.originSurchargeIdx,
         cols.destinationSurchargeIdx,
+        cols.originParcelIdx,
+        cols.originFreightIdx,
+        cols.destParcelIdx,
+        cols.destFreightIdx,
       ].filter((idx) => idx !== -1).length;
       if (otherHits === 0) continue;
-      const score = 1 + otherHits + (cols.originSurchargeIdx !== -1 ? 1 : 0) + (cols.destinationSurchargeIdx !== -1 ? 1 : 0);
+      const surchargeHits = [
+        cols.originSurchargeIdx,
+        cols.destinationSurchargeIdx,
+        cols.originParcelIdx,
+        cols.originFreightIdx,
+        cols.destParcelIdx,
+        cols.destFreightIdx,
+      ].filter((idx) => idx !== -1).length;
+      const score = 1 + otherHits + surchargeHits;
       if (score > bestScore) {
         bestScore = score;
         bestHeaderIdx = i;
@@ -416,9 +493,19 @@ export async function parseRemoteAreaFile(
       cityIdx,
       originSurchargeIdx,
       destinationSurchargeIdx,
+      originParcelIdx,
+      originFreightIdx,
+      destParcelIdx,
+      destFreightIdx,
       companyIdx,
     } = bestCols;
-    const hasSurchargeCols = originSurchargeIdx !== -1 || destinationSurchargeIdx !== -1;
+    const hasOriginTiers = originParcelIdx !== -1 || originFreightIdx !== -1;
+    const hasDestTiers = destParcelIdx !== -1 || destFreightIdx !== -1;
+    const hasSurchargeCols =
+      originSurchargeIdx !== -1 ||
+      destinationSurchargeIdx !== -1 ||
+      hasOriginTiers ||
+      hasDestTiers;
 
     for (let i = bestHeaderIdx + 1; i < raw.length; i++) {
       const row = raw[i];
@@ -438,19 +525,32 @@ export async function parseRemoteAreaFile(
         (companyIdx !== -1 ? String(row[companyIdx] ?? "").trim() : "") ||
         company;
 
-      const originSurcharge =
-        originSurchargeIdx !== -1 ? normalizeSurchargeValue(row[originSurchargeIdx]) : null;
-      const destinationSurcharge =
-        destinationSurchargeIdx !== -1 ? normalizeSurchargeValue(row[destinationSurchargeIdx]) : null;
+      const originSurcharge = hasOriginTiers
+        ? formatServiceTierSurcharge(
+            originParcelIdx !== -1 ? row[originParcelIdx] : null,
+            originFreightIdx !== -1 ? row[originFreightIdx] : null
+          )
+        : originSurchargeIdx !== -1
+          ? normalizeSurchargeValue(row[originSurchargeIdx])
+          : null;
+      const destinationSurcharge = hasDestTiers
+        ? formatServiceTierSurcharge(
+            destParcelIdx !== -1 ? row[destParcelIdx] : null,
+            destFreightIdx !== -1 ? row[destFreightIdx] : null
+          )
+        : destinationSurchargeIdx !== -1
+          ? normalizeSurchargeValue(row[destinationSurchargeIdx])
+          : null;
 
-      // UPS rule: when surcharge columns are present, only rows with an origin and/or destination
-      // surcharge listed actually trigger a pickup or delivery surcharge.
-      if (
-        hasSurchargeCols &&
-        rowCompany.toUpperCase().includes("UPS") &&
-        !originSurcharge &&
-        !destinationSurcharge
-      ) {
+      // UPS rule: when surcharge columns are present, only rows with an origin and/or
+      // destination surcharge listed actually trigger a pickup or delivery surcharge.
+      // FedEx rule: apply the same filter when 2-tier Parcel/Freight columns are present
+      // (preserving legacy FedEx rows without surcharge values in mixed-carrier templates).
+      const upperCompany = rowCompany.toUpperCase();
+      const shouldFilterBlankSurcharge =
+        (hasSurchargeCols && upperCompany.includes("UPS")) ||
+        ((hasOriginTiers || hasDestTiers) && upperCompany.includes("FEDEX"));
+      if (shouldFilterBlankSurcharge && !originSurcharge && !destinationSurcharge) {
         continue;
       }
 

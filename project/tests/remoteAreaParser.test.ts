@@ -263,6 +263,93 @@ describe("parseRemoteAreaFile (UPS Origin & Destination Surcharge)", () => {
     });
   });
 
+  it("parses FedEx 2-row merged Origin/Destination Parcel & Freight tier headers accurately", async () => {
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet("Postal Codes and Tiers ", {
+      views: [{ state: "frozen", ySplit: 2 }],
+    });
+    ws.addRow(["", "", "", "", "", "Origin Surcharge", "", "Destination Surcharge", ""]);
+    ws.mergeCells("F1:G1");
+    ws.mergeCells("H1:I1");
+    ws.addRow([
+      "Country ",
+      "IATA Code",
+      "Low",
+      "High",
+      "City",
+      "Parcel Services",
+      "Freight Services",
+      "Parcel Services",
+      "Freight Services",
+    ]);
+    ws.addRow(["Albania", "AL", "", "", "Berat", "Tier B", "Tier B", "Tier B", "Tier B"]);
+    ws.addRow(["Andorra", "AD", "", "", "Andorra", "No", "No", "Tier B", "Tier B"]);
+    ws.addRow(["Australia", "AU", "0822", "0822", "", "Tier C", "Tier C", "Tier C", "Tier C"]);
+    ws.addRow(["China", "CN", "030500", "030500", "", "No", "No", "Tier B", "No"]);
+    ws.addRow(["China", "CN", "066100", "066100", "", "No", "Tier B", "No", "Tier B"]);
+    ws.addRow(["China", "CN", "116400", "116400", "", "Tier B", "No", "Tier B", "No"]);
+    ws.addRow(["China", "CN", "350114", "350114", "", "No", "Tier B", "Tier B", "Tier B"]);
+    ws.addRow(["Nowhere", "XX", "99999", "99999", "", "No", "No", "No", "No"]);
+    ws.autoFilter = "A2:I10";
+
+    const buffer = Buffer.from(await wb.xlsx.writeBuffer());
+    const parsed = await parseRemoteAreaFile(buffer, "FedEx_Remote_Areas.xlsx", {
+      isPdf: false,
+      isCsv: false,
+      companyOverride: "FedEx",
+    });
+
+    expect(parsed.company).toBe("FedEx");
+    expect(parsed.entries).toHaveLength(7);
+    expect(parsed.entries[0]).toMatchObject({
+      company: "FedEx",
+      country: "Albania",
+      iataCode: "AL",
+      low: "0",
+      high: "0",
+      city: "Berat",
+      originSurcharge: "Parcel: Tier B · Freight: Tier B",
+      destinationSurcharge: "Parcel: Tier B · Freight: Tier B",
+    });
+    expect(parsed.entries[1]).toMatchObject({
+      country: "Andorra",
+      city: "Andorra",
+      originSurcharge: null,
+      destinationSurcharge: "Parcel: Tier B · Freight: Tier B",
+    });
+    expect(parsed.entries[2]).toMatchObject({
+      country: "Australia",
+      low: "0822",
+      high: "0822",
+      originSurcharge: "Parcel: Tier C · Freight: Tier C",
+      destinationSurcharge: "Parcel: Tier C · Freight: Tier C",
+    });
+    expect(parsed.entries[3]).toMatchObject({
+      country: "China",
+      low: "030500",
+      originSurcharge: null,
+      destinationSurcharge: "Parcel: Tier B",
+    });
+    expect(parsed.entries[4]).toMatchObject({
+      country: "China",
+      low: "066100",
+      originSurcharge: "Freight: Tier B",
+      destinationSurcharge: "Freight: Tier B",
+    });
+    expect(parsed.entries[5]).toMatchObject({
+      country: "China",
+      low: "116400",
+      originSurcharge: "Parcel: Tier B",
+      destinationSurcharge: "Parcel: Tier B",
+    });
+    expect(parsed.entries[6]).toMatchObject({
+      country: "China",
+      low: "350114",
+      originSurcharge: "Freight: Tier B",
+      destinationSurcharge: "Parcel: Tier B · Freight: Tier B",
+    });
+  });
+
   it("preserves non-UPS rows with blank surcharge columns in mixed-carrier CSV templates", async () => {
     const csv = [
       "Company,Country,IATA Code,Low,High,City,Origin Surcharge,Destination Surcharge",

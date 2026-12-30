@@ -67,6 +67,10 @@ export interface RemoteAreaCheckResult {
     hasDestinationSurcharge?: boolean;
     originSurcharge?: string | null;
     destinationSurcharge?: string | null;
+    originParcelSurcharge?: string | null;
+    originFreightSurcharge?: string | null;
+    destinationParcelSurcharge?: string | null;
+    destinationFreightSurcharge?: string | null;
     originSurcharges?: string[];
     destinationSurcharges?: string[];
     surchargeUnspecified?: boolean;
@@ -80,6 +84,10 @@ export interface RemoteAreaCheckResult {
     hasDestinationSurcharge?: boolean;
     originSurcharge?: string | null;
     destinationSurcharge?: string | null;
+    originParcelSurcharge?: string | null;
+    originFreightSurcharge?: string | null;
+    destinationParcelSurcharge?: string | null;
+    destinationFreightSurcharge?: string | null;
     originSurcharges?: string[];
     destinationSurcharges?: string[];
     surchargeUnspecified?: boolean;

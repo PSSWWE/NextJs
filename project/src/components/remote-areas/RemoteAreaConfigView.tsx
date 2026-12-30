@@ -59,6 +59,7 @@ import {
   formatCompactSurchargeValue,
   formatSurchargeBadgeValue,
   formatSurchargeSummaryText,
+  formatSurchargeTooltipText,
 } from "@/lib/remoteAreas/remoteAreaUtils";
 import {
   type RemoteAreaCheckResult,
@@ -410,7 +411,7 @@ export default function RemoteAreaConfigView() {
     ];
     const sample = [
       ["DHL", "United States", "US", "99501", "99950", "", "", ""],
-      ["FedEx", "United Kingdom", "GB", "HS1 2AA", "HS9 5ZZ", "", "", ""],
+      ["FedEx", "Albania", "AL", "0", "0", "Berat", "Parcel: Tier B · Freight: Tier B", "Parcel: Tier B · Freight: Tier B"],
       ["UPS", "United States", "US", "99501", "99950", "", "Extended", "Extended"],
       ["UPS", "Pakistan", "PK", "0", "0", "Skardu", "", "Remote"],
       ["UPS", "Canada", "CA", "A0A 1A0", "A0A 2Z9", "", "Remote", ""],
@@ -848,9 +849,13 @@ export default function RemoteAreaConfigView() {
                             {row.originSurcharge ? (
                               <Badge
                                 variant="outline"
+                                title={formatSurchargeTooltipText(
+                                  "Origin Surcharge (Pickup)",
+                                  row.originSurcharge
+                                )}
                                 className="text-[10px] font-semibold border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-600/60 dark:bg-amber-950/40 dark:text-amber-200"
                               >
-                                {formatSurchargeBadgeValue(row.originSurcharge)}
+                                {formatCompactSurchargeValue(row.originSurcharge)}
                               </Badge>
                             ) : (
                               "—"
@@ -860,9 +865,13 @@ export default function RemoteAreaConfigView() {
                             {row.destinationSurcharge ? (
                               <Badge
                                 variant="outline"
+                                title={formatSurchargeTooltipText(
+                                  "Destination Surcharge (Delivery)",
+                                  row.destinationSurcharge
+                                )}
                                 className="text-[10px] font-semibold border-rose-300 bg-rose-50 text-rose-800 dark:border-rose-600/60 dark:bg-rose-950/40 dark:text-rose-200"
                               >
-                                {formatSurchargeBadgeValue(row.destinationSurcharge)}
+                                {formatCompactSurchargeValue(row.destinationSurcharge)}
                               </Badge>
                             ) : (
                               "—"
@@ -1118,8 +1127,14 @@ export default function RemoteAreaConfigView() {
                     hasDestinationSurcharge: c.hasDestinationSurcharge,
                     surchargeUnspecified: c.surchargeUnspecified,
                   });
-                  const fullOriginLabel = formatSurchargeBadgeValue(c.originSurcharge);
-                  const fullDestLabel = formatSurchargeBadgeValue(c.destinationSurcharge);
+                  const fullOriginTooltip = formatSurchargeTooltipText(
+                    "Origin Surcharge (Pickup)",
+                    c.originSurcharge
+                  );
+                  const fullDestTooltip = formatSurchargeTooltipText(
+                    "Destination Surcharge (Delivery)",
+                    c.destinationSurcharge
+                  );
                   const matchMeta = c.sampleMatch
                     ? c.sampleMatch.city
                       ? `${c.matchCount} · ${c.sampleMatch.city}`
@@ -1186,7 +1201,7 @@ export default function RemoteAreaConfigView() {
                           {c.isRemote && hasDirectionData && (
                             <div className="grid grid-cols-2 gap-1 pt-0.5 text-[10px]">
                               <div
-                                title={`Origin Surcharge (Pickup): ${fullOriginLabel}`}
+                                title={fullOriginTooltip}
                                 className={`flex items-center justify-between gap-1 rounded-md border px-1.5 py-0.5 min-w-0 leading-tight ${
                                   c.hasOriginSurcharge
                                     ? "border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-600/60 dark:bg-amber-950/40 dark:text-amber-200"
@@ -1201,7 +1216,7 @@ export default function RemoteAreaConfigView() {
                                 </span>
                               </div>
                               <div
-                                title={`Destination Surcharge (Delivery): ${fullDestLabel}`}
+                                title={fullDestTooltip}
                                 className={`flex items-center justify-between gap-1 rounded-md border px-1.5 py-0.5 min-w-0 leading-tight ${
                                   c.hasDestinationSurcharge
                                     ? "border-rose-300 bg-rose-50 text-rose-900 dark:border-rose-600/60 dark:bg-rose-950/40 dark:text-rose-200"
@@ -1439,6 +1454,13 @@ export default function RemoteAreaConfigView() {
                     <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5">
                       Columns: <code className="font-mono">Country, Low/High Postal, City, Origin Surcharge, Destination Surcharge</code>.
                       Destination Surcharge applies for delivery; Origin Surcharge applies for pickup. Rows with neither are skipped.
+                    </p>
+                  </div>
+                  <div className="rounded-lg bg-purple-50/70 dark:bg-purple-950/25 border border-purple-200/70 dark:border-purple-800/60 p-2.5">
+                    <p className="font-bold text-slate-900 dark:text-white">5. FedEx Tiered Surcharge (Excel)</p>
+                    <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5">
+                      2-row grouped headers: <code className="font-mono">Origin Surcharge</code> and <code className="font-mono">Destination Surcharge</code> spanning{" "}
+                      <code className="font-mono">Parcel Services</code> and <code className="font-mono">Freight Services</code> tiers.
                     </p>
                   </div>
                 </div>
