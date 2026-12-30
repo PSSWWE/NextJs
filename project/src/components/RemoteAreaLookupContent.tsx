@@ -18,9 +18,9 @@ import { RemoteAreaSurchargePills } from "@/components/remote-areas/RemoteAreaSu
 import { RemoteAreaInfoTip } from "@/components/remote-areas/RemoteAreaInfoTip";
 
 const TARGET_CARRIERS = [
-  { key: "DHL", name: "DHL Express", logo: "/logo/DHL.png", headerImgClass: "h-6 sm:h-7 w-auto", cardImgClass: "h-8 sm:h-9 w-auto" },
-  { key: "FEDEX", name: "FedEx", logo: "/logo/FedEx.png", headerImgClass: "h-7 sm:h-8 w-auto", cardImgClass: "h-9 sm:h-10 w-auto" },
-  { key: "UPS", name: "UPS", logo: "/logo/UPS.png", headerImgClass: "h-7 sm:h-8 w-auto", cardImgClass: "h-10 sm:h-11 w-auto" },
+  { key: "DHL", name: "DHL Express", logo: "/logo/DHL.png", headerImgClass: "h-4.5 sm:h-5 w-auto", cardImgClass: "h-6 sm:h-7 w-auto" },
+  { key: "FEDEX", name: "FedEx", logo: "/logo/FedEx.png", headerImgClass: "h-5 sm:h-5.5 w-auto", cardImgClass: "h-7 sm:h-8 w-auto" },
+  { key: "UPS", name: "UPS", logo: "/logo/UPS.png", headerImgClass: "h-5.5 sm:h-6 w-auto", cardImgClass: "h-8 sm:h-9 w-auto" },
 ] as const;
 
 const CARRIER_IMG_CLASSES = new Map<string, { headerImgClass: string; cardImgClass: string }>(
@@ -230,30 +230,30 @@ export default function RemoteAreaLookupContent({ publicView = false, onBack }: 
   const hasInputs = Boolean(country || city || zipCode || result !== null);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700/80 shadow-sm">
         {/* Card Header */}
-        <div className="rounded-t-2xl px-4 sm:px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-slate-50/40 dark:bg-slate-800/20">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-[#0057FF]/10 flex items-center justify-center text-[#0057FF] shrink-0">
-              <MapPin className="w-4 h-4" />
+        <div className="rounded-t-2xl px-3.5 sm:px-4 py-1.5 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-slate-50/40 dark:bg-slate-800/20">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-7 h-7 rounded-lg bg-[#0057FF]/10 flex items-center justify-center text-[#0057FF] shrink-0">
+              <MapPin className="w-3.5 h-3.5" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-sm font-bold text-slate-900 dark:text-white leading-tight">
+              <h2 className="text-[13px] font-bold text-slate-900 dark:text-white leading-4">
                 Destination Verification
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-4 sm:truncate">
                 Verify origin (pickup) and destination (delivery) remote area surcharges across active express carriers.
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             {TARGET_CARRIERS.map((c) => (
               <div
                 key={c.key}
                 title={c.name}
-                className="h-11 sm:h-12 min-w-[84px] sm:min-w-[96px] px-3.5 rounded-xl border border-slate-200/90 bg-white shadow-xs flex items-center justify-center"
+                className="h-8 sm:h-8.5 min-w-[68px] sm:min-w-[76px] px-2.5 rounded-lg border border-slate-200/90 bg-white shadow-xs flex items-center justify-center"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -267,10 +267,8 @@ export default function RemoteAreaLookupContent({ publicView = false, onBack }: 
         </div>
 
         {/* Card Body */}
-        <div className="p-4 sm:p-5 space-y-2.5">
-          <h3 className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-            Destination Location
-          </h3>
+        <div className="px-3.5 sm:px-4 py-2">
+          <h3 className="sr-only">Destination Location</h3>
           <CountryCityPostalGroup
             valueType="isoCode"
             layout="inline"
@@ -287,19 +285,19 @@ export default function RemoteAreaLookupContent({ publicView = false, onBack }: 
         </div>
 
         {/* Card Footer */}
-        <div className="rounded-b-2xl px-4 sm:px-5 py-3 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div className="rounded-b-2xl px-3.5 sm:px-4 py-1.5 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             {onBack ? (
               <Button
                 type="button"
                 variant="outline"
                 onClick={onBack}
-                className="h-9 px-3.5 rounded-lg text-xs font-semibold cursor-pointer"
+                className="h-8 px-3 rounded-lg text-xs font-semibold cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5 mr-1.5" />Back
               </Button>
             ) : (
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
                 Select a country and enter a city or postal code, then click{" "}
                 <span className="font-semibold text-slate-700 dark:text-slate-200">Check Remote Area</span>.
               </p>
@@ -311,7 +309,7 @@ export default function RemoteAreaLookupContent({ publicView = false, onBack }: 
                 type="button"
                 variant="outline"
                 onClick={handleReset}
-                className="h-9 px-3.5 rounded-lg text-xs font-semibold cursor-pointer"
+                className="h-8 px-3 rounded-lg text-xs font-semibold cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5 mr-1.5" />Reset
               </Button>
@@ -320,7 +318,7 @@ export default function RemoteAreaLookupContent({ publicView = false, onBack }: 
               type="button"
               onClick={handleSearch}
               disabled={isSearching || !country || (!zipCode.trim() && !city.trim())}
-              className="h-9 px-5 rounded-lg bg-[#0057FF] hover:bg-[#0046D5] disabled:opacity-50 text-white text-xs font-semibold shadow-xs cursor-pointer transition-colors"
+              className="h-8 px-4 rounded-lg bg-[#0057FF] hover:bg-[#0046D5] disabled:opacity-50 text-white text-xs font-semibold shadow-xs cursor-pointer transition-colors"
             >
               {isSearching ? (
                 "Checking..."
@@ -340,9 +338,9 @@ export default function RemoteAreaLookupContent({ publicView = false, onBack }: 
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
-            className="space-y-4"
+            className="space-y-2.5"
           >
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-stretch">
               {result.carriers.map((carrier, idx) => {
                 const imgClass =
                   CARRIER_IMG_CLASSES.get(carrier.key.toUpperCase())?.cardImgClass ?? "h-9 w-auto";
@@ -387,7 +385,7 @@ export default function RemoteAreaLookupContent({ publicView = false, onBack }: 
                 return (
                   <div
                     key={carrier.key}
-                    className={`rounded-2xl border py-3.5 px-4 bg-white dark:bg-slate-900 shadow-sm flex flex-col justify-between gap-2.5 h-full min-w-0 ${
+                    className={`rounded-2xl border py-2.5 px-3.5 bg-white dark:bg-slate-900 shadow-sm flex flex-col justify-between gap-2 h-full md:min-h-[162px] min-w-0 ${
                       carrier.isRemote
                         ? "border-amber-400 dark:border-amber-500 animate-remote-area-blink"
                         : isAreaSurchargeOnly
@@ -396,7 +394,7 @@ export default function RemoteAreaLookupContent({ publicView = false, onBack }: 
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <div className="h-12 sm:h-14 min-w-[100px] sm:min-w-[112px] px-3.5 rounded-xl border border-slate-200/90 bg-white shadow-xs flex items-center justify-center shrink-0">
+                      <div className="h-10 sm:h-11 min-w-[88px] sm:min-w-[98px] px-3 rounded-xl border border-slate-200/90 bg-white shadow-xs flex items-center justify-center shrink-0">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={carrier.logo}
@@ -433,7 +431,7 @@ export default function RemoteAreaLookupContent({ publicView = false, onBack }: 
                       </div>
                     </div>
 
-                    <div className="space-y-1.5 min-w-0">
+                    <div className="space-y-1 min-w-0">
                       <div className="flex items-baseline justify-between gap-2 min-w-0">
                         <h3 className="text-sm font-bold text-slate-900 dark:text-white shrink-0">
                           {carrier.name}

@@ -10,15 +10,15 @@ export default function RemoteAreaLookupPage() {
       breadcrumbLabel="Remote area lookup"
       toolFlag="remoteArea"
       containerClassName="w-full"
-      wrapperClassName="min-h-screen bg-slate-50 py-6 sm:py-8 px-4 sm:px-6"
-      breadcrumbClassName="mb-3 text-sm text-slate-500 text-left"
+      wrapperClassName="min-h-screen bg-slate-50 py-4 sm:py-5 px-4 sm:px-6"
+      breadcrumbClassName="mb-2 text-sm text-slate-500 text-left"
     >
       <motion.div
         initial={{ opacity: 0, y: 18 }}
         animate={{ opacity: 1, y: 0 }}
         className="max-w-6xl mx-auto"
       >
-        <div className="text-center mb-6">
+        <div className="text-center mb-4">
           <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold leading-tight">
             <span className="bg-linear-to-r from-[#0057FF] to-sky-500 bg-clip-text text-transparent">
               Remote Area
