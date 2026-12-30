@@ -5,6 +5,7 @@ export const PUBLIC_HS_CODE_KEY = "public_hs_code_enabled";
 export const PUBLIC_VOLUMETRIC_KEY = "public_volumetric_enabled";
 export const PUBLIC_RATE_CALC_KEY = "public_rate_calc_enabled";
 export const PUBLIC_MID_CODE_KEY = "public_mid_code_enabled";
+export const PUBLIC_DUTY_TAX_KEY = "public_duty_tax_enabled";
 
 export interface PublicToolsFlags {
   remoteAreaEnabled: boolean;
@@ -12,17 +13,20 @@ export interface PublicToolsFlags {
   volumetricEnabled: boolean;
   rateCalculatorEnabled: boolean;
   midCodeEnabled: boolean;
+  dutyTaxEnabled: boolean;
 }
 
 export async function getPublicToolsFlags(): Promise<PublicToolsFlags> {
   try {
-    const [remoteAreaRow, hsCodeRow, volumetricRow, rateCalcRow, midCodeRow] = await Promise.all([
-      prisma.appSetting.findUnique({ where: { key: PUBLIC_REMOTE_AREA_KEY } }),
-      prisma.appSetting.findUnique({ where: { key: PUBLIC_HS_CODE_KEY } }),
-      prisma.appSetting.findUnique({ where: { key: PUBLIC_VOLUMETRIC_KEY } }),
-      prisma.appSetting.findUnique({ where: { key: PUBLIC_RATE_CALC_KEY } }),
-      prisma.appSetting.findUnique({ where: { key: PUBLIC_MID_CODE_KEY } }),
-    ]);
+    const [remoteAreaRow, hsCodeRow, volumetricRow, rateCalcRow, midCodeRow, dutyTaxRow] =
+      await Promise.all([
+        prisma.appSetting.findUnique({ where: { key: PUBLIC_REMOTE_AREA_KEY } }),
+        prisma.appSetting.findUnique({ where: { key: PUBLIC_HS_CODE_KEY } }),
+        prisma.appSetting.findUnique({ where: { key: PUBLIC_VOLUMETRIC_KEY } }),
+        prisma.appSetting.findUnique({ where: { key: PUBLIC_RATE_CALC_KEY } }),
+        prisma.appSetting.findUnique({ where: { key: PUBLIC_MID_CODE_KEY } }),
+        prisma.appSetting.findUnique({ where: { key: PUBLIC_DUTY_TAX_KEY } }),
+      ]);
 
     return {
       remoteAreaEnabled: remoteAreaRow?.value === "true",
@@ -30,6 +34,7 @@ export async function getPublicToolsFlags(): Promise<PublicToolsFlags> {
       volumetricEnabled: volumetricRow?.value === "true",
       rateCalculatorEnabled: rateCalcRow?.value === "true",
       midCodeEnabled: midCodeRow?.value === "true",
+      dutyTaxEnabled: dutyTaxRow?.value === "true",
     };
   } catch (e) {
     console.error("getPublicToolsFlags error", e);
@@ -39,6 +44,7 @@ export async function getPublicToolsFlags(): Promise<PublicToolsFlags> {
       volumetricEnabled: false,
       rateCalculatorEnabled: false,
       midCodeEnabled: false,
+      dutyTaxEnabled: false,
     };
   }
 }

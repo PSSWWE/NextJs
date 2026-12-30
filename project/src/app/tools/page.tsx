@@ -11,6 +11,7 @@ const TOOL_LINKS = [
   { href: "/tools/hs-code-checker", label: "HS code checker", key: "hsCode" as const },
   { href: "/tools/volumetric-calculator", label: "Chargeable & volumetric calculator", key: "volumetric" as const },
   { href: "/tools/mid-code-generator", label: "MID code generator", key: "midCode" as const },
+  { href: "/tools/duty-tax-estimator", label: "Duty & taxes estimator", key: "dutyTax" as const },
   { href: "/tracking", label: "Shipment tracking", key: "always" as const },
 ];
 
@@ -21,6 +22,7 @@ export default function ToolsPage() {
     volumetricEnabled: true,
     rateCalculatorEnabled: true,
     midCodeEnabled: true,
+    dutyTaxEnabled: true,
   });
 
   useEffect(() => {
@@ -35,6 +37,7 @@ export default function ToolsPage() {
           volumetricEnabled: data.volumetricEnabled !== false,
           rateCalculatorEnabled: data.rateCalculatorEnabled !== false,
           midCodeEnabled: data.midCodeEnabled !== false,
+          dutyTaxEnabled: data.dutyTaxEnabled !== false,
         });
       })
       .catch(() => { /* ignore */ });
@@ -47,6 +50,7 @@ export default function ToolsPage() {
     if (t.key === "volumetric") return flags.volumetricEnabled;
     if (t.key === "rateCalculator") return flags.rateCalculatorEnabled;
     if (t.key === "midCode") return flags.midCodeEnabled;
+    if (t.key === "dutyTax") return flags.dutyTaxEnabled;
     return true;
   });
 

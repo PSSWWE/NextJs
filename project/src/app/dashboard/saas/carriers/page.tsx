@@ -16,6 +16,7 @@ import {
   Globe,
   Info,
   KeyRound,
+  Landmark,
   MapPin,
   Plug,
   Plus,
@@ -84,7 +85,7 @@ interface CarrierDraft {
   testTracking: string;
 }
 
-type ToolKey = "remoteArea" | "hsCode" | "volumetric" | "rateCalculator" | "midCode";
+type ToolKey = "remoteArea" | "hsCode" | "volumetric" | "rateCalculator" | "midCode" | "dutyTax";
 type CarrierFilter = "all" | "live" | "sandbox" | "disabled" | "custom";
 type PageTab = "overview" | "carriers" | "tools";
 
@@ -557,6 +558,7 @@ function CarriersPageContent() {
     volumetric: false,
     rateCalculator: false,
     midCode: false,
+    dutyTax: false,
   });
   const [toolsLoaded, setToolsLoaded] = useState(false);
   const [savingTool, setSavingTool] = useState<ToolKey | null>(null);
@@ -573,6 +575,7 @@ function CarriersPageContent() {
           volumetric: Boolean(json.volumetricEnabled),
           rateCalculator: Boolean(json.rateCalculatorEnabled),
           midCode: Boolean(json.midCodeEnabled),
+          dutyTax: Boolean(json.dutyTaxEnabled),
         });
       })
       .catch(() => { /* ignore */ })
@@ -597,7 +600,9 @@ function CarriersPageContent() {
               ? { volumetricEnabled: val }
               : tool === "midCode"
                 ? { midCodeEnabled: val }
-                : { rateCalculatorEnabled: val };
+                : tool === "dutyTax"
+                  ? { dutyTaxEnabled: val }
+                  : { rateCalculatorEnabled: val };
       const res = await fetch("/api/public-tools", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -615,6 +620,7 @@ function CarriersPageContent() {
         volumetric: Boolean(json.volumetricEnabled),
         rateCalculator: Boolean(json.rateCalculatorEnabled),
         midCode: Boolean(json.midCodeEnabled),
+        dutyTax: Boolean(json.dutyTaxEnabled),
       });
       window.dispatchEvent(new Event("publicToolsUpdated"));
       toast.success("Public tool status saved.");
@@ -825,6 +831,16 @@ function CarriersPageContent() {
       Icon: Factory,
       accent: "bg-violet-500",
       iconBg: "bg-violet-50 text-violet-600 dark:bg-violet-950/50 dark:text-violet-400",
+    },
+    {
+      key: "dutyTax",
+      title: "Duty & Taxes Estimator",
+      toggleLabel: "Show on landing page Tools menu",
+      description: "Estimate customs duties, VAT/GST, de minimis rules, MPF/HMF, and landed cost.",
+      path: "/tools/duty-tax-estimator",
+      Icon: Landmark,
+      accent: "bg-teal-500",
+      iconBg: "bg-teal-50 text-teal-600 dark:bg-teal-950/50 dark:text-teal-400",
     },
   ];
 

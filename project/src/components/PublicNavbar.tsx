@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { ArrowRight, Calculator, ChevronDown, Factory, FileCode2, MapPin, Menu, Scale, X } from "lucide-react";
+import { ArrowRight, Calculator, ChevronDown, Factory, FileCode2, Landmark, MapPin, Menu, Scale, X } from "lucide-react";
 
 const NAV_LINKS = [
   { href: "/#features", label: "Capabilities" },
@@ -20,6 +20,7 @@ type ToolsFlags = {
   volumetricEnabled: boolean;
   rateCalculatorEnabled: boolean;
   midCodeEnabled: boolean;
+  dutyTaxEnabled: boolean;
 };
 
 export default function PublicNavbar() {
@@ -35,6 +36,7 @@ export default function PublicNavbar() {
     volumetricEnabled: false,
     rateCalculatorEnabled: false,
     midCodeEnabled: false,
+    dutyTaxEnabled: false,
   });
   const toolsRef = useRef<HTMLDivElement>(null);
 
@@ -60,6 +62,7 @@ export default function PublicNavbar() {
             volumetricEnabled: Boolean(data.volumetricEnabled),
             rateCalculatorEnabled: Boolean(data.rateCalculatorEnabled),
             midCodeEnabled: Boolean(data.midCodeEnabled),
+            dutyTaxEnabled: Boolean(data.dutyTaxEnabled),
           });
         })
         .catch(() => { /* ignore */ });
@@ -146,6 +149,17 @@ export default function PublicNavbar() {
           },
         ]
       : []),
+    ...(toolsFlags.dutyTaxEnabled
+      ? [
+          {
+            href: "/tools/duty-tax-estimator",
+            label: "Duty & Taxes Estimator",
+            description: "Customs duties, VAT/GST & landed cost",
+            icon: Landmark,
+            iconCls: "text-teal-600 bg-teal-50",
+          },
+        ]
+      : []),
   ];
 
   const isToolsActive =
@@ -153,7 +167,8 @@ export default function PublicNavbar() {
     pathname.startsWith("/tools/hs-code-checker") ||
     pathname.startsWith("/tools/volumetric-calculator") ||
     pathname.startsWith("/tools/rate-calculator") ||
-    pathname.startsWith("/tools/mid-code-generator");
+    pathname.startsWith("/tools/mid-code-generator") ||
+    pathname.startsWith("/tools/duty-tax-estimator");
 
   const headerClass = isHome
     ? `fixed top-0 left-0 right-0 z-50 w-full transition-[background-color,border-color,box-shadow,backdrop-filter] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${

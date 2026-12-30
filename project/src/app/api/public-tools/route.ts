@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { createHandler, ok } from "@/lib/api/handler";
 import {
   getPublicToolsFlags,
+  PUBLIC_DUTY_TAX_KEY,
   PUBLIC_HS_CODE_KEY,
   PUBLIC_MID_CODE_KEY,
   PUBLIC_RATE_CALC_KEY,
@@ -23,6 +24,7 @@ export const POST = createHandler(
     const hasVolumetric = typeof body?.volumetricEnabled === "boolean";
     const hasRateCalculator = typeof body?.rateCalculatorEnabled === "boolean";
     const hasMidCode = typeof body?.midCodeEnabled === "boolean";
+    const hasDutyTax = typeof body?.dutyTaxEnabled === "boolean";
 
     if (hasRemoteArea) {
       const value = body.remoteAreaEnabled ? "true" : "false";
@@ -61,6 +63,14 @@ export const POST = createHandler(
       await prisma.appSetting.upsert({
         where: { key: PUBLIC_MID_CODE_KEY },
         create: { key: PUBLIC_MID_CODE_KEY, value },
+        update: { value },
+      });
+    }
+    if (hasDutyTax) {
+      const value = body.dutyTaxEnabled ? "true" : "false";
+      await prisma.appSetting.upsert({
+        where: { key: PUBLIC_DUTY_TAX_KEY },
+        create: { key: PUBLIC_DUTY_TAX_KEY, value },
         update: { value },
       });
     }
