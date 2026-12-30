@@ -8,9 +8,9 @@ import { PublicToolShell } from "@/components/shared/PublicToolShell";
 const TOOL_LINKS = [
   { href: "/tools/rate-calculator", label: "Rate calculation & comparison", key: "rateCalculator" as const },
   { href: "/tools/remote-area-lookup", label: "Remote area lookup", key: "remoteArea" as const },
+  { href: "/tools/mid-code-generator", label: "MID code generator", key: "midCode" as const },
   { href: "/tools/hs-code-checker", label: "HS code checker", key: "hsCode" as const },
   { href: "/tools/volumetric-calculator", label: "Chargeable & volumetric calculator", key: "volumetric" as const },
-  { href: "/tools/mid-code-generator", label: "MID code generator", key: "midCode" as const },
   { href: "/tools/duty-tax-estimator", label: "Duty & taxes estimator", key: "dutyTax" as const },
   { href: "/tracking", label: "Shipment tracking", key: "always" as const },
 ];

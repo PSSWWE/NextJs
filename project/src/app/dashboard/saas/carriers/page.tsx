@@ -803,6 +803,16 @@ function CarriersPageContent() {
       iconBg: "bg-sky-50 text-sky-600 dark:bg-sky-950/50 dark:text-sky-400",
     },
     {
+      key: "midCode",
+      title: "MID Code Generator",
+      toggleLabel: "Show on landing page Tools menu",
+      description: "Dynamic U.S. CBP Manufacturer Identification Code generator with batch CSV mode.",
+      path: "/tools/mid-code-generator",
+      Icon: Factory,
+      accent: "bg-violet-500",
+      iconBg: "bg-violet-50 text-violet-600 dark:bg-violet-950/50 dark:text-violet-400",
+    },
+    {
       key: "hsCode",
       title: "HS Code Checker",
       toggleLabel: "Show on landing page Tools menu",
@@ -821,16 +831,6 @@ function CarriersPageContent() {
       Icon: Calculator,
       accent: "bg-emerald-500",
       iconBg: "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400",
-    },
-    {
-      key: "midCode",
-      title: "MID Code Generator",
-      toggleLabel: "Show on landing page Tools menu",
-      description: "Dynamic U.S. CBP Manufacturer Identification Code generator with batch CSV mode.",
-      path: "/tools/mid-code-generator",
-      Icon: Factory,
-      accent: "bg-violet-500",
-      iconBg: "bg-violet-50 text-violet-600 dark:bg-violet-950/50 dark:text-violet-400",
     },
     {
       key: "dutyTax",

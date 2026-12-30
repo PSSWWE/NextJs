@@ -116,6 +116,17 @@ export default function PublicNavbar() {
           },
         ]
       : []),
+    ...(toolsFlags.midCodeEnabled
+      ? [
+          {
+            href: "/tools/mid-code-generator",
+            label: "MID Code Generator",
+            description: "U.S. CBP Manufacturer Identification Code",
+            icon: Factory,
+            iconCls: "text-violet-600 bg-violet-50",
+          },
+        ]
+      : []),
     ...(toolsFlags.hsCodeEnabled
       ? [
           {
@@ -135,17 +146,6 @@ export default function PublicNavbar() {
             description: "Chargeable weight, CBM & ratio comparison",
             icon: Calculator,
             iconCls: "text-emerald-600 bg-emerald-50",
-          },
-        ]
-      : []),
-    ...(toolsFlags.midCodeEnabled
-      ? [
-          {
-            href: "/tools/mid-code-generator",
-            label: "MID Code Generator",
-            description: "U.S. CBP Manufacturer Identification Code",
-            icon: Factory,
-            iconCls: "text-violet-600 bg-violet-50",
           },
         ]
       : []),
