@@ -11,6 +11,7 @@ import {
   formatSurchargeBadgeValue,
   formatSurchargeSummaryText,
   formatSurchargeTooltipText,
+  formatTileSurchargeValue,
   getCountrySearchAliases,
   isCityMatch,
   isDomesticOnlySurcharge,
@@ -332,6 +333,19 @@ describe("formatSurchargeBadgeValue & formatSurchargeSummaryText", () => {
     expect(formatCompactSurchargeValue("Delivery Area Surcharge - Extended")).toBe("Delivery Ext");
     expect(formatCompactSurchargeValue("Remote Pickup Area Surcharge** (US48)")).toBe("Remote (US48)**");
     expect(formatCompactSurchargeValue("Remote Area Surcharge - Extended (AK)")).toBe("Remote Ext (AK)");
+
+    expect(formatTileSurchargeValue(null)).toBe("—");
+    expect(formatTileSurchargeValue("Yes")).toBe("Applies");
+    expect(formatTileSurchargeValue("Pickup Area Surcharge - Extended")).toBe("Pickup Area Surcharge-Ext");
+    expect(formatTileSurchargeValue("Delivery Area Surcharge - Extended")).toBe("Delivery Area Surcharge-Ext");
+    expect(formatTileSurchargeValue("Pickup Area Surcharge")).toBe("Pickup Area Surcharge");
+    expect(formatTileSurchargeValue("Delivery Area Surcharge")).toBe("Delivery Area Surcharge");
+    expect(formatTileSurchargeValue("Remote Pickup Area Surcharge** (US48)")).toBe(
+      "Remote Pickup Area Surcharge** (US48)"
+    );
+    expect(formatTileSurchargeValue("Remote Area Surcharge - Extended (AK)")).toBe(
+      "Remote Area Surcharge-Ext (AK)"
+    );
   });
 
   it("formats, parses, aggregates, and renders FedEx Parcel & Freight tiers cleanly", () => {

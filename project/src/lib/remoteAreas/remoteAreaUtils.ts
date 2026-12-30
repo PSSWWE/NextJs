@@ -594,6 +594,25 @@ export function formatCompactSurchargeValue(value: string | null | undefined): s
   return domesticOnly ? `${shortened}**` : shortened;
 }
 
+/**
+ * Formats full-width carrier result tile labels for Origin / Destination rows.
+ * Keeps descriptive names readable (e.g. "Pickup Area Surcharge-Ext", "Delivery Area Surcharge-Ext")
+ * while preserving "**" domestic-only markers.
+ */
+export function formatTileSurchargeValue(value: string | null | undefined): string {
+  const tiered = parseServiceTierSurcharge(value);
+  if (tiered.hasServiceTiers) {
+    return formatCompactSurchargeValue(value);
+  }
+  const badge = formatSurchargeBadgeValue(value);
+  if (badge === "None") return "—";
+  if (badge === "Applies") return "Applies";
+  return badge
+    .replace(/\s*-\s*Extended\b/gi, "-Ext")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 /** Formats full hover tooltip copy for Origin (Pickup) and Destination (Delivery) surcharge pills. */
 export function formatSurchargeTooltipText(
   directionLabel: string,

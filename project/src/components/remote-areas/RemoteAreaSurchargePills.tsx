@@ -4,6 +4,7 @@ import {
   classifySurchargeKind,
   formatCompactSurchargeValue,
   formatSurchargeTooltipText,
+  formatTileSurchargeValue,
   resolveDirectionSurchargeTiers,
 } from "@/lib/remoteAreas/remoteAreaUtils";
 
@@ -108,8 +109,10 @@ export function RemoteAreaSurchargePills({
         ? "border-sky-300/90 bg-sky-50/90 text-sky-900 dark:border-sky-600/60 dark:bg-sky-950/40 dark:text-sky-200"
         : "border-slate-200/80 bg-slate-50/70 text-slate-400 dark:border-slate-700/70 dark:bg-slate-800/40 dark:text-slate-500";
 
+  const rowPad = compact ? "px-1.5 py-0.5" : "px-2 py-0.5";
+  const textSize = compact ? "text-[10px]" : "text-[10px]";
+
   if (isTiered) {
-    const rowPad = compact ? "px-1.5 py-0.5" : "px-2 py-0.5";
     return (
       <div className="flex flex-col gap-1 pt-0.5 text-[10px]">
         <div
@@ -177,29 +180,28 @@ export function RemoteAreaSurchargePills({
     );
   }
 
-  const pillPad = compact ? "px-1.5 py-0.5" : "px-2 py-1";
-  const textSize = compact ? "text-[10px]" : "text-[11px]";
-
   return (
-    <div className={`grid grid-cols-2 ${compact ? "gap-1" : "gap-1.5"} pt-0.5 ${textSize}`}>
+    <div className={`flex flex-col gap-1 pt-0.5 ${textSize}`}>
       <div
         title={fullOriginTooltip}
-        className={`flex items-center justify-between gap-1 rounded-md border ${pillPad} min-w-0 leading-tight ${originRowClass}`}
+        className={`flex items-center justify-between gap-2 rounded-md border ${rowPad} min-w-0 leading-4 ${originRowClass}`}
       >
-        <span className="text-[10px] font-semibold uppercase tracking-wide opacity-80 shrink-0">
+        <span className="font-semibold uppercase tracking-wide opacity-80 shrink-0">
           Origin
         </span>
-        <span className="font-bold truncate">{formatCompactSurchargeValue(originSurcharge)}</span>
+        <span className="font-bold text-right truncate">
+          {formatTileSurchargeValue(originSurcharge)}
+        </span>
       </div>
       <div
         title={fullDestTooltip}
-        className={`flex items-center justify-between gap-1 rounded-md border ${pillPad} min-w-0 leading-tight ${destRowClass}`}
+        className={`flex items-center justify-between gap-2 rounded-md border ${rowPad} min-w-0 leading-4 ${destRowClass}`}
       >
-        <span className="text-[10px] font-semibold uppercase tracking-wide opacity-80 shrink-0">
+        <span className="font-semibold uppercase tracking-wide opacity-80 shrink-0">
           Dest
         </span>
-        <span className="font-bold truncate">
-          {formatCompactSurchargeValue(destinationSurcharge)}
+        <span className="font-bold text-right truncate">
+          {formatTileSurchargeValue(destinationSurcharge)}
         </span>
       </div>
     </div>
