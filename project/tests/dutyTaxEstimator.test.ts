@@ -11,8 +11,9 @@ import {
 } from "../src/lib/tools/dutyTaxEstimator";
 
 describe("dutyTaxEstimator", () => {
-  it("applies US FOB valuation and de minimis exemption under $800", () => {
-    const under = estimateDutyAndTaxes({
+  it("applies US FOB valuation, FY2027 MPF/HMF, and optional de minimis override", () => {
+    // Default 2026 US profile reflects suspended blanket Section 321 $800 exemption
+    const defaultSmall = estimateDutyAndTaxes({
       originCountry: "PK",
       destinationCountry: "US",
       invoiceCurrency: "USD",
@@ -26,17 +27,34 @@ describe("dutyTaxEstimator", () => {
         { id: "1", description: "Cotton T-Shirts", hsCode: "6109.10", quantity: 10, unitPrice: 25 },
       ],
     });
+    assert.equal(defaultSmall.valuationBasis, "FOB");
+    assert.equal(defaultSmall.customsValueInvoice, 250);
+    assert.equal(defaultSmall.dutyExemptByDeMinimis, false);
+    assert.equal(defaultSmall.customsDutyDest, 30); // 12% of $250
+    assert.equal(defaultSmall.mpfFeeDest, 34.58); // FY2027 min MPF floor
+    assert.equal(defaultSmall.payerRole, "Receiver / Importer");
 
-    assert.equal(under.valuationBasis, "FOB");
-    assert.equal(under.customsValueInvoice, 250);
-    assert.equal(under.dutyExemptByDeMinimis, true);
-    assert.equal(under.taxExemptByDeMinimis, true);
-    assert.equal(under.customsDutyDest, 0);
-    assert.equal(under.mpfFeeDest, 0);
-    assert.equal(under.hmfFeeDest, 0);
-    assert.equal(under.payerRole, "Receiver / Importer");
+    // Eligible Section 321 shipment via explicit custom override
+    const exemptOverride = estimateDutyAndTaxes({
+      originCountry: "PK",
+      destinationCountry: "US",
+      invoiceCurrency: "USD",
+      incoterm: "DAP",
+      transportMode: "air",
+      purpose: "commercial",
+      freightCost: 60,
+      insuranceMode: "flat",
+      insuranceValue: 10,
+      customDutyDeMinimisOverride: 800,
+      items: [
+        { id: "1", description: "Cotton T-Shirts", hsCode: "6109.10", quantity: 10, unitPrice: 25 },
+      ],
+    });
+    assert.equal(exemptOverride.dutyExemptByDeMinimis, true);
+    assert.equal(exemptOverride.customsDutyDest, 0);
+    assert.equal(exemptOverride.mpfFeeDest, 0);
 
-    // Above $800 by sea freight triggers duty, MPF (min clamp), and HMF (0.125%)
+    // Above $800 by sea freight triggers duty, FY2027 MPF (min clamp), and HMF (0.125%)
     const overSea = estimateDutyAndTaxes({
       originCountry: "CN",
       destinationCountry: "US",
@@ -57,13 +75,13 @@ describe("dutyTaxEstimator", () => {
     assert.equal(overSea.customsValueDest, 2000);
     assert.equal(overSea.customsDutyDest, 240); // 12% of $2000
     assert.equal(overSea.additionalTariffDest, 200); // 10% of $2000
-    assert.equal(overSea.mpfFeeDest, 32.71); // min MPF clamp
+    assert.equal(overSea.mpfFeeDest, 34.58); // FY2027 min MPF clamp
     assert.equal(overSea.hmfFeeDest, 2.5); // 0.125% of $2000
     assert.equal(overSea.payerRole, "Shipper / Seller");
     assert.ok(overSea.tradeBlocNotice?.includes("Section 301"));
   });
 
-  it("handles UK and EU CIF valuation with VAT from 0 and duty threshold", () => {
+  it("handles UK £135, EU Reg. 2026/382 €3/line flat duty, and Thailand 0 THB threshold", () => {
     const ukLow = estimateDutyAndTaxes({
       originCountry: "PK",
       destinationCountry: "GB",
@@ -86,6 +104,30 @@ describe("dutyTaxEstimator", () => {
     assert.equal(ukLow.customsDutyDest, 0);
     assert.equal(ukLow.vatOrTaxDest, 25); // 20% of 125
 
+    // EU Reg. 2026/382 (eff. July 1, 2026): <= EUR 150 gets EUR 3/line flat duty + VAT from EUR 0
+    const euLow = estimateDutyAndTaxes({
+      originCountry: "PK",
+      destinationCountry: "DE",
+      invoiceCurrency: "EUR",
+      incoterm: "DAP",
+      transportMode: "air",
+      purpose: "commercial",
+      freightCost: 20,
+      insuranceMode: "flat",
+      insuranceValue: 0,
+      items: [
+        { id: "1", description: "T-Shirts", hsCode: "6109.10", quantity: 2, unitPrice: 30 },
+        { id: "2", description: "Socks", hsCode: "6115.95", quantity: 4, unitPrice: 10 },
+      ],
+    });
+    assert.equal(euLow.customsValueDest, 120);
+    assert.equal(euLow.lowValueFlatDutyApplied, true);
+    assert.equal(euLow.lowValueFlatDutyTotalDest, 6); // 2 lines x EUR 3
+    assert.equal(euLow.customsDutyDest, 6);
+    assert.equal(euLow.taxableBaseDest, 126);
+    assert.equal(euLow.vatOrTaxDest, 23.94); // 19% of 126
+
+    // EU > EUR 150 applies standard HS chapter duty rate
     const euHigh = estimateDutyAndTaxes({
       originCountry: "US",
       destinationCountry: "DE",
@@ -101,13 +143,30 @@ describe("dutyTaxEstimator", () => {
       ],
     });
 
-    // Goods = 200, Freight = 50, Insurance = 4 => CIF = 254
+    assert.equal(euHigh.lowValueFlatDutyApplied, false);
     assert.equal(euHigh.customsValueDest, 254);
     assert.equal(euHigh.dutyExemptByDeMinimis, false);
     assert.equal(euHigh.customsDutyDest, 35.56); // 14% of 254
-    // Taxable base = 254 + 35.56 = 289.56; 19% VAT = 55.02
     assert.equal(euHigh.taxableBaseDest, 289.56);
     assert.equal(euHigh.vatOrTaxDest, 55.02);
+
+    // Thailand: THB 1,500 exemption abolished
+    const thLow = estimateDutyAndTaxes({
+      originCountry: "CN",
+      destinationCountry: "TH",
+      invoiceCurrency: "THB",
+      incoterm: "DAP",
+      transportMode: "air",
+      purpose: "commercial",
+      freightCost: 100,
+      insuranceMode: "flat",
+      insuranceValue: 0,
+      items: [{ id: "1", description: "Phone Case", hsCode: "3926.90", quantity: 1, unitPrice: 500 }],
+    });
+    assert.equal(thLow.dutyExemptByDeMinimis, false);
+    assert.equal(thLow.taxExemptByDeMinimis, false);
+    assert.ok(thLow.customsDutyDest > 0);
+    assert.ok(thLow.vatOrTaxDest > 0);
   });
 
   it("allocates multi-item freight/insurance and handles preferential FTA & intra-EU", () => {

@@ -21,6 +21,9 @@ export type TransportMode = "air" | "sea" | "road";
 export type Incoterm = "DAP" | "DDP" | "DDU" | "CIF" | "CFR" | "FOB" | "EXW";
 export type ShipmentPurpose = "commercial" | "personal_gift" | "sample";
 
+/** Date when built-in country baseline profiles were last reviewed against published rules. */
+export const DUTY_RULES_LAST_REVIEWED = "2026-12-30";
+
 export interface CountryDutyProfile {
   isoCode: string;
   name: string;
@@ -32,6 +35,10 @@ export interface CountryDutyProfile {
   deMinimisDuty: number;
   /** Import VAT / GST de minimis threshold in local currency (0 = taxed from first unit). */
   deMinimisTax: number;
+  /** Optional EU-style low-value consignment cap in local currency where a flat duty per line applies. */
+  lowValueDutyThreshold?: number;
+  /** Temporary flat-rate customs duty per declaration line when customsValue <= lowValueDutyThreshold. */
+  lowValueFlatDutyPerLine?: number;
   /** Optional higher gift exemption for duty in local currency (informational/personal). */
   giftDeMinimisDuty?: number;
   /** Whether customs duty is assessed on goods value only (FOB) or goods + freight + insurance (CIF). */
@@ -95,6 +102,10 @@ export interface DutyTaxEstimatorInput {
   preferentialOrigin?: boolean;
   /** Optional override: global additional tariff % (e.g. origin-based surtax). */
   globalExtraTariffRate?: number | null;
+  /** Optional override: custom duty de minimis threshold in destination currency (e.g. 800 for eligible US Section 321). */
+  customDutyDeMinimisOverride?: number | null;
+  /** Optional live FX table (units per 1 USD) fetched from `/api/public/fx-rates`. */
+  liveFxTable?: Readonly<Record<string, number>> | null;
 }
 
 export interface DutyTaxLineResult {
@@ -147,6 +158,8 @@ export interface DutyTaxEstimatorResult {
   customsValueDest: number;
   dutyExemptByDeMinimis: boolean;
   taxExemptByDeMinimis: boolean;
+  lowValueFlatDutyApplied: boolean;
+  lowValueFlatDutyTotalDest: number;
   dutyThresholdDest: number;
   taxThresholdDest: number;
   customsDutyDest: number;
@@ -224,13 +237,18 @@ export const INDICATIVE_FX_PER_USD: Readonly<Record<string, number>> = {
 
 export const SUPPORTED_CURRENCIES: readonly string[] = Object.keys(INDICATIVE_FX_PER_USD);
 
-/** Currency conversion helper using indicative FX table (or fallback 1:1 if unknown). */
-export function getIndicativeFxRate(fromCurrency: string, toCurrency: string): number {
+/** Currency conversion helper using live FX table (when provided) or static indicative snapshot. */
+export function getIndicativeFxRate(
+  fromCurrency: string,
+  toCurrency: string,
+  fxTable?: Readonly<Record<string, number>> | null
+): number {
   const from = fromCurrency.trim().toUpperCase();
   const to = toCurrency.trim().toUpperCase();
   if (!from || !to || from === to) return 1;
-  const fromPerUsd = INDICATIVE_FX_PER_USD[from];
-  const toPerUsd = INDICATIVE_FX_PER_USD[to];
+  const table = fxTable ?? INDICATIVE_FX_PER_USD;
+  const fromPerUsd = table[from] ?? INDICATIVE_FX_PER_USD[from];
+  const toPerUsd = table[to] ?? INDICATIVE_FX_PER_USD[to];
   if (!fromPerUsd || !toPerUsd) return 1;
   return toPerUsd / fromPerUsd;
 }
@@ -242,23 +260,28 @@ const EU_MEMBER_CODES = new Set([
 ]);
 
 function makeEuProfile(isoCode: string, name: string, standardTaxRate: number, currency = "EUR"): CountryDutyProfile {
+  const eurToLocal = currency === "EUR" ? 1 : getIndicativeFxRate("EUR", currency);
+  const lowValueCap = currency === "EUR" ? 150 : Math.round(150 * eurToLocal);
+  const flatDutyPerLine = currency === "EUR" ? 3 : round2(3 * eurToLocal);
   return {
     isoCode,
     name,
     currency,
     taxName: "VAT",
     standardTaxRate,
-    deMinimisDuty: currency === "EUR" ? 150 : Math.round(150 * getIndicativeFxRate("EUR", currency)),
+    deMinimisDuty: 0,
     deMinimisTax: 0,
+    lowValueDutyThreshold: lowValueCap,
+    lowValueFlatDutyPerLine: flatDutyPerLine,
     valuationBasis: "CIF",
     taxIncludesDuty: true,
-    brokerageFee: currency === "EUR" ? 14 : Math.round(14 * getIndicativeFxRate("EUR", currency)),
-    note: `EU collects ${standardTaxRate}% VAT from 0 value; customs duty applies above ~EUR 150 (CIF basis).`,
+    brokerageFee: currency === "EUR" ? 14 : Math.round(14 * eurToLocal),
+    note: `Indicative (Reg. EU 2026/382, eff. July 1, 2026): €150 duty exemption removed — temporary €3/line flat duty applies on B2C consignments ≤ €150; ${standardTaxRate}% VAT applies from €0 (CIF basis).`,
   };
 }
 
 /**
- * Curated destination country duty & tax profiles (headline indicative rules).
+ * Curated destination country duty & tax profiles (headline indicative rules, reviewed 2026-12-30).
  * Unlisted ISO-2 countries fall back cleanly to `getCountryDutyProfile()`.
  */
 export const COUNTRY_DUTY_PROFILES: Readonly<Record<string, CountryDutyProfile>> = {
@@ -268,16 +291,16 @@ export const COUNTRY_DUTY_PROFILES: Readonly<Record<string, CountryDutyProfile>>
     currency: "USD",
     taxName: "Import Tax",
     standardTaxRate: 0,
-    deMinimisDuty: 800,
-    deMinimisTax: 800,
+    deMinimisDuty: 0,
+    deMinimisTax: 0,
     valuationBasis: "FOB",
     taxIncludesDuty: false,
     brokerageFee: 15,
     mpfRate: 0.003464,
-    mpfMin: 32.71,
-    mpfMax: 634.62,
+    mpfMin: 34.58,
+    mpfMax: 670.86,
     hmfRate: 0.00125,
-    note: "FOB valuation. No federal import VAT (state sales/use tax excluded). Origin-based tariffs (e.g. Section 301) may apply separately.",
+    note: "FOB valuation. FY2027 MPF (eff. Oct 1, 2026): 0.3464% (min $34.58, max $670.86) + 0.125% sea HMF. Section 321 $800 de minimis has been widely suspended/changed — override threshold only if eligible. State sales tax excluded.",
   },
   GB: {
     isoCode: "GB",
@@ -305,7 +328,7 @@ export const COUNTRY_DUTY_PROFILES: Readonly<Record<string, CountryDutyProfile>>
     valuationBasis: "FOB",
     taxIncludesDuty: true,
     brokerageFee: 18,
-    note: "FOB valuation. 5% federal GST shown; provincial HST/PST (up to 15% total) varies by province. USMCA courier shipments may qualify for higher thresholds.",
+    note: "FOB valuation. 5% federal GST shown (provincial HST/PST up to 15% varies). Courier thresholds: CAD 40 (duty/tax-free) and CAD 150 (duty-free under CUSMA/USMCA from US/MX).",
   },
   AU: {
     isoCode: "AU",
@@ -539,12 +562,12 @@ export const COUNTRY_DUTY_PROFILES: Readonly<Record<string, CountryDutyProfile>>
     currency: "THB",
     taxName: "VAT",
     standardTaxRate: 7,
-    deMinimisDuty: 1500,
+    deMinimisDuty: 0,
     deMinimisTax: 0,
     valuationBasis: "CIF",
     taxIncludesDuty: true,
     brokerageFee: 250,
-    note: "7% VAT applies on low-value imports; customs duty generally applies above THB 1,500 CIF.",
+    note: "Thailand abolished the THB 1,500 online-import exemption; 7% VAT and applicable customs duties apply from THB 1 (CIF basis).",
   },
   TR: {
     isoCode: "TR",
@@ -780,7 +803,7 @@ export function estimateDutyAndTaxes(
     input.fxRateOverride > 0;
   const fxRateUsed = fxIsOverride
     ? input.fxRateOverride!
-    : getIndicativeFxRate(invoiceCurrency, destCurrency);
+    : getIndicativeFxRate(invoiceCurrency, destCurrency, input.liveFxTable);
 
   const toDest = (inv: number) => inv * fxRateUsed;
   const toInv = (dest: number) => (fxRateUsed > 0 ? dest / fxRateUsed : dest);
@@ -805,9 +828,13 @@ export function estimateDutyAndTaxes(
   const customsValueDest = round2(toDest(customsValueInvoice));
 
   const effectiveDutyThreshold =
-    input.purpose === "personal_gift" && typeof profile.giftDeMinimisDuty === "number"
-      ? profile.giftDeMinimisDuty
-      : profile.deMinimisDuty;
+    typeof input.customDutyDeMinimisOverride === "number" &&
+    Number.isFinite(input.customDutyDeMinimisOverride) &&
+    input.customDutyDeMinimisOverride >= 0
+      ? input.customDutyDeMinimisOverride
+      : input.purpose === "personal_gift" && typeof profile.giftDeMinimisDuty === "number"
+        ? profile.giftDeMinimisDuty
+        : profile.deMinimisDuty;
   const effectiveTaxThreshold = profile.deMinimisTax;
 
   const dutyExemptByDeMinimis =
@@ -821,9 +848,23 @@ export function estimateDutyAndTaxes(
       : profile.standardTaxRate;
 
   const isIntraEu = EU_MEMBER_CODES.has(originIso) && EU_MEMBER_CODES.has(destIso) && originIso !== destIso;
+  const hasExplicitDutyOverride =
+    (typeof input.globalDutyRateOverride === "number" && Number.isFinite(input.globalDutyRateOverride)) ||
+    validItems.some((it) => typeof it.dutyRateOverride === "number" && Number.isFinite(it.dutyRateOverride));
+  const lowValueFlatDutyApplied = Boolean(
+    !isIntraEu &&
+      !input.preferentialOrigin &&
+      !dutyExemptByDeMinimis &&
+      !hasExplicitDutyOverride &&
+      typeof profile.lowValueDutyThreshold === "number" &&
+      typeof profile.lowValueFlatDutyPerLine === "number" &&
+      customsValueDest > 0 &&
+      customsValueDest <= profile.lowValueDutyThreshold
+  );
 
   let customsDutyDestRaw = 0;
   let additionalTariffDestRaw = 0;
+  let lowValueFlatDutyTotalRaw = 0;
 
   const lineDrafts = validItems.map((item) => {
     const lineGoodsInv = item.quantity * item.unitPrice;
@@ -838,17 +879,26 @@ export function estimateDutyAndTaxes(
 
     const suggested = resolveIndicativeDutyRate(item.hsCode, item.category);
     let dutyRatePct: number;
+    let dutyAmtDest: number;
     if (isIntraEu || input.preferentialOrigin) {
       dutyRatePct = 0;
-    } else if (typeof item.dutyRateOverride === "number" && Number.isFinite(item.dutyRateOverride)) {
-      dutyRatePct = clampPct(item.dutyRateOverride);
-    } else if (
-      typeof input.globalDutyRateOverride === "number" &&
-      Number.isFinite(input.globalDutyRateOverride)
-    ) {
-      dutyRatePct = clampPct(input.globalDutyRateOverride);
+      dutyAmtDest = 0;
+    } else if (lowValueFlatDutyApplied) {
+      dutyAmtDest = profile.lowValueFlatDutyPerLine!;
+      lowValueFlatDutyTotalRaw += dutyAmtDest;
+      dutyRatePct = lineCustomsDest > 0 ? (dutyAmtDest / lineCustomsDest) * 100 : 0;
     } else {
-      dutyRatePct = suggested.rate;
+      if (typeof item.dutyRateOverride === "number" && Number.isFinite(item.dutyRateOverride)) {
+        dutyRatePct = clampPct(item.dutyRateOverride);
+      } else if (
+        typeof input.globalDutyRateOverride === "number" &&
+        Number.isFinite(input.globalDutyRateOverride)
+      ) {
+        dutyRatePct = clampPct(input.globalDutyRateOverride);
+      } else {
+        dutyRatePct = suggested.rate;
+      }
+      dutyAmtDest = dutyExemptByDeMinimis ? 0 : (lineCustomsDest * dutyRatePct) / 100;
     }
 
     const extraTariffRatePct =
@@ -856,7 +906,6 @@ export function estimateDutyAndTaxes(
         ? clampPct(item.extraTariffRate)
         : clampPct(input.globalExtraTariffRate);
 
-    const dutyAmtDest = dutyExemptByDeMinimis ? 0 : (lineCustomsDest * dutyRatePct) / 100;
     const extraAmtDest = dutyExemptByDeMinimis ? 0 : (lineCustomsDest * extraTariffRatePct) / 100;
 
     customsDutyDestRaw += dutyAmtDest;
@@ -880,6 +929,7 @@ export function estimateDutyAndTaxes(
 
   const customsDutyDest = round2(customsDutyDestRaw);
   const additionalTariffDest = round2(additionalTariffDestRaw);
+  const lowValueFlatDutyTotalDest = round2(lowValueFlatDutyTotalRaw);
 
   // U.S.-style MPF & HMF import fees (only when applicable above duty de minimis)
   let mpfFeeDest = 0;
@@ -1028,7 +1078,9 @@ export function estimateDutyAndTaxes(
     `Customs Valuation (${valuationBasis}): ${invoiceCurrency} ${customsValueInvoice.toFixed(2)} × ${fxRateUsed.toFixed(4)} = ${destCurrency} ${customsValueDest.toFixed(2)}`,
     dutyExemptByDeMinimis
       ? `Customs Duty: Exempt (customs value ≤ ${destCurrency} ${effectiveDutyThreshold.toFixed(2)} de minimis)`
-      : `Customs Duty & Extra Tariffs: ${destCurrency} ${customsDutyDest.toFixed(2)} + ${additionalTariffDest.toFixed(2)}`,
+      : lowValueFlatDutyApplied
+        ? `Customs Duty (EU Reg. 2026/382 flat rate ≤ ${destCurrency} ${profile.lowValueDutyThreshold}): ${validItems.length} line(s) × ${destCurrency} ${profile.lowValueFlatDutyPerLine?.toFixed(2)} = ${destCurrency} ${lowValueFlatDutyTotalDest.toFixed(2)}`
+        : `Customs Duty & Extra Tariffs: ${destCurrency} ${customsDutyDest.toFixed(2)} + ${additionalTariffDest.toFixed(2)}`,
     taxExemptByDeMinimis
       ? `${profile.taxName}: Exempt (customs value ≤ ${destCurrency} ${effectiveTaxThreshold.toFixed(2)} de minimis)`
       : `${profile.taxName} (${taxRateUsedPct}% on ${profile.taxIncludesDuty ? "customs value + duty" : "customs value"}): ${destCurrency} ${taxableBaseDest.toFixed(2)} × ${taxRateUsedPct}% = ${destCurrency} ${vatOrTaxDest.toFixed(2)}`,
@@ -1074,6 +1126,8 @@ export function estimateDutyAndTaxes(
     customsValueDest,
     dutyExemptByDeMinimis,
     taxExemptByDeMinimis,
+    lowValueFlatDutyApplied,
+    lowValueFlatDutyTotalDest,
     dutyThresholdDest: effectiveDutyThreshold,
     taxThresholdDest: effectiveTaxThreshold,
     customsDutyDest,

@@ -36,6 +36,7 @@ import { Label } from "@/components/ui/label";
 import { CountryFlagSelect } from "@/components/ui/location-pickers";
 import {
   detectTradeBlocNotice,
+  DUTY_RULES_LAST_REVIEWED,
   estimateDutyAndTaxes,
   getCountryDutyProfile,
   getIndicativeFxRate,
@@ -333,7 +334,13 @@ export default function DutyTaxEstimatorContent() {
   const [globalDutyRateOverride, setGlobalDutyRateOverride] = useState("");
   const [globalExtraTariffRate, setGlobalExtraTariffRate] = useState("");
   const [brokerageFeeOverride, setBrokerageFeeOverride] = useState("");
+  const [customDutyDeMinimisOverride, setCustomDutyDeMinimisOverride] = useState("");
   const [preferentialOrigin, setPreferentialOrigin] = useState(false);
+
+  // Daily live FX table from /api/public/fx-rates (falls back cleanly to static snapshot)
+  const [liveFxRates, setLiveFxRates] = useState<Record<string, number> | null>(null);
+  const [fxSource, setFxSource] = useState<"loading" | "live" | "static">("loading");
+  const [fxUpdatedAt, setFxUpdatedAt] = useState<string | null>(null);
 
   // Line items
   const [items, setItems] = useState<EditableItem[]>([
@@ -367,8 +374,8 @@ export default function DutyTaxEstimatorContent() {
     [destinationCountry]
   );
   const indicativeFx = useMemo(
-    () => getIndicativeFxRate(invoiceCurrency, destProfile.currency),
-    [invoiceCurrency, destProfile.currency]
+    () => getIndicativeFxRate(invoiceCurrency, destProfile.currency, liveFxRates),
+    [invoiceCurrency, destProfile.currency, liveFxRates]
   );
   const tradeBlocHint = useMemo(
     () => detectTradeBlocNotice(originCountry, destinationCountry),
@@ -381,7 +388,23 @@ export default function DutyTaxEstimatorContent() {
   };
 
   useEffect(() => {
+    let active = true;
+    fetch("/api/public/fx-rates", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data?.rates) {
+          if (active) setFxSource("static");
+          return;
+        }
+        setLiveFxRates(data.rates as Record<string, number>);
+        setFxSource(data.source === "live" || data.source === "live-stale" ? "live" : "static");
+        setFxUpdatedAt(typeof data.updatedAt === "string" ? data.updatedAt : null);
+      })
+      .catch(() => {
+        if (active) setFxSource("static");
+      });
     return () => {
+      active = false;
       if (hsTimerRef.current) clearTimeout(hsTimerRef.current);
     };
   }, []);
@@ -466,7 +489,9 @@ export default function DutyTaxEstimatorContent() {
       globalDutyRateOverride: parseOptionalNumber(globalDutyRateOverride),
       globalExtraTariffRate: parseOptionalNumber(globalExtraTariffRate),
       brokerageFeeOverride: parseOptionalNumber(brokerageFeeOverride),
+      customDutyDeMinimisOverride: parseOptionalNumber(customDutyDeMinimisOverride),
       preferentialOrigin,
+      liveFxTable: liveFxRates,
     });
 
     setResult(computed);
@@ -507,6 +532,7 @@ export default function DutyTaxEstimatorContent() {
     setTaxRateOverride("");
     setGlobalDutyRateOverride("");
     setBrokerageFeeOverride("");
+    setCustomDutyDeMinimisOverride("");
     setPreferentialOrigin(false);
     setItems(preset.items.map((it) => ({ ...it })));
     clearResult();
@@ -523,6 +549,7 @@ export default function DutyTaxEstimatorContent() {
     setGlobalDutyRateOverride("");
     setGlobalExtraTariffRate("");
     setBrokerageFeeOverride("");
+    setCustomDutyDeMinimisOverride("");
     setPreferentialOrigin(false);
     setItems([makeItem()]);
     clearResult();
@@ -663,6 +690,12 @@ export default function DutyTaxEstimatorContent() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <span
+                title={`Indicative baseline estimate — rules reviewed ${DUTY_RULES_LAST_REVIEWED}. Verify final tariff with destination customs or broker.`}
+                className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800"
+              >
+                Indicative Estimate
+              </span>
               <span className="rounded-full border border-teal-200 bg-teal-50 px-2.5 py-1 text-xs font-semibold text-teal-800">
                 {destProfile.isoCode}: {destProfile.valuationBasis} · {destProfile.taxName}{" "}
                 {destProfile.standardTaxRate}%
@@ -750,15 +783,27 @@ export default function DutyTaxEstimatorContent() {
               </span>
               <span className="rounded bg-white border border-slate-200 px-1.5 py-0.5 font-medium">
                 Duty De Minimis:{" "}
-                <strong>{formatMoney(destProfile.deMinimisDuty, destProfile.currency)}</strong>
+                <strong>
+                  {destProfile.lowValueDutyThreshold
+                    ? `None (flat ${formatMoney(destProfile.lowValueFlatDutyPerLine ?? 0, destProfile.currency)}/line ≤ ${destProfile.lowValueDutyThreshold})`
+                    : formatMoney(destProfile.deMinimisDuty, destProfile.currency)}
+                </strong>
               </span>
               <span className="rounded bg-white border border-slate-200 px-1.5 py-0.5 font-medium">
                 {destProfile.taxName} De Minimis:{" "}
                 <strong>{formatMoney(destProfile.deMinimisTax, destProfile.currency)}</strong>
               </span>
               {invoiceCurrency !== destProfile.currency && (
-                <span className="rounded bg-blue-50 border border-blue-200 px-1.5 py-0.5 font-medium text-[#0057FF]">
-                  FX: 1 {invoiceCurrency} ≈ {indicativeFx.toFixed(4)} {destProfile.currency}
+                <span
+                  title={fxUpdatedAt ? `FX updated: ${fxUpdatedAt}` : "Static indicative snapshot"}
+                  className={`rounded border px-1.5 py-0.5 font-medium ${
+                    fxSource === "live"
+                      ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                      : "bg-blue-50 border-blue-200 text-[#0057FF]"
+                  }`}
+                >
+                  {fxSource === "live" ? "Live FX" : "Indicative FX"}: 1 {invoiceCurrency} ≈{" "}
+                  {indicativeFx.toFixed(4)} {destProfile.currency}
                 </span>
               )}
               {destProfile.isFallback && (
@@ -962,6 +1007,21 @@ export default function DutyTaxEstimatorContent() {
                       value={brokerageFeeOverride}
                       onChange={(e) => { setBrokerageFeeOverride(e.target.value); clearResult(); }}
                       placeholder={String(destProfile.brokerageFee)}
+                      className="h-9 rounded-lg text-xs bg-white"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="ovr-demin" className="text-[11px] font-semibold text-slate-600">
+                      Duty De Minimis ({destProfile.currency})
+                    </Label>
+                    <Input
+                      id="ovr-demin"
+                      type="number"
+                      min="0"
+                      step="1"
+                      value={customDutyDeMinimisOverride}
+                      onChange={(e) => { setCustomDutyDeMinimisOverride(e.target.value); clearResult(); }}
+                      placeholder={String(destProfile.deMinimisDuty)}
                       className="h-9 rounded-lg text-xs bg-white"
                     />
                   </div>
@@ -1335,7 +1395,12 @@ export default function DutyTaxEstimatorContent() {
                       : "bg-amber-50 text-amber-800"
                   }`}
                 >
-                  Duty: {result.dutyExemptByDeMinimis ? "Exempt" : "Taxable"}
+                  Duty:{" "}
+                  {result.dutyExemptByDeMinimis
+                    ? "Exempt"
+                    : result.lowValueFlatDutyApplied
+                      ? "Flat EU Rate"
+                      : "Taxable"}
                 </span>
                 <span
                   className={`rounded-full px-1.5 py-0.5 ${
@@ -1502,9 +1567,23 @@ export default function DutyTaxEstimatorContent() {
                 </p>
               ))}
               <p className="text-[11px] text-slate-500 pt-1">
-                <strong>Disclaimer:</strong> Indicative planning estimate only. Final duties,
-                excise, anti-dumping tariffs, and carrier disbursement fees are determined by
-                destination customs upon entry.
+                <strong>Disclaimer:</strong> Indicative planning estimate only (rules reviewed{" "}
+                {DUTY_RULES_LAST_REVIEWED}). Final duties, excise, anti-dumping tariffs, and carrier
+                disbursement fees are determined by destination customs upon entry.{" "}
+                {fxSource === "live" && (
+                  <span>
+                    Rates By{" "}
+                    <a
+                      href="https://www.exchangerate-api.com"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline hover:text-[#0057FF]"
+                    >
+                      Exchange Rate API
+                    </a>
+                    .
+                  </span>
+                )}
               </p>
             </div>
           </div>
