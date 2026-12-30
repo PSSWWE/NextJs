@@ -5,6 +5,7 @@ import { Info } from "lucide-react";
 import {
   classifySurchargeKind,
   formatSurchargeBadgeValue,
+  isDomesticOnlySurcharge,
   parseServiceTierSurcharge,
   type CarrierRemoteMatchStatus,
 } from "@/lib/remoteAreas/remoteAreaUtils";
@@ -31,6 +32,7 @@ function SurchargeDetailRow({
 }) {
   const tiered = parseServiceTierSurcharge(value);
   const kind = classifySurchargeKind(value);
+  const domesticOnly = isDomesticOnlySurcharge(value);
   const displayValue = formatSurchargeBadgeValue(value);
 
   const badgeTone =
@@ -67,9 +69,16 @@ function SurchargeDetailRow({
           </p>
         </div>
       ) : (
-        <p className="text-[11px] font-medium text-slate-800 dark:text-slate-100 leading-snug break-words">
-          {displayValue}
-        </p>
+        <div className="space-y-1">
+          <p className="text-[11px] font-medium text-slate-800 dark:text-slate-100 leading-snug break-words">
+            {displayValue}
+          </p>
+          {domesticOnly && (
+            <p className="text-[10px] font-semibold text-indigo-700 dark:text-indigo-300 leading-snug">
+              ** Applies to Domestic shipments only (not international).
+            </p>
+          )}
+        </div>
       )}
     </div>
   );
@@ -199,6 +208,14 @@ export function RemoteAreaInfoTip({
                   {matchCount} rule{matchCount === 1 ? "" : "s"}
                 </span>
               ) : null}
+            </p>
+          )}
+
+          {isUps && (
+            <p className="text-[10px] text-slate-500 dark:text-slate-400 border-t border-slate-100 dark:border-zinc-800 pt-1.5 leading-snug">
+              <span className="font-semibold text-slate-700 dark:text-slate-300">Note:</span>{" "}
+              Surcharges are not applicable in all countries. Confirm via Calculate Time and Cost
+              on your local UPS website.
             </p>
           )}
         </div>

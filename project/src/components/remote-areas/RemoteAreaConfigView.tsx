@@ -1155,6 +1155,7 @@ export default function RemoteAreaConfigView() {
                     hasDestinationSurcharge: c.hasDestinationSurcharge,
                     hasOriginRemoteSurcharge: c.hasOriginRemoteSurcharge,
                     hasDestinationRemoteSurcharge: c.hasDestinationRemoteSurcharge,
+                    isDomesticOnly: c.isDomesticOnly,
                     surchargeUnspecified: c.surchargeUnspecified,
                     matchStatus,
                   });
@@ -1165,6 +1166,7 @@ export default function RemoteAreaConfigView() {
                     hasDestinationSurcharge: c.hasDestinationSurcharge,
                     hasOriginRemoteSurcharge: c.hasOriginRemoteSurcharge,
                     hasDestinationRemoteSurcharge: c.hasDestinationRemoteSurcharge,
+                    isDomesticOnly: c.isDomesticOnly,
                     surchargeUnspecified: c.surchargeUnspecified,
                     matchStatus,
                   });
@@ -1316,6 +1318,9 @@ export default function RemoteAreaConfigView() {
                     (c.hasOriginSurcharge && c.hasOriginRemoteSurcharge === false) ||
                     (c.hasDestinationSurcharge && c.hasDestinationRemoteSurcharge === false)
                 );
+                const hasDomesticOnly = testResult.carriers.some(
+                  (c) => c.isDomesticOnly || c.isOriginDomesticOnly || c.isDestinationDomesticOnly
+                );
                 const hasTieredRemote = testResult.carriers.some(
                   (c) =>
                     c.isRemote &&
@@ -1336,6 +1341,7 @@ export default function RemoteAreaConfigView() {
                     <span className="font-semibold text-slate-700 dark:text-slate-300">Legend:</span>{" "}
                     Origin = pickup · Dest = delivery
                     {hasStdAreaOnly ? " · Std = Area Surcharge (no Remote charge)" : ""}
+                    {hasDomesticOnly ? " · ** = Domestic only (not international)" : ""}
                     {hasTieredRemote ? " · P = Parcel Services · F = Freight Services" : ""}
                     {" · Hover/click "}
                     <span className="font-semibold text-slate-700 dark:text-slate-300">i</span>

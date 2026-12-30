@@ -23,6 +23,12 @@ export interface RemoteAreaSurchargeSummary {
   hasOriginRemoteSurcharge: boolean;
   /** True when destination surcharge triggers a Remote/Extended Area charge (not standard Delivery Area Surcharge). */
   hasDestinationRemoteSurcharge: boolean;
+  /** True when origin surcharge is marked with "**" (Domestic shipments only per UPS EAS definitions). */
+  isOriginDomesticOnly: boolean;
+  /** True when destination surcharge is marked with "**" (Domestic shipments only per UPS EAS definitions). */
+  isDestinationDomesticOnly: boolean;
+  /** True when every remote-triggering surcharge matched is marked "**" (Domestic shipments only). */
+  isDomesticOnly: boolean;
   /** True when a Remote/Extended Area charge applies (or legacy match has unspecified columns). */
   isRemoteChargeApplicable: boolean;
   /** Overall tile classification: none (not listed), area_surcharge (non-remote UPS PAS/DAS only), or remote. */
@@ -190,6 +196,15 @@ export function mergeSurchargeValues(
 const REMOTE_SURCHARGE_PATTERN = /\b(remote|extended|eas|ras)\b/i;
 
 /**
+ * Returns true when a UPS surcharge label carries "**", meaning per UPS EAS definitions
+ * it only applies to Domestic shipments (not international shipments).
+ */
+export function isDomesticOnlySurcharge(value: string | null | undefined): boolean {
+  const norm = normalizeSurchargeValue(value);
+  return Boolean(norm && /\*\*/.test(norm));
+}
+
+/**
  * Classifies a surcharge label into:
  * - "none": empty / "No" / placeholder
  * - "remote": triggers a Remote or Extended Area charge (e.g. UPS Extended / Remote Area Surcharge,
@@ -240,6 +255,10 @@ export function summarizeCarrierSurcharges(
   let destHasTiers = false;
   let hasOriginRemoteSurcharge = false;
   let hasDestinationRemoteSurcharge = false;
+  let hasOriginNonDomesticRemote = false;
+  let hasDestNonDomesticRemote = false;
+  let isOriginDomesticOnly = false;
+  let isDestinationDomesticOnly = false;
 
   const pushTokens = (target: Set<string>, val: string | null) => {
     if (!val) return;
@@ -254,12 +273,16 @@ export function summarizeCarrierSurcharges(
     if (originParsed.hasServiceTiers) {
       originHasTiers = true;
       hasOriginRemoteSurcharge = true;
+      hasOriginNonDomesticRemote = true;
       pushTokens(originParcelSet, originParsed.parcel);
       pushTokens(originFreightSet, originParsed.freight);
     } else if (originParsed.raw) {
       originSet.add(originParsed.raw);
+      const originDom = isDomesticOnlySurcharge(originParsed.raw);
+      if (originDom) isOriginDomesticOnly = true;
       if (classifySurchargeKind(originParsed.raw) === "remote") {
         hasOriginRemoteSurcharge = true;
+        if (!originDom) hasOriginNonDomesticRemote = true;
       }
     }
 
@@ -267,12 +290,16 @@ export function summarizeCarrierSurcharges(
     if (destParsed.hasServiceTiers) {
       destHasTiers = true;
       hasDestinationRemoteSurcharge = true;
+      hasDestNonDomesticRemote = true;
       pushTokens(destParcelSet, destParsed.parcel);
       pushTokens(destFreightSet, destParsed.freight);
     } else if (destParsed.raw) {
       destSet.add(destParsed.raw);
+      const destDom = isDomesticOnlySurcharge(destParsed.raw);
+      if (destDom) isDestinationDomesticOnly = true;
       if (classifySurchargeKind(destParsed.raw) === "remote") {
         hasDestinationRemoteSurcharge = true;
+        if (!destDom) hasDestNonDomesticRemote = true;
       }
     }
   }
@@ -316,12 +343,20 @@ export function summarizeCarrierSurcharges(
       : isRemoteChargeApplicable
         ? "remote"
         : "area_surcharge";
+  const isDomesticOnly =
+    (hasOriginRemoteSurcharge || hasDestinationRemoteSurcharge) &&
+    !hasOriginNonDomesticRemote &&
+    !hasDestNonDomesticRemote &&
+    (isOriginDomesticOnly || isDestinationDomesticOnly);
 
   return {
     hasOriginSurcharge,
     hasDestinationSurcharge,
     hasOriginRemoteSurcharge,
     hasDestinationRemoteSurcharge,
+    isOriginDomesticOnly,
+    isDestinationDomesticOnly,
+    isDomesticOnly,
     isRemoteChargeApplicable,
     matchStatus,
     originSurcharge: hasOriginSurcharge
@@ -421,6 +456,7 @@ export function formatSurchargeSummaryText(opts: {
   hasDestinationSurcharge?: boolean;
   hasOriginRemoteSurcharge?: boolean;
   hasDestinationRemoteSurcharge?: boolean;
+  isDomesticOnly?: boolean;
   surchargeUnspecified?: boolean;
   matchStatus?: CarrierRemoteMatchStatus;
 }): string {
@@ -431,6 +467,7 @@ export function formatSurchargeSummaryText(opts: {
     hasDestinationSurcharge,
     hasOriginRemoteSurcharge,
     hasDestinationRemoteSurcharge,
+    isDomesticOnly,
     surchargeUnspecified,
     matchStatus,
   } = opts;
@@ -439,6 +476,17 @@ export function formatSurchargeSummaryText(opts: {
 
   if (matchStatus === "area_surcharge") {
     return "Standard area surcharge listed (no Remote/Extended Area charge applies)";
+  }
+  if (isDomesticOnly) {
+    if (originRemote && destRemote) {
+      return "Domestic shipments only (**): origin (pickup) & destination (delivery) surcharges do not apply to international shipments";
+    }
+    if (destRemote) {
+      return "Domestic shipments only (**): destination (delivery) surcharge does not apply to international shipments";
+    }
+    if (originRemote) {
+      return "Domestic shipments only (**): origin (pickup) surcharge does not apply to international shipments";
+    }
   }
   if (originRemote && destRemote) {
     return "Origin (pickup) & destination (delivery) surcharges apply";
@@ -470,6 +518,7 @@ export function formatCompactSurchargeSummary(opts: {
   hasDestinationSurcharge?: boolean;
   hasOriginRemoteSurcharge?: boolean;
   hasDestinationRemoteSurcharge?: boolean;
+  isDomesticOnly?: boolean;
   surchargeUnspecified?: boolean;
   matchStatus?: CarrierRemoteMatchStatus;
 }): string {
@@ -480,6 +529,7 @@ export function formatCompactSurchargeSummary(opts: {
     hasDestinationSurcharge,
     hasOriginRemoteSurcharge,
     hasDestinationRemoteSurcharge,
+    isDomesticOnly,
     surchargeUnspecified,
     matchStatus,
   } = opts;
@@ -488,6 +538,11 @@ export function formatCompactSurchargeSummary(opts: {
 
   if (matchStatus === "area_surcharge") {
     return "No Remote charge · Area surcharge";
+  }
+  if (isDomesticOnly) {
+    if (originRemote && destRemote) return "Domestic only · Pickup & delivery";
+    if (destRemote) return "Domestic only · Delivery";
+    if (originRemote) return "Domestic only · Pickup";
   }
   if (originRemote && destRemote) {
     return "Pickup & delivery surcharges apply";
@@ -523,10 +578,11 @@ export function formatCompactSurchargeValue(value: string | null | undefined): s
   const badge = formatSurchargeBadgeValue(value);
   if (badge === "None") return "—";
   if (badge === "Applies") return "Applies";
+  const domesticOnly = isDomesticOnlySurcharge(badge);
   const cleaned = badge.replace(/\*\*+/g, "").replace(/\s+/g, " ").trim();
-  if (/^pickup area surcharge$/i.test(cleaned)) return "Pickup Std";
-  if (/^delivery area surcharge$/i.test(cleaned)) return "Delivery Std";
-  return cleaned
+  if (/^pickup area surcharge$/i.test(cleaned)) return domesticOnly ? "Pickup Std**" : "Pickup Std";
+  if (/^delivery area surcharge$/i.test(cleaned)) return domesticOnly ? "Delivery Std**" : "Delivery Std";
+  const shortened = cleaned
     .replace(/\bExtended Area Surcharge\b/gi, "Extended")
     .replace(/\bRemote Pickup Area Surcharge\b/gi, "Remote")
     .replace(/\bRemote Area Surcharge\b/gi, "Remote")
@@ -535,6 +591,7 @@ export function formatCompactSurchargeValue(value: string | null | undefined): s
     .replace(/\s*-\s*Extended\b/gi, " Ext")
     .replace(/\s+/g, " ")
     .trim();
+  return domesticOnly ? `${shortened}**` : shortened;
 }
 
 /** Formats full hover tooltip copy for Origin (Pickup) and Destination (Delivery) surcharge pills. */
@@ -550,10 +607,13 @@ export function formatSurchargeTooltipText(
   }
   const kind = classifySurchargeKind(value);
   const badge = formatSurchargeBadgeValue(value);
+  const domesticSuffix = isDomesticOnlySurcharge(badge)
+    ? " [Domestic shipments only — not applicable to international shipments]"
+    : "";
   if (kind === "area_surcharge") {
-    return `${directionLabel}: ${badge} (standard area surcharge — no Remote/Extended Area charge)`;
+    return `${directionLabel}: ${badge} (standard area surcharge — no Remote/Extended Area charge)${domesticSuffix}`;
   }
-  return `${directionLabel}: ${badge}`;
+  return `${directionLabel}: ${badge}${domesticSuffix}`;
 }
 
 export type RemoteAreaEntryType = "postal_range" | "single_postal" | "city_only" | "combined";

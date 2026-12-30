@@ -13,6 +13,7 @@ import {
   formatSurchargeTooltipText,
   getCountrySearchAliases,
   isCityMatch,
+  isDomesticOnlySurcharge,
   isPostalMatch,
   mergeSurchargeValues,
   normalizeSurchargeValue,
@@ -174,7 +175,7 @@ describe("summarizeCarrierSurcharges", () => {
       "Origin Surcharge (Pickup): Pickup Area Surcharge (standard area surcharge — no Remote/Extended Area charge)"
     );
 
-    // 48001: Remote US48 → Remote Area applies
+    // 48001: Remote US48 (**) → Domestic shipments only per UPS EAS Instruction 3
     const zip48001 = summarizeCarrierSurcharges([
       {
         originSurcharge: "Remote Pickup Area Surcharge** (US48)",
@@ -183,6 +184,36 @@ describe("summarizeCarrierSurcharges", () => {
     ]);
     expect(zip48001.matchStatus).toBe("remote");
     expect(zip48001.isRemoteChargeApplicable).toBe(true);
+    expect(zip48001.isOriginDomesticOnly).toBe(true);
+    expect(zip48001.isDestinationDomesticOnly).toBe(true);
+    expect(zip48001.isDomesticOnly).toBe(true);
+    expect(isDomesticOnlySurcharge("Remote Area Surcharge** (US48)")).toBe(true);
+    expect(isDomesticOnlySurcharge("Extended Area Surcharge")).toBe(false);
+    expect(
+      formatCompactSurchargeSummary({
+        isUps: true,
+        hasOriginSurcharge: zip48001.hasOriginSurcharge,
+        hasDestinationSurcharge: zip48001.hasDestinationSurcharge,
+        hasOriginRemoteSurcharge: zip48001.hasOriginRemoteSurcharge,
+        hasDestinationRemoteSurcharge: zip48001.hasDestinationRemoteSurcharge,
+        isDomesticOnly: zip48001.isDomesticOnly,
+        matchStatus: zip48001.matchStatus,
+      })
+    ).toBe("Domestic only · Pickup & delivery");
+    expect(
+      formatSurchargeSummaryText({
+        isUps: true,
+        hasOriginSurcharge: zip48001.hasOriginSurcharge,
+        hasDestinationSurcharge: zip48001.hasDestinationSurcharge,
+        hasOriginRemoteSurcharge: zip48001.hasOriginRemoteSurcharge,
+        hasDestinationRemoteSurcharge: zip48001.hasDestinationRemoteSurcharge,
+        isDomesticOnly: zip48001.isDomesticOnly,
+        matchStatus: zip48001.matchStatus,
+      })
+    ).toContain("Domestic shipments only (**)");
+    expect(
+      formatSurchargeTooltipText("Destination Surcharge (Delivery)", "Remote Area Surcharge** (US48)")
+    ).toContain("Domestic shipments only");
 
     // Mixed row: Standard Pickup + Remote Delivery → Remote applies on delivery only
     const mixed = summarizeCarrierSurcharges([
@@ -299,7 +330,7 @@ describe("formatSurchargeBadgeValue & formatSurchargeSummaryText", () => {
     expect(formatCompactSurchargeValue("Remote Area Surcharge")).toBe("Remote");
     expect(formatCompactSurchargeValue("Pickup Area Surcharge - Extended")).toBe("Pickup Ext");
     expect(formatCompactSurchargeValue("Delivery Area Surcharge - Extended")).toBe("Delivery Ext");
-    expect(formatCompactSurchargeValue("Remote Pickup Area Surcharge** (US48)")).toBe("Remote (US48)");
+    expect(formatCompactSurchargeValue("Remote Pickup Area Surcharge** (US48)")).toBe("Remote (US48)**");
     expect(formatCompactSurchargeValue("Remote Area Surcharge - Extended (AK)")).toBe("Remote Ext (AK)");
   });
 

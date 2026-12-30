@@ -30,9 +30,9 @@ import {
   generateMidCodesBatch,
   MID_MAX_LENGTH,
   parseMidBatchCsv,
-  resolveCanadaCbpCode,
   serializeMidBatchCsv,
   type MidGeneratorInput,
+  type MidGeneratorResult,
 } from "@/lib/tools/midCodeGenerator";
 
 type ViewMode = "single" | "batch";
@@ -111,8 +111,10 @@ export default function MidCodeGeneratorContent() {
   const [companyName, setCompanyName] = useState("");
   const [streetAddress, setStreetAddress] = useState("");
   const [hasGenerated, setHasGenerated] = useState(false);
+  const [generatedResult, setGeneratedResult] = useState<MidGeneratorResult | null>(null);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [showCanadaTable, setShowCanadaTable] = useState(false);
+  const resultsRef = useRef<HTMLDivElement | null>(null);
 
   // Batch generator state
   const [batchInputs, setBatchInputs] = useState<MidGeneratorInput[]>([]);
@@ -132,7 +134,6 @@ export default function MidCodeGeneratorContent() {
     [countryCode, isCanada, provinceCode, companyName, streetAddress, city]
   );
 
-  const liveResult = useMemo(() => generateMidCode(currentInput), [currentInput]);
   const batchResults = useMemo(() => generateMidCodesBatch(batchInputs), [batchInputs]);
 
   const batchSummary = useMemo(() => {
@@ -147,27 +148,42 @@ export default function MidCodeGeneratorContent() {
     return { total: batchResults.length, valid, warnings, errors };
   }, [batchResults]);
 
-  const hasPostalWarning = liveResult.warnings.some((w) => w.includes("first 4 digits") || w.includes("5+ digit"));
-  const showResultCard = hasGenerated || liveResult.isValid;
+  const clearGenerated = () => {
+    setHasGenerated(false);
+    setGeneratedResult(null);
+  };
 
-  const effectiveCountryBadge = useMemo(() => {
-    if (!countryCode) return "";
-    if (isCanada) {
-      return resolveCanadaCbpCode(provinceCode) ?? "XA–XY";
-    }
-    return countryCode.toUpperCase();
-  }, [countryCode, isCanada, provinceCode]);
+  const hasPostalWarning = Boolean(
+    hasGenerated &&
+      generatedResult?.warnings.some((w) => w.includes("first 4 digits") || w.includes("5+ digit"))
+  );
 
   const handleCountryChange = (nextIso: string) => {
     setCountryCode(nextIso);
     setProvinceCode("");
     setCity("");
-    setHasGenerated(false);
+    clearGenerated();
   };
 
   const handleProvinceChange = (nextProv: string) => {
     setProvinceCode(nextProv);
     setCity("");
+    clearGenerated();
+  };
+
+  const handleCityChange = (nextCity: string) => {
+    setCity(nextCity);
+    clearGenerated();
+  };
+
+  const handleCompanyChange = (nextCompany: string) => {
+    setCompanyName(nextCompany);
+    clearGenerated();
+  };
+
+  const handleAddressChange = (nextAddress: string) => {
+    setStreetAddress(nextAddress);
+    clearGenerated();
   };
 
   const handleReset = () => {
@@ -175,7 +191,7 @@ export default function MidCodeGeneratorContent() {
     setCity("");
     setCompanyName("");
     setStreetAddress("");
-    setHasGenerated(false);
+    clearGenerated();
   };
 
   const handleApplySample = (sample: SampleEntry) => {
@@ -184,18 +200,24 @@ export default function MidCodeGeneratorContent() {
     setCity(sample.city);
     setCompanyName(sample.companyName);
     setStreetAddress(sample.streetAddress ?? "");
-    setHasGenerated(true);
+    clearGenerated();
     setMode("single");
+    toast.info(`Loaded ${sample.label} sample — click Generate MID Code to view result.`);
   };
 
   const handleGenerate = (e: React.FormEvent) => {
     e.preventDefault();
+    const computed = generateMidCode(currentInput);
+    setGeneratedResult(computed);
     setHasGenerated(true);
-    if (!liveResult.isValid) {
-      toast.error(liveResult.errors[0] || "Please complete all required fields.");
+    if (!computed.isValid) {
+      toast.error(computed.errors[0] || "Please complete all required fields.");
       return;
     }
-    toast.success(`Generated MID: ${liveResult.code}`);
+    toast.success(`Generated MID: ${computed.code}`);
+    requestAnimationFrame(() => {
+      resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
   };
 
   const handleCopy = async (text: string, label = "MID code") => {
@@ -211,13 +233,15 @@ export default function MidCodeGeneratorContent() {
   };
 
   const handleAddToBatch = () => {
+    const computed = generateMidCode(currentInput);
+    setGeneratedResult(computed);
     setHasGenerated(true);
-    if (!liveResult.isValid) {
-      toast.error(liveResult.errors[0] || "Fix validation errors before adding to batch.");
+    if (!computed.isValid) {
+      toast.error(computed.errors[0] || "Fix validation errors before adding to batch.");
       return;
     }
     setBatchInputs((prev) => [...prev, { ...currentInput }]);
-    toast.success(`Added ${liveResult.code} to batch (${batchInputs.length + 1} total)`);
+    toast.success(`Added ${computed.code} to batch (${batchInputs.length + 1} total)`);
   };
 
   const handleImportCsvText = (rawText: string) => {
@@ -357,16 +381,9 @@ export default function MidCodeGeneratorContent() {
               {/* Row 1: Country, optional Canada Province, City */}
               <div className={`grid grid-cols-1 gap-4 ${isCanada ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
                 <div className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <Label className="text-xs font-bold uppercase tracking-wider text-slate-600">
-                      Country / Territory <span className="text-rose-500">*</span>
-                    </Label>
-                    {effectiveCountryBadge && (
-                      <span className="rounded bg-violet-50 border border-violet-200 px-1.5 py-0.5 font-mono text-[11px] font-bold text-violet-700">
-                        MID: {effectiveCountryBadge}
-                      </span>
-                    )}
-                  </div>
+                  <Label className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                    Country / Territory <span className="text-rose-500">*</span>
+                  </Label>
                   <CountryFlagSelect
                     value={countryCode}
                     valueType="isoCode"
@@ -383,19 +400,12 @@ export default function MidCodeGeneratorContent() {
 
                 {isCanada && (
                   <div className="space-y-1.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <Label
-                        htmlFor="mid-canada-province"
-                        className="text-xs font-bold uppercase tracking-wider text-slate-600"
-                      >
-                        Canadian Province <span className="text-rose-500">*</span>
-                      </Label>
-                      {provinceCode && (
-                        <span className="rounded bg-violet-50 border border-violet-200 px-1.5 py-0.5 font-mono text-[11px] font-bold text-violet-700">
-                          {resolveCanadaCbpCode(provinceCode)}
-                        </span>
-                      )}
-                    </div>
+                    <Label
+                      htmlFor="mid-canada-province"
+                      className="text-xs font-bold uppercase tracking-wider text-slate-600"
+                    >
+                      Canadian Province <span className="text-rose-500">*</span>
+                    </Label>
                     <select
                       id="mid-canada-province"
                       value={provinceCode}
@@ -416,21 +426,14 @@ export default function MidCodeGeneratorContent() {
                 )}
 
                 <div className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <Label className="text-xs font-bold uppercase tracking-wider text-slate-600">
-                      City <span className="text-rose-500">*</span>
-                    </Label>
-                    {liveResult.segments.city && (
-                      <span className="rounded bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 font-mono text-[11px] font-bold text-emerald-700">
-                        MID: {liveResult.segments.city}
-                      </span>
-                    )}
-                  </div>
+                  <Label className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                    City <span className="text-rose-500">*</span>
+                  </Label>
                   <CitySelect
                     countryCode={countryCode}
                     stateCode={isCanada ? provinceCode : ""}
                     value={city}
-                    onValueChange={setCity}
+                    onValueChange={handleCityChange}
                     allowCustom
                     placeholder={countryCode ? "Search or type city..." : "Select country first"}
                     triggerClassName="h-11 rounded-xl border-slate-300 bg-white text-sm font-medium text-slate-900 hover:border-blue-400"
@@ -444,23 +447,16 @@ export default function MidCodeGeneratorContent() {
               {/* Row 2: Company Name & Street Address */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <Label
-                      htmlFor="mid-company"
-                      className="text-xs font-bold uppercase tracking-wider text-slate-600"
-                    >
-                      Manufacturer / Company Name <span className="text-rose-500">*</span>
-                    </Label>
-                    {liveResult.segments.company && (
-                      <span className="rounded bg-blue-50 border border-blue-200 px-1.5 py-0.5 font-mono text-[11px] font-bold text-[#0057FF]">
-                        MID: {liveResult.segments.company}
-                      </span>
-                    )}
-                  </div>
+                  <Label
+                    htmlFor="mid-company"
+                    className="text-xs font-bold uppercase tracking-wider text-slate-600"
+                  >
+                    Manufacturer / Company Name <span className="text-rose-500">*</span>
+                  </Label>
                   <Input
                     id="mid-company"
                     value={companyName}
-                    onChange={(e) => setCompanyName(e.target.value)}
+                    onChange={(e) => handleCompanyChange(e.target.value)}
                     placeholder="e.g. GERRY'S INTERNATIONAL."
                     className="h-11 rounded-xl border-slate-300 text-sm focus-visible:ring-[#0057FF]/30"
                   />
@@ -477,22 +473,15 @@ export default function MidCodeGeneratorContent() {
                     >
                       Street Address
                     </Label>
-                    <div className="flex items-center gap-1.5">
-                      <span className="inline-flex items-center gap-1 rounded bg-rose-50 border border-rose-200 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-rose-700">
-                        <XCircle className="h-3 w-3" />
-                        No postal code
-                      </span>
-                      {liveResult.segments.addressNumber && (
-                        <span className="rounded bg-amber-50 border border-amber-200 px-1.5 py-0.5 font-mono text-[11px] font-bold text-amber-700">
-                          MID: {liveResult.segments.addressNumber}
-                        </span>
-                      )}
-                    </div>
+                    <span className="inline-flex items-center gap-1 rounded bg-rose-50 border border-rose-200 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-rose-700">
+                      <XCircle className="h-3 w-3" />
+                      No postal code
+                    </span>
                   </div>
                   <Input
                     id="mid-address"
                     value={streetAddress}
-                    onChange={(e) => setStreetAddress(e.target.value)}
+                    onChange={(e) => handleAddressChange(e.target.value)}
                     placeholder="e.g. Plot No. 43 Razi Road"
                     className={`h-11 rounded-xl text-sm focus-visible:ring-[#0057FF]/30 ${
                       hasPostalWarning ? "border-amber-400 bg-amber-50/30" : "border-slate-300"
@@ -504,10 +493,10 @@ export default function MidCodeGeneratorContent() {
                 </div>
               </div>
 
-              {/* Validation & warning strip */}
-              {hasGenerated && liveResult.errors.length > 0 && (
+              {/* Gated validation & warning strip (shown after clicking Generate) */}
+              {hasGenerated && generatedResult && generatedResult.errors.length > 0 && (
                 <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 space-y-1">
-                  {liveResult.errors.map((err) => (
+                  {generatedResult.errors.map((err) => (
                     <p key={err} className="flex items-start gap-2">
                       <XCircle className="h-4 w-4 shrink-0 mt-0.5 text-rose-600" />
                       <span>{err}</span>
@@ -516,9 +505,9 @@ export default function MidCodeGeneratorContent() {
                 </div>
               )}
 
-              {liveResult.warnings.length > 0 && (
+              {hasGenerated && generatedResult && generatedResult.warnings.length > 0 && (
                 <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs sm:text-sm text-amber-900 space-y-1">
-                  {liveResult.warnings.map((warn) => (
+                  {generatedResult.warnings.map((warn) => (
                     <p key={warn} className="flex items-start gap-2">
                       <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-amber-600" />
                       <span>{warn}</span>
@@ -530,7 +519,8 @@ export default function MidCodeGeneratorContent() {
               {/* Actions */}
               <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
                 <p className="text-xs text-slate-500">
-                  All calculations run instantly in your browser — no login required.
+                  Enter manufacturer details, then click{" "}
+                  <span className="font-semibold text-slate-700">Generate MID Code</span> to reveal the code.
                 </p>
                 <div className="flex flex-wrap items-center gap-2">
                   <Button
@@ -563,9 +553,12 @@ export default function MidCodeGeneratorContent() {
             </div>
           </form>
 
-          {/* Generated Result Card */}
-          {showResultCard && liveResult.isValid && (
-            <div className="rounded-2xl border border-blue-200 bg-white shadow-sm overflow-hidden">
+          {/* ── GATED RESULT (revealed only after clicking Generate MID Code) ── */}
+          {hasGenerated && generatedResult && generatedResult.isValid && (
+            <div
+              ref={resultsRef}
+              className="rounded-2xl border border-blue-200 bg-white shadow-sm overflow-hidden scroll-mt-20"
+            >
               <div className="bg-linear-to-r from-slate-900 via-[#0B1F3A] to-[#0057FF] px-5 sm:px-6 py-5 text-white">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
@@ -577,20 +570,20 @@ export default function MidCodeGeneratorContent() {
                       data-testid="generated-mid-code"
                       className="mt-1.5 font-mono text-3xl sm:text-4xl font-black tracking-[0.08em] break-all"
                     >
-                      {liveResult.code}
+                      {generatedResult.code}
                     </p>
                     <p className="mt-1 text-xs text-blue-100">
-                      {liveResult.length} / {liveResult.maxLength} characters · Uppercase alphanumeric · Compliant with 19 CFR Part 102
+                      {generatedResult.length} / {generatedResult.maxLength} characters · Uppercase alphanumeric · Compliant with 19 CFR Part 102
                     </p>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
                     <Button
                       type="button"
-                      onClick={() => void handleCopy(liveResult.code)}
+                      onClick={() => void handleCopy(generatedResult.code)}
                       className="h-10 rounded-xl bg-white text-slate-900 hover:bg-blue-50 font-semibold gap-1.5"
                     >
-                      {copiedCode === liveResult.code ? (
+                      {copiedCode === generatedResult.code ? (
                         <>
                           <Check className="h-4 w-4 text-emerald-600" />
                           Copied
@@ -614,10 +607,10 @@ export default function MidCodeGeneratorContent() {
                       1. Country
                     </p>
                     <p className="mt-1 font-mono text-2xl font-black text-violet-950">
-                      {liveResult.segments.country}
+                      {generatedResult.segments.country}
                     </p>
-                    <p className="mt-0.5 text-[11px] text-violet-700/90 truncate" title={liveResult.trace.countryNote}>
-                      {liveResult.trace.countryNote}
+                    <p className="mt-0.5 text-[11px] text-violet-700/90 truncate" title={generatedResult.trace.countryNote}>
+                      {generatedResult.trace.countryNote}
                     </p>
                   </div>
 
@@ -626,10 +619,10 @@ export default function MidCodeGeneratorContent() {
                       2. Manufacturer
                     </p>
                     <p className="mt-1 font-mono text-2xl font-black text-slate-900">
-                      {liveResult.segments.company}
+                      {generatedResult.segments.company}
                     </p>
                     <p className="mt-0.5 text-[11px] text-slate-600 truncate">
-                      {liveResult.trace.companyWordsUsed.length === 1 ? "1 word (max 3 chars)" : "First 2 words (max 6 chars)"}
+                      {generatedResult.trace.companyWordsUsed.length === 1 ? "1 word (max 3 chars)" : "First 2 words (max 6 chars)"}
                     </p>
                   </div>
 
@@ -638,11 +631,11 @@ export default function MidCodeGeneratorContent() {
                       3. Address #
                     </p>
                     <p className="mt-1 font-mono text-2xl font-black text-amber-950">
-                      {liveResult.segments.addressNumber || "—"}
+                      {generatedResult.segments.addressNumber || "—"}
                     </p>
                     <p className="mt-0.5 text-[11px] text-amber-800/90 truncate">
-                      {liveResult.trace.largestAddressNumber
-                        ? `Largest: ${liveResult.trace.largestAddressNumber}`
+                      {generatedResult.trace.largestAddressNumber
+                        ? `Largest: ${generatedResult.trace.largestAddressNumber}`
                         : "Omitted (no digits)"}
                     </p>
                   </div>
@@ -652,10 +645,10 @@ export default function MidCodeGeneratorContent() {
                       4. City
                     </p>
                     <p className="mt-1 font-mono text-2xl font-black text-emerald-950">
-                      {liveResult.segments.city}
+                      {generatedResult.segments.city}
                     </p>
                     <p className="mt-0.5 text-[11px] text-emerald-800/90 truncate">
-                      First 3 letters ({liveResult.trace.cityNormalized})
+                      First 3 letters ({generatedResult.trace.cityNormalized})
                     </p>
                   </div>
                 </div>
@@ -667,7 +660,7 @@ export default function MidCodeGeneratorContent() {
                     Step-by-Step Rule Breakdown
                   </h3>
                   <ul className="space-y-1 text-xs text-slate-700 list-disc pl-5">
-                    {liveResult.appliedRules.map((rule) => (
+                    {generatedResult.appliedRules.map((rule) => (
                       <li key={rule}>{rule}</li>
                     ))}
                   </ul>

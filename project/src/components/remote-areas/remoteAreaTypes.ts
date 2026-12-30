@@ -69,6 +69,9 @@ export interface RemoteAreaCheckResult {
     hasDestinationSurcharge?: boolean;
     hasOriginRemoteSurcharge?: boolean;
     hasDestinationRemoteSurcharge?: boolean;
+    isOriginDomesticOnly?: boolean;
+    isDestinationDomesticOnly?: boolean;
+    isDomesticOnly?: boolean;
     isRemoteChargeApplicable?: boolean;
     matchStatus?: CarrierRemoteMatchStatus;
     originSurcharge?: string | null;
@@ -90,6 +93,9 @@ export interface RemoteAreaCheckResult {
     hasDestinationSurcharge?: boolean;
     hasOriginRemoteSurcharge?: boolean;
     hasDestinationRemoteSurcharge?: boolean;
+    isOriginDomesticOnly?: boolean;
+    isDestinationDomesticOnly?: boolean;
+    isDomesticOnly?: boolean;
     isRemoteChargeApplicable?: boolean;
     matchStatus?: CarrierRemoteMatchStatus;
     originSurcharge?: string | null;

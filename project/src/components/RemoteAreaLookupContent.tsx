@@ -43,6 +43,9 @@ type CarrierSurchargeFields = {
   hasDestinationSurcharge?: boolean;
   hasOriginRemoteSurcharge?: boolean;
   hasDestinationRemoteSurcharge?: boolean;
+  isOriginDomesticOnly?: boolean;
+  isDestinationDomesticOnly?: boolean;
+  isDomesticOnly?: boolean;
   isRemoteChargeApplicable?: boolean;
   matchStatus?: CarrierRemoteMatchStatus;
   originSurcharge?: string | null;
@@ -163,6 +166,9 @@ export default function RemoteAreaLookupContent({ publicView = false, onBack }: 
           hasDestinationSurcharge: Boolean(match?.hasDestinationSurcharge),
           hasOriginRemoteSurcharge: Boolean(match?.hasOriginRemoteSurcharge),
           hasDestinationRemoteSurcharge: Boolean(match?.hasDestinationRemoteSurcharge),
+          isOriginDomesticOnly: Boolean(match?.isOriginDomesticOnly),
+          isDestinationDomesticOnly: Boolean(match?.isDestinationDomesticOnly),
+          isDomesticOnly: Boolean(match?.isDomesticOnly),
           isRemoteChargeApplicable: match?.isRemoteChargeApplicable ?? Boolean(match?.isRemote),
           matchStatus: match?.matchStatus ?? (match?.isRemote ? "remote" : "none"),
           originSurcharge: match?.originSurcharge ?? null,
@@ -183,6 +189,9 @@ export default function RemoteAreaLookupContent({ publicView = false, onBack }: 
               hasDestinationSurcharge: Boolean(m.hasDestinationSurcharge),
               hasOriginRemoteSurcharge: Boolean(m.hasOriginRemoteSurcharge),
               hasDestinationRemoteSurcharge: Boolean(m.hasDestinationRemoteSurcharge),
+              isOriginDomesticOnly: Boolean(m.isOriginDomesticOnly),
+              isDestinationDomesticOnly: Boolean(m.isDestinationDomesticOnly),
+              isDomesticOnly: Boolean(m.isDomesticOnly),
               isRemoteChargeApplicable: m.isRemoteChargeApplicable,
               matchStatus: m.matchStatus,
               originSurcharge: m.originSurcharge ?? null,
@@ -360,6 +369,7 @@ export default function RemoteAreaLookupContent({ publicView = false, onBack }: 
                   hasDestinationSurcharge: carrier.hasDestinationSurcharge,
                   hasOriginRemoteSurcharge: carrier.hasOriginRemoteSurcharge,
                   hasDestinationRemoteSurcharge: carrier.hasDestinationRemoteSurcharge,
+                  isDomesticOnly: carrier.isDomesticOnly,
                   surchargeUnspecified: carrier.surchargeUnspecified,
                   matchStatus,
                 });
@@ -370,6 +380,7 @@ export default function RemoteAreaLookupContent({ publicView = false, onBack }: 
                   hasDestinationSurcharge: carrier.hasDestinationSurcharge,
                   hasOriginRemoteSurcharge: carrier.hasOriginRemoteSurcharge,
                   hasDestinationRemoteSurcharge: carrier.hasDestinationRemoteSurcharge,
+                  isDomesticOnly: carrier.isDomesticOnly,
                   surchargeUnspecified: carrier.surchargeUnspecified,
                   matchStatus,
                 });
@@ -506,6 +517,9 @@ export default function RemoteAreaLookupContent({ publicView = false, onBack }: 
                   (c.hasOriginSurcharge && c.hasOriginRemoteSurcharge === false) ||
                   (c.hasDestinationSurcharge && c.hasDestinationRemoteSurcharge === false)
               );
+              const hasDomesticOnly = result.carriers.some(
+                (c) => c.isDomesticOnly || c.isOriginDomesticOnly || c.isDestinationDomesticOnly
+              );
               const hasTieredRemote = result.carriers.some(
                 (c) =>
                   c.isRemote &&
@@ -526,6 +540,7 @@ export default function RemoteAreaLookupContent({ publicView = false, onBack }: 
                   <span className="font-semibold text-slate-700 dark:text-slate-300">Legend:</span>{" "}
                   Origin = pickup · Dest = delivery
                   {hasStdAreaOnly ? " · Std = Area Surcharge (no Remote charge)" : ""}
+                  {hasDomesticOnly ? " · ** = Domestic only (not international)" : ""}
                   {hasTieredRemote ? " · P = Parcel Services · F = Freight Services" : ""}
                   {" · Tap/hover "}
                   <span className="font-semibold text-slate-700 dark:text-slate-300">i</span>
