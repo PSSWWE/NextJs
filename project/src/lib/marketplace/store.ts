@@ -6,7 +6,7 @@ import { sendEmail } from "@/lib/email";
 import { escapeHtml } from "@/lib/core/format";
 import { absoluteUrl } from "@/lib/seo";
 import { convertCurrency } from "./currency";
-import { ensureOriginalMarketplaceData, runMarketplaceInquiryBot } from "./bot";
+import { ensureOriginalMarketplaceData } from "./bot";
 import { ensureFreightnetSeedData } from "./freightnetSeed";
 import {
   getServiceModeLabel,
@@ -562,7 +562,6 @@ async function loadMarketplaceBaseSnapshot(): Promise<MarketplaceBaseSnapshot> {
   const genAtStart = marketplaceCacheGen;
   snapshotBaseInflight = (async () => {
     await ensureMarketplaceReady();
-    await runMarketplaceInquiryBot().catch(() => null);
 
     const [
       rawInquiries, rawVendors, totalInquiries, openInquiries, pendingQuotations, totalVendors,

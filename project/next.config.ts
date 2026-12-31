@@ -31,6 +31,11 @@ const nextConfig: NextConfig = {
         destination: "https://psswwe.com/:path*",
         permanent: true,
       },
+      {
+        source: "/index.html",
+        destination: "/",
+        permanent: true,
+      },
     ];
   },
 

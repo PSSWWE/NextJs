@@ -80,7 +80,7 @@ export default function LoginClient() {
         />
         <PasswordInputWithStrength id="password" name="password" label="Password" value={form.password} onChange={handleChange} />
         <div className="text-left pt-1">
-          <Link href="/auth/reset-password" className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline">
+          <Link href="/auth/reset-password" rel="nofollow" className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline">
             Forgot password?
           </Link>
         </div>

@@ -279,8 +279,8 @@ export default function OperationsWorkbench() {
                   PKR {totalQuote.toLocaleString()}
                 </p>
               </div>
-              <Link href="/rate-calculator" className="group inline-flex items-center gap-1.5 rounded-full bg-white border border-blue-200 hover:border-[#0057FF] hover:bg-[#0057FF] px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#0B1F3A] hover:text-white transition-all duration-200 shadow-2xs shrink-0">
-                <span>Full calculator</span><ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+              <Link href="/auth/signup" className="group inline-flex items-center gap-1.5 rounded-full bg-white border border-blue-200 hover:border-[#0057FF] hover:bg-[#0057FF] px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#0B1F3A] hover:text-white transition-all duration-200 shadow-2xs shrink-0">
+                <span>Try full calculator</span><ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
               </Link>
             </div>
           </div>

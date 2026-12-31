@@ -86,12 +86,17 @@ export async function middleware(req: NextRequest) {
     return NextResponse.next();
   }
 
+  const legacyRedirectPath =
+    pathname === "/contact" || pathname.startsWith("/contact/")
+      ? "/#contact"
+      : "/";
+
   if (!token) {
     if (isPublicPage) {
       return NextResponse.next();
     }
     if (isLegacyPublicPage) {
-      return NextResponse.redirect(new URL("/", req.url));
+      return NextResponse.redirect(new URL(legacyRedirectPath, req.url), 308);
     }
     return NextResponse.redirect(new URL("/auth/login", req.url));
   }
@@ -122,7 +127,7 @@ export async function middleware(req: NextRequest) {
       return res;
     }
     if (isLegacyPublicPage) {
-      const res = NextResponse.redirect(new URL("/", req.url));
+      const res = NextResponse.redirect(new URL(legacyRedirectPath, req.url), 308);
       res.cookies.delete("token");
       return res;
     }
