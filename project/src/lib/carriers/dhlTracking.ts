@@ -142,7 +142,11 @@ export function mapDhlEventToStage(
   if (code === "delivered" || desc.includes("delivered")) {
     return "Delivered";
   }
-  if (desc.includes("out for delivery") || desc.includes("with delivery courier")) {
+  if (
+    desc.includes("out for delivery") ||
+    desc.includes("with delivery courier") ||
+    desc.includes("out with courier")
+  ) {
     return "Out for Delivery";
   }
   if (

@@ -31,6 +31,7 @@ describe("mapDhlEventToStage", () => {
     expect(mapDhlEventToStage("transit", "Departed facility in BAHRAIN")).toBe("In Transit");
     expect(mapDhlEventToStage("transit", "Arrived at DHL Delivery Facility LONDON")).toBe("Arrived at Destination");
     expect(mapDhlEventToStage("transit", "With delivery courier")).toBe("Out for Delivery");
+    expect(mapDhlEventToStage("transit", "Shipment is out with courier for delivery")).toBe("Out for Delivery");
     expect(mapDhlEventToStage("delivered", "Delivered - Signed for by JOHN")).toBe("Delivered");
   });
 });

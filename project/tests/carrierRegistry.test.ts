@@ -5,10 +5,12 @@ import {
 } from "@/lib/appSettingSchemaGuard";
 import {
   BUILTIN_CARRIERS,
+  clearAutoSyncThrottle,
   detectCarrierForShipment,
   fetchCarrierTracking,
   invalidatePlatformCarriersCache,
   listPublicPlatformCarriers,
+  maybeAutoSyncShipmentOnRead,
   savePlatformCarrierConfig,
   type PlatformCarrierConfig,
 } from "@/lib/carriers/carrierRegistry";
@@ -320,5 +322,41 @@ describe("savePlatformCarrierConfig & AppSetting schema guard", () => {
     expect(saved.authHeaderName).toBe("X-API-Key");
     expect(saved.authPrefix).toBe("");
     expect(saved.matchKeywords).toEqual(["SKYNET", "SKY"]);
+  });
+
+  it("auto-syncs when deliveryStatus is Delivered but trackingStatus is not yet Delivered", async () => {
+    clearAutoSyncThrottle();
+    let carrierReads = 0;
+    const mockPrisma = {
+      appSetting: {
+        findMany: async () => {
+          carrierReads++;
+          return [];
+        },
+      },
+    };
+
+    const bothDelivered = await maybeAutoSyncShipmentOnRead(mockPrisma, {
+      id: 101,
+      organizationId: 1,
+      trackingId: "2869585994",
+      serviceMode: "DHL_PK",
+      trackingStatus: "Delivered",
+      deliveryStatus: "Delivered",
+      shipmentDate: new Date(),
+    });
+    expect(bothDelivered).toBeNull();
+    expect(carrierReads).toBe(0);
+
+    await maybeAutoSyncShipmentOnRead(mockPrisma, {
+      id: 102,
+      organizationId: 1,
+      trackingId: "2869585994",
+      serviceMode: "DHL_PK",
+      trackingStatus: "Picked Up",
+      deliveryStatus: "Delivered",
+      shipmentDate: new Date(),
+    });
+    expect(carrierReads).toBe(1);
   });
 });

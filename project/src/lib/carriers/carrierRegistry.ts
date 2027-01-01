@@ -1000,7 +1000,7 @@ export async function maybeAutoSyncShipmentOnRead(
 ): Promise<{ trackingStatus: string; deliveryStatus?: string; trackingStatusHistory: unknown[] } | null> {
   try {
     if (!shipment.id || !shipment.trackingId?.trim()) return null;
-    if (shipment.trackingStatus === "Delivered" || shipment.deliveryStatus === "Delivered") return null;
+    if (shipment.trackingStatus === "Delivered" && shipment.deliveryStatus === "Delivered") return null;
 
     if (shipment.shipmentDate) {
       const ageMs = Date.now() - new Date(shipment.shipmentDate).getTime();

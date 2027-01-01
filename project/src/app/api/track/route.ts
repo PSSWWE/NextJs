@@ -175,7 +175,7 @@ export const GET = createHandler(
         recipient,
         organization: org ? { name: org.name, logoUrl: org.logoUrl } : null,
       },
-      { headers: { "Cache-Control": "public, max-age=30, s-maxage=60, stale-while-revalidate=300" } }
+      { headers: { "Cache-Control": "no-store" } }
     );
   }
 );
