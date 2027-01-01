@@ -12,6 +12,8 @@ import {
   listPublicPlatformCarriers,
   maybeAutoSyncShipmentOnRead,
   savePlatformCarrierConfig,
+  syncActiveShipmentsAllCarriers,
+  syncShipmentWithPlatformCarrier,
   type PlatformCarrierConfig,
 } from "@/lib/carriers/carrierRegistry";
 
@@ -358,5 +360,69 @@ describe("savePlatformCarrierConfig & AppSetting schema guard", () => {
       shipmentDate: new Date(),
     });
     expect(carrierReads).toBe(1);
+  });
+
+  it("stops sync paths immediately when carrier is disabled in DB despite warm cache", async () => {
+    clearAutoSyncThrottle();
+    const store = new Map<string, string>([
+      [
+        "platform:carrier:dhl",
+        JSON.stringify({
+          enabled: true,
+          sandbox: false,
+          apiKey: "LiveKey1234567890",
+        }),
+      ],
+    ]);
+    const mockPrisma = {
+      appSetting: {
+        findMany: async () =>
+          Array.from(store.entries()).map(([key, value]) => ({ key, value })),
+      },
+      shipment: {
+        findFirst: async () => ({
+          id: 201,
+          organizationId: 1,
+          trackingId: "2869585994",
+          serviceMode: "DHL_PK",
+          trackingStatus: "Picked Up",
+          deliveryStatus: "Pending",
+          trackingStatusHistory: [],
+        }),
+        findMany: async () => [],
+      },
+    };
+
+    // Warm the in-memory cache with enabled: true (simulating another serverless instance)
+    const warm = await listPublicPlatformCarriers(mockPrisma);
+    expect(warm.find((c) => c.id === "dhl")?.enabled).toBe(true);
+
+    // Disable DHL in DB directly without invalidating this instance's cache
+    store.set(
+      "platform:carrier:dhl",
+      JSON.stringify({
+        enabled: false,
+        sandbox: false,
+        apiKey: "LiveKey1234567890",
+      })
+    );
+
+    const manual = await syncShipmentWithPlatformCarrier(mockPrisma, 1, 201);
+    expect(manual.ok).toBe(false);
+    if (!manual.ok) expect(manual.code).toBe("CARRIER_NOT_ENABLED");
+
+    const bulk = await syncActiveShipmentsAllCarriers(mockPrisma);
+    expect(bulk.carriersEnabled).toBe(0);
+
+    const auto = await maybeAutoSyncShipmentOnRead(mockPrisma, {
+      id: 202,
+      organizationId: 1,
+      trackingId: "2869585994",
+      serviceMode: "DHL_PK",
+      trackingStatus: "Picked Up",
+      deliveryStatus: "Pending",
+      shipmentDate: new Date(),
+    });
+    expect(auto).toBeNull();
   });
 });

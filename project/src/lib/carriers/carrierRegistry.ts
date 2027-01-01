@@ -929,7 +929,7 @@ export async function syncShipmentWithPlatformCarrier(
     return { ok: false as const, status: 400, code: "NO_TRACKING_ID", error: "Shipment has no tracking ID." };
   }
 
-  const carriers = opts?.carriers ?? (await getPlatformCarriersCached(prisma));
+  const carriers = opts?.carriers ?? (await getPlatformCarriersCached(prisma, { fresh: true }));
   const carrier = detectCarrierForShipment(shipment, carriers);
   if (!carrier) {
     return {
@@ -1010,7 +1010,7 @@ export async function maybeAutoSyncShipmentOnRead(
     const lastTry = autoSyncThrottle.get(shipment.id);
     if (lastTry && Date.now() - lastTry < AUTO_SYNC_THROTTLE_MS) return null;
 
-    const carriers = await getPlatformCarriersCached(prisma);
+    const carriers = await getPlatformCarriersCached(prisma, { fresh: true });
     const carrier = detectCarrierForShipment(shipment, carriers);
     if (!carrier || !carrier.enabled || !toPublicView(carrier).configured) return null;
 
@@ -1041,7 +1041,7 @@ export async function syncActiveShipmentsAllCarriers(
   prisma: any,
   opts?: { limitPerCarrier?: number; organizationId?: number; fetchImpl?: typeof fetch }
 ) {
-  const carriers = await getPlatformCarriersCached(prisma);
+  const carriers = await getPlatformCarriersCached(prisma, { fresh: true });
   const enabledCarriers = carriers.filter((c) => c.enabled && toPublicView(c).configured);
   if (enabledCarriers.length === 0) {
     return { ok: true as const, carriersEnabled: 0, checked: 0, updated: 0, delivered: 0, failed: 0, byCarrier: {} };
