@@ -1,3 +1,4 @@
+import { ensureAppSettingValueLongText } from "@/lib/appSettingSchemaGuard";
 import {
   fetchDhlTracking,
   mapDhlEventToStage,
@@ -144,10 +145,12 @@ const BUILTIN_IDS: BuiltinCarrierId[] = ["dhl", "fedex", "ups", "usps"];
 
 let carriersCache: { expiresAt: number; data: PlatformCarrierConfig[] } | null = null;
 let carriersInFlight: Promise<PlatformCarrierConfig[]> | null = null;
+let carriersCacheVersion = 0;
 const oauthTokenCache = new Map<string, { token: string; expiresAt: number }>();
 const autoSyncThrottle = new Map<number, number>();
 
 export function invalidatePlatformCarriersCache(): void {
+  carriersCacheVersion++;
   carriersCache = null;
   carriersInFlight = null;
   oauthTokenCache.clear();
@@ -251,13 +254,18 @@ function normalizeCarrierRecord(key: string, rawValue: string | null | undefined
   };
 }
 
-export async function getPlatformCarriersCached(prisma: any): Promise<PlatformCarrierConfig[]> {
-  if (carriersCache && carriersCache.expiresAt > Date.now()) {
+export async function getPlatformCarriersCached(
+  prisma: any,
+  opts?: { fresh?: boolean }
+): Promise<PlatformCarrierConfig[]> {
+  const fresh = Boolean(opts?.fresh);
+  if (!fresh && carriersCache && carriersCache.expiresAt > Date.now()) {
     return carriersCache.data;
   }
-  if (carriersInFlight) return carriersInFlight;
+  if (!fresh && carriersInFlight) return carriersInFlight;
 
-  carriersInFlight = (async () => {
+  const version = carriersCacheVersion;
+  const loader = (async () => {
     const rows: Array<{ key: string; value: string }> = await prisma.appSetting.findMany({
       where: { key: { startsWith: PLATFORM_CARRIER_PREFIX } },
       select: { key: true, value: true },
@@ -305,17 +313,26 @@ export async function getPlatformCarriersCached(prisma: any): Promise<PlatformCa
       else if (!BUILTIN_IDS.includes(id as BuiltinCarrierId)) result.push(cfg);
     }
 
-    carriersCache = { expiresAt: Date.now() + CACHE_TTL_MS, data: result };
+    if (version === carriersCacheVersion) {
+      carriersCache = { expiresAt: Date.now() + CACHE_TTL_MS, data: result };
+    }
     return result;
-  })().finally(() => {
+  })();
+
+  if (fresh) return loader;
+
+  carriersInFlight = loader.finally(() => {
     carriersInFlight = null;
   });
 
   return carriersInFlight;
 }
 
-export async function listPublicPlatformCarriers(prisma: any): Promise<PublicCarrierView[]> {
-  const all = await getPlatformCarriersCached(prisma);
+export async function listPublicPlatformCarriers(
+  prisma: any,
+  opts?: { fresh?: boolean }
+): Promise<PublicCarrierView[]> {
+  const all = await getPlatformCarriersCached(prisma, opts);
   return all.map(toPublicView);
 }
 
@@ -373,39 +390,52 @@ export async function savePlatformCarrierConfig(
       ? input.apiSecret.trim()
       : existing?.apiSecret ?? "";
 
-  const payload = {
-    name: isBuiltin
-      ? BUILTIN_CARRIERS[id as BuiltinCarrierId].name
-      : (input.name?.trim() || existing?.name || id.slice(7)),
-    description: isBuiltin
-      ? BUILTIN_CARRIERS[id as BuiltinCarrierId].description
-      : (input.description?.trim() ?? existing?.description ?? "Custom REST tracking carrier"),
-    enabled: input.enabled !== undefined ? Boolean(input.enabled) : existing?.enabled ?? false,
-    sandbox: input.sandbox !== undefined ? Boolean(input.sandbox) : existing?.sandbox ?? true,
-    apiKey: nextApiKey,
-    apiSecret: nextApiSecret,
-    accountNumber: input.accountNumber !== undefined ? input.accountNumber.trim() : existing?.accountNumber ?? "",
-    matchKeywords: input.matchKeywords
-      ? input.matchKeywords.map((k) => k.trim().toUpperCase()).filter(Boolean)
-      : existing?.matchKeywords ?? [],
-    trackingUrlTemplate:
-      input.trackingUrlTemplate !== undefined ? input.trackingUrlTemplate.trim() : existing?.trackingUrlTemplate ?? "",
-    sandboxUrlTemplate:
-      input.sandboxUrlTemplate !== undefined ? input.sandboxUrlTemplate.trim() : existing?.sandboxUrlTemplate ?? "",
-    authHeaderName:
-      input.authHeaderName !== undefined ? input.authHeaderName.trim() : existing?.authHeaderName ?? "Authorization",
-    authPrefix: input.authPrefix !== undefined ? input.authPrefix : existing?.authPrefix ?? "Bearer ",
-    updatedAt: new Date().toISOString(),
-  };
+  const accountNumber =
+    input.accountNumber !== undefined ? input.accountNumber.trim() : existing?.accountNumber ?? "";
+  const updatedAt = new Date().toISOString();
 
+  // Keep built-in carrier records compact (static metadata is hydrated in normalizeCarrierRecord).
+  const payload = isBuiltin
+    ? {
+        enabled: input.enabled !== undefined ? Boolean(input.enabled) : existing?.enabled ?? false,
+        sandbox: input.sandbox !== undefined ? Boolean(input.sandbox) : existing?.sandbox ?? true,
+        apiKey: nextApiKey,
+        ...(nextApiSecret ? { apiSecret: nextApiSecret } : {}),
+        ...(accountNumber ? { accountNumber } : {}),
+        updatedAt,
+      }
+    : {
+        name: input.name?.trim() || existing?.name || id.slice(7),
+        description: input.description?.trim() ?? existing?.description ?? "Custom REST tracking carrier",
+        enabled: input.enabled !== undefined ? Boolean(input.enabled) : existing?.enabled ?? false,
+        sandbox: input.sandbox !== undefined ? Boolean(input.sandbox) : existing?.sandbox ?? true,
+        apiKey: nextApiKey,
+        ...(nextApiSecret ? { apiSecret: nextApiSecret } : {}),
+        ...(accountNumber ? { accountNumber } : {}),
+        matchKeywords: input.matchKeywords
+          ? input.matchKeywords.map((k) => k.trim().toUpperCase()).filter(Boolean)
+          : existing?.matchKeywords ?? [],
+        trackingUrlTemplate:
+          input.trackingUrlTemplate !== undefined ? input.trackingUrlTemplate.trim() : existing?.trackingUrlTemplate ?? "",
+        sandboxUrlTemplate:
+          input.sandboxUrlTemplate !== undefined ? input.sandboxUrlTemplate.trim() : existing?.sandboxUrlTemplate ?? "",
+        authHeaderName:
+          input.authHeaderName !== undefined ? input.authHeaderName.trim() : existing?.authHeaderName ?? "Authorization",
+        authPrefix: input.authPrefix !== undefined ? input.authPrefix : existing?.authPrefix ?? "Bearer ",
+        updatedAt,
+      };
+
+  await ensureAppSettingValueLongText(prisma);
+
+  const serialized = JSON.stringify(payload);
   await prisma.appSetting.upsert({
     where: { key },
-    update: { value: JSON.stringify(payload) },
-    create: { key, value: JSON.stringify(payload) },
+    update: { value: serialized },
+    create: { key, value: serialized },
   });
 
   invalidatePlatformCarriersCache();
-  const normalized = normalizeCarrierRecord(key, JSON.stringify(payload))!;
+  const normalized = normalizeCarrierRecord(key, serialized)!;
   return toPublicView(normalized);
 }
 

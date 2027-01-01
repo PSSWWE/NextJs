@@ -45,8 +45,10 @@ const testSchema = z.object({
 export const GET = createHandler(
   { auth: "superAdmin", errorMessage: "Failed to load carrier integrations" },
   async () => {
-    const carriers = await listPublicPlatformCarriers(prisma);
-    return ok({ success: true, carriers });
+    const carriers = await listPublicPlatformCarriers(prisma, { fresh: true });
+    const res = ok({ success: true, carriers });
+    res.headers.set("Cache-Control", "no-store");
+    return res;
   }
 );
 
@@ -72,7 +74,7 @@ export const POST = createHandler(
 export const PUT = createHandler(
   { auth: "superAdmin", bodySchema: testSchema, errorMessage: "Failed to test carrier connection" },
   async ({ body }) => {
-    const all = await getPlatformCarriersCached(prisma);
+    const all = await getPlatformCarriersCached(prisma, { fresh: true });
     const existing = all.find((c) => c.id === body.carrierId);
     if (!existing) {
       throw new HttpError(404, "Carrier not found.");

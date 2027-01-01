@@ -1,8 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, beforeEach } from "vitest";
+import {
+  ensureAppSettingValueLongText,
+  resetAppSettingSchemaGuardCache,
+} from "@/lib/appSettingSchemaGuard";
 import {
   BUILTIN_CARRIERS,
   detectCarrierForShipment,
   fetchCarrierTracking,
+  invalidatePlatformCarriersCache,
+  listPublicPlatformCarriers,
+  savePlatformCarrierConfig,
   type PlatformCarrierConfig,
 } from "@/lib/carriers/carrierRegistry";
 
@@ -169,5 +176,149 @@ describe("fetchCarrierTracking adapters", () => {
     expect(seenAuth).toBe("secret-123");
     expect(res.ok).toBe(true);
     if (res.ok) expect(res.events[0].status).toBe("In Transit");
+  });
+});
+
+function createMockAppSettingPrisma(initialDataType = "varchar") {
+  const store = new Map<string, string>();
+  const executed: string[] = [];
+  let dataType = initialDataType;
+  return {
+    store,
+    executed,
+    $queryRawUnsafe: async () => [{ dataType }],
+    $executeRawUnsafe: async (sql: string) => {
+      executed.push(sql);
+      if (/MODIFY COLUMN `value` LONGTEXT/i.test(sql)) {
+        dataType = "longtext";
+      }
+      return 0;
+    },
+    appSetting: {
+      findUnique: async ({ where }: { where: { key: string } }) => {
+        const value = store.get(where.key);
+        return value !== undefined ? { key: where.key, value } : null;
+      },
+      findMany: async ({ where }: { where?: { key?: { startsWith?: string } } }) => {
+        const prefix = where?.key?.startsWith ?? "";
+        return Array.from(store.entries())
+          .filter(([key]) => key.startsWith(prefix))
+          .map(([key, value]) => ({ key, value }));
+      },
+      upsert: async ({
+        where,
+        update,
+        create,
+      }: {
+        where: { key: string };
+        update: { value: string };
+        create: { key: string; value: string };
+      }) => {
+        const value = store.has(where.key) ? update.value : create.value;
+        store.set(where.key, value);
+        return { key: where.key, value };
+      },
+      deleteMany: async ({ where }: { where: { key: string } }) => {
+        const existed = store.delete(where.key);
+        return { count: existed ? 1 : 0 };
+      },
+    },
+  };
+}
+
+describe("savePlatformCarrierConfig & AppSetting schema guard", () => {
+  beforeEach(() => {
+    invalidatePlatformCarriersCache();
+    resetAppSettingSchemaGuardCache();
+  });
+
+  it("widens VARCHAR AppSetting.value to LONGTEXT once and skips ALTER when already wide", async () => {
+    const varcharPrisma = createMockAppSettingPrisma("varchar");
+    expect(await ensureAppSettingValueLongText(varcharPrisma)).toBe(true);
+    expect(varcharPrisma.executed).toHaveLength(1);
+    expect(varcharPrisma.executed[0]).toContain("LONGTEXT");
+    expect(await ensureAppSettingValueLongText(varcharPrisma)).toBe(true);
+    expect(varcharPrisma.executed).toHaveLength(1);
+
+    resetAppSettingSchemaGuardCache();
+    const longTextPrisma = createMockAppSettingPrisma("longtext");
+    expect(await ensureAppSettingValueLongText(longTextPrisma)).toBe(true);
+    expect(longTextPrisma.executed).toHaveLength(0);
+  });
+
+  it("stores compact built-in DHL config (<191 chars) and restores metadata on read", async () => {
+    const mockPrisma = createMockAppSettingPrisma("varchar");
+    const saved = await savePlatformCarrierConfig(mockPrisma, {
+      id: "dhl",
+      enabled: true,
+      sandbox: false,
+      apiKey: "AbCdEfGhIjKlMnOpQrStUvWxYz123456",
+      accountNumber: "1234567890",
+    });
+
+    const raw = mockPrisma.store.get("platform:carrier:dhl");
+    expect(raw).toBeDefined();
+    expect(raw!.length).toBeLessThan(191);
+    expect(mockPrisma.executed).toHaveLength(1);
+    expect(saved.configured).toBe(true);
+    expect(saved.enabled).toBe(true);
+    expect(saved.sandbox).toBe(false);
+    expect(saved.accountNumber).toBe("1234567890");
+    expect(saved.maskedKey).toBe("AbCd••••3456");
+    expect(saved.name).toBe("DHL Express");
+    expect(saved.matchKeywords).toEqual(["DHL"]);
+
+    const loaded = await listPublicPlatformCarriers(mockPrisma, { fresh: true });
+    const dhl = loaded.find((c) => c.id === "dhl");
+    expect(dhl?.configured).toBe(true);
+    expect(dhl?.enabled).toBe(true);
+    expect(dhl?.sandbox).toBe(false);
+    expect(dhl?.accountNumber).toBe("1234567890");
+  });
+
+  it("bypasses stale in-memory cache when fresh: true is requested", async () => {
+    const mockPrisma = createMockAppSettingPrisma("longtext");
+    const initial = await listPublicPlatformCarriers(mockPrisma);
+    expect(initial.find((c) => c.id === "dhl")?.configured).toBe(false);
+
+    // Simulate another serverless instance updating the database directly
+    mockPrisma.store.set(
+      "platform:carrier:dhl",
+      JSON.stringify({
+        enabled: true,
+        sandbox: false,
+        apiKey: "LiveKey999999999999",
+        accountNumber: "987654321",
+      })
+    );
+
+    const stale = await listPublicPlatformCarriers(mockPrisma);
+    expect(stale.find((c) => c.id === "dhl")?.configured).toBe(false);
+
+    const fresh = await listPublicPlatformCarriers(mockPrisma, { fresh: true });
+    const dhl = fresh.find((c) => c.id === "dhl");
+    expect(dhl?.configured).toBe(true);
+    expect(dhl?.accountNumber).toBe("987654321");
+  });
+
+  it("preserves custom carrier URL templates, auth headers, and keywords", async () => {
+    const mockPrisma = createMockAppSettingPrisma("longtext");
+    const saved = await savePlatformCarrierConfig(mockPrisma, {
+      name: "Skynet Worldwide",
+      enabled: true,
+      sandbox: false,
+      apiKey: "custom-token-abc",
+      trackingUrlTemplate: "https://api.example.com/v2/shipments/{trackingNumber}/tracking",
+      authHeaderName: "X-API-Key",
+      authPrefix: "",
+      matchKeywords: ["skynet", "sky"],
+    });
+
+    expect(saved.id).toBe("custom:skynet-worldwide");
+    expect(saved.configured).toBe(true);
+    expect(saved.trackingUrlTemplate).toBe("https://api.example.com/v2/shipments/{trackingNumber}/tracking");
+    expect(saved.authHeaderName).toBe("X-API-Key");
+    expect(saved.authPrefix).toBe("");
+    expect(saved.matchKeywords).toEqual(["SKYNET", "SKY"]);
   });
 });

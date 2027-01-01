@@ -721,7 +721,7 @@ model FixedCharge {
 
 model AppSetting {
   key   String @id
-  value String
+  value String @db.LongText
 }
 
 model PaymentProof {
